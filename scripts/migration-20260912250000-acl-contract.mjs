@@ -12,6 +12,7 @@ const handoverRpc = read('supabase/migrations/20261004225000_harden_care_transit
 const handoverUi = read('src/pages/NursingHandover.tsx');
 const clinicalOperations = read('src/pages/ClinicalOperations.tsx');
 const clinicalAssist = read('supabase/functions/ai-clinical-assist/index.ts');
+const nursingPrivilegeContract = read('supabase/tests/database/nursing_direct_write_access_contract.sql');
 
 for (const grant of [
   'GRANT UPDATE ON public.lab_orders TO authenticated;',
@@ -71,4 +72,22 @@ for (const [label, source, table] of [
   assert.doesNotMatch(source, directMutation, label + ' must not mutate ' + table + ' directly');
 }
 assert.match(clinicalAssist, /from\('nursing_shift_handovers'\)\.select\(/, 'clinical-assist only reads handover context');
+
+assert.match(nursingPrivilegeContract, /SELECT\\s+plan\\(15\\)/i,
+  'the database privilege contract must retain its complete pgTAP assertion plan');
+for (const assertion of [
+  "has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'SELECT')",
+  "has_table_privilege('authenticated', 'public.nursing_care_plans', 'SELECT')",
+  "has_table_privilege('anon', 'public.nursing_shift_handovers', 'SELECT')",
+  "has_table_privilege('anon', 'public.nursing_care_plans', 'SELECT')",
+  "has_function_privilege('authenticated', 'public.create_nursing_shift_handover",
+  "has_function_privilege('anon', 'public.create_nursing_shift_handover",
+  "nursing_shift_handovers_ward_id_fkey",
+]) assert.ok(nursingPrivilegeContract.includes(assertion),
+  'database privilege contract must assert: ' + assertion);
+assert.match(nursingPrivilegeContract, /NOT has_table_privilege\\('authenticated',[\\s\\S]*?'INSERT'/i,
+  'database contract must assert direct authenticated write denial');
+assert.match(nursingPrivilegeContract, /NOT has_table_privilege\\('anon',[\\s\\S]*?'DELETE'/i,
+  'database contract must assert anonymous table privilege denial');
+
 console.log('[migration-20260912250000-acl] compatibility grants are superseded by sequential revocations; forward nursing ACL repair, ward-link prerequisite, RPC path and caller inventory are pinned; runtime ACL proof awaits disposable PostgreSQL replay.');
