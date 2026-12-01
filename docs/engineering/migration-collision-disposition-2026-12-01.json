@@ -103,7 +103,7 @@
     {
       "version": "20260930012000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The two same-version sources are distinct: multi-role department-queue authorization and high-risk RPC search-path/EXECUTE hardening. The original queue reader did not enforce active-facility lineage; later forward repairs 20261127090000 and 20261127100400 are identical after comment/whitespace normalization and require queue, service-order and patient facility matches, with only it_admin/system_superuser bypassing facility scope. High-risk RPC search-path/grant changes do not prove patient/facility authorization; selected functions receive later facility assertions and empty search paths, while patient-scoped RPCs remain subject to isolated regression. Preserve all sources; hosted identity, final ACL/search-path catalog state and clean/upgrade replay remain unverified."
     },
     {
       "version": "20261002130000",
