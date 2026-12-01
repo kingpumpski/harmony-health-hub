@@ -11,13 +11,13 @@ for (const unsafe of [
   42,
   "https://external.example/path",
   "//external.example/path",
-  "/\\\\external.example/path",
-  "/path\\\\segment",
-  "/nul\\u0000byte",
-  "/unit\\u001fseparator",
-  "/delete\\u007f",
+  "/\\external.example/path",
+  "/path\\segment",
+  "/nul\u0000byte",
+  "/unit\u001fseparator",
+  "/delete\u007f",
 ]) {
-  assert.equal(oauthReturnPath(unsafe), "/", `unsafe return path must fall back to root: ${String(unsafe)}`);
+  assert.equal(oauthReturnPath(unsafe), "/", "unsafe return path must fall back to root");
 }
 
 console.log("OAuth return-path contract passed: relative paths are preserved and external/control-character paths are rejected.");
