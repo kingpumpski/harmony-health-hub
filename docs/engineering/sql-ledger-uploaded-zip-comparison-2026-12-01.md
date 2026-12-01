@@ -50,3 +50,16 @@ This is a lightweight lexical comparison, not a PostgreSQL parser, semantic-equi
 ## Safety
 
 No active migration file was changed or executed by this comparison. No hosted database DDL/DML, migration-ledger update, reset, or Supabase configuration change was performed.
+
+## Current GitHub source verification (2026-12-01)
+
+The 25 exact-version-and-name candidates whose uploaded-ZIP bodies differed from the hosted ledger were checked again against current GitHub `main`:
+
+- All 25 current `main` SQL files were fetched and token-compared against the corresponding hosted ledger SQL statements.
+- Tokenized SQL-body matches: **0 of 25**.
+- Git blob SHA values for these 25 files are identical between current `main` and this governance branch: **25 of 25**.
+- The uploaded ZIP's Git blob SHA values differ from current `main` for these same 25 files: **25 of 25**.
+
+This confirms that the 25 body discrepancies are not merely caused by the uploaded ZIP being an older checkout; the current repository files on both branches still differ from the SQL recorded in the hosted ledger report. Examples include patient-hub clinical snapshot access, inpatient transfer facility guards, report-policy authorization helpers, and radiologist dashboard aggregation. These are source differences requiring individual review, not proof that the hosted database is wrong or that the repository file should be overwritten.
+
+The remaining 43 exact-identity candidates that token-matched the uploaded ZIP have not yet all been revalidated against current GitHub file contents. The 10 same-version/different-name and 182 same-name/different-version groups also remain subject to source-level verification.
