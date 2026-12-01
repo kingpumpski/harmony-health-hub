@@ -44,6 +44,6 @@ assert.match(repair, /'requested',uid/);
 assert.match(repair, /public\.has_role\(uid,'specialist_nurse'\)/);
 assert.match(repair, /unit identifier are required/);
 assert.match(repair, /Blood unit is already assigned to an active transfusion record/);
-assert.match(repair, /unit_identifier,consent_confirmed,status,encounter_id/);
+assert.match(repair, /unit_identifier,\\s*consent_confirmed,status,encounter_id/);
 
 console.log('Emergency, theatre and transfusion creation facility contract passed.');
