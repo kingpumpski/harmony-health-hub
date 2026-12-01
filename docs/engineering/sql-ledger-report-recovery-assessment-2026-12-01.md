@@ -1,0 +1,51 @@
+# SQL ledger report recovery assessment — 2026-12-01
+
+## Evidence inspected
+
+The user-provided `Pasted text(1).txt` report was parsed as JSON from its complete uploaded bytes.
+
+- File size: 2,571,885 bytes
+- SHA-256: `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`
+- Records: 417
+- Unique migration versions: 417
+- Version range: `20260916002251`–`20261026141054`
+- Every record contains a version, name and non-empty SQL statement array.
+- The report's record count matches the previously captured 417-entry hosted migration ledger snapshot.
+
+## Recovered source evidence
+
+| Version | Ledger name | SQL statements | Assessment |
+|---|---|---:|---|
+| `20260916002251` | `canonical_remote_schema` | 2,071 | Full schema-baseline SQL is present in the report |
+| `20260916003113` | `fix_start_imaging_order_queue_contract` | 1 | Full imaging-order queue function repair is present |
+
+The two corresponding files are absent from the current PR branch. The baseline SQL is approximately 446 KB before formatting. The imaging repair replaces `start_imaging_order(uuid)`, updates the matching department queue row, and sets its execution grants.
+
+## Important ordering decision
+
+**Do not copy the canonical baseline directly into the active migration directory yet.** Its timestamp is 2026-09-16, while the repository contains numerous 2026-09-12 through 2026-09-15 migrations. Inserting the baseline under its original version would cause it to run after those earlier files on a clean replay. That is not a valid bootstrap sequence unless the earlier files are proven to be part of the intended pre-baseline chain.
+
+The hosted ledger snapshot begins at the canonical baseline and has 417 entries. The repository snapshot previously audited had 666 active migration files, only 68 exact version/name source identities, 10 version/name mismatches, and 339 hosted ledger versions absent by version. The SQL report is therefore a material source-recovery breakthrough, but it does not automatically make the repository's mixed pre-baseline and post-baseline migration tree replayable.
+
+## Safe remediation path
+
+1. Preserve the report unchanged and retain its SHA-256.
+2. Extract recovered SQL into this archival evidence area, not `supabase/migrations`.
+3. Compare all 417 report records against the captured hosted ledger identities and repository source files.
+4. Verify the baseline's complete object coverage, extensions, Supabase-managed dependencies, roles, grants, RLS policies, triggers, functions and storage policies.
+5. Treat the canonical baseline as a separate new-environment bootstrap candidate. Validate it on a disposable Supabase-compatible PostgreSQL environment before approving that role.
+6. For existing installations, use forward-only reconciliation migrations; never reapply the baseline over an already populated production schema.
+7. Resolve all 21 duplicate timestamp groups independently. In particular, the clinical schema collision at `20260912024500` and divergent service-order state model at `20260912162000` remain blocked pending semantic reconciliation.
+8. Run clean bootstrap and upgrade-path tests separately. Do not edit the hosted migration ledger or weaken the duplicate-version preflight to obtain a green CI result.
+
+## Repeatable extraction utility
+
+`scripts/recover-sql-ledger-migrations.mjs` validates ledger uniqueness and SQL presence, hashes the original report and extracted SQL, and writes recovered files only to an archival output directory. By default it extracts the two missing records; `--all` exports all records. It explicitly refuses output under `supabase/migrations`.
+
+Example:
+
+```bash
+node scripts/recover-sql-ledger-migrations.mjs --input /path/to/sql-ledger-report.json
+```
+
+The extracted files are recovery evidence, not approved executable migrations. No hosted database writes or migration applications were performed during this assessment.
