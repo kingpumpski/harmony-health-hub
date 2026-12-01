@@ -11,45 +11,50 @@ const lockdown = read('20260912042000_global_hims_direct_write_lockdown.sql');
 const finalization = read('20260912250000_reconciliation_finalization.sql');
 
 function functionBody(source, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-  const re = new RegExp('CREATE OR REPLACE FUNCTION public\\\\.' + escaped + '\\\\([\\\\s\\\\S]*?\\\\)\\\\s+RETURNS[\\\\s\\\\S]*?AS (\\$[a-zA-Z_]*\\$)([\\\\s\\\\S]*?)\\\\1', 'i');
-  const match = source.match(re);
-  assert.ok(match, 'Expected final CREATE OR REPLACE FUNCTION body for public.' + name);
-  return match[2];
+  const start = source.indexOf('CREATE OR REPLACE FUNCTION public.' + name + '(');
+  assert.notEqual(start, -1, 'Missing final function definition: ' + name);
+  const marker = source.indexOf('AS $function$', start);
+  assert.notEqual(marker, -1, 'Missing function body marker: ' + name);
+  const bodyStart = marker + 'AS $function$'.length;
+  const bodyEnd = source.indexOf('$function$', bodyStart);
+  assert.notEqual(bodyEnd, -1, 'Unterminated function body: ' + name);
+  return source.slice(bodyStart, bodyEnd);
 }
 
 const emergencyBody = functionBody(emergency, 'create_emergency_case');
-assert.match(emergencyBody, /assert_patient_facility_context\\(_patient_id\\)/i);
-assert.match(emergencyBody, /INSERT INTO public\\.emergency_cases\\s*\\([\\s\\S]*?facility_id[\\s\\S]*?triage_priority/i);
-assert.match(emergencyBody, /WHEN 'resuscitation' THEN 'critical'[\\s\\S]*?WHEN 'less_urgent' THEN 'moderate'/i);
-assert.doesNotMatch(emergencyBody, /INSERT INTO public\\.emergency_cases\\s*\\([\\s\\S]*?\\bacuity\\b/i);
+assert.ok(emergencyBody.includes('assert_patient_facility_context(_patient_id)'));
+assert.ok(emergencyBody.includes('patient_id, facility_id, arrival_mode, triage_priority, chief_complaint'));
+assert.ok(emergencyBody.includes("WHEN 'resuscitation' THEN 'critical'"));
+assert.ok(emergencyBody.includes("WHEN 'less_urgent' THEN 'moderate'"));
+assert.ok(!emergencyBody.includes('patient_id, facility_id, arrival_mode, acuity'));
 
 const theatreBody = functionBody(theatreAndTransfusion, 'create_theatre_case');
-assert.match(theatreBody, /assert_patient_facility_context\\(_patient_id\\)/i);
-assert.match(theatreBody, /INSERT INTO public\\.theatre_cases\\s*\\(facility_id,patient_id,encounter_id,procedure_name,surgeon_id,anesthetist_id,scheduled_start,theatre_name/i);
-assert.match(theatreBody, /SET search_path = ''/i);
+assert.ok(theatreBody.includes('assert_patient_facility_context(_patient_id)'));
+assert.ok(theatreBody.includes('facility_id,patient_id,encounter_id,procedure_name,surgeon_id,anesthetist_id,scheduled_start,theatre_name'));
+assert.ok(theatreBody.includes("SET search_path = ''"));
 
 const transfusionBody = functionBody(theatreAndTransfusion, 'create_transfusion_record');
-assert.match(transfusionBody, /assert_patient_facility_context\\(_patient_id\\)/i);
-assert.match(transfusionBody, /INSERT INTO public\\.transfusion_records\\s*\\(facility_id,patient_id,blood_group,component,unit_identifier/i);
-assert.match(transfusionBody, /pg_catalog\\.btrim\\(_blood_product\\)/i);
-assert.match(transfusionBody, /_consent_confirmed IS NOT TRUE/i);
-assert.match(transfusionBody, /unit_identifier[\\s\\S]*?status NOT IN\\('cancelled'\\)/i);
+assert.ok(transfusionBody.includes('assert_patient_facility_context(_patient_id)'));
+assert.ok(transfusionBody.includes('facility_id,patient_id,blood_group,component,unit_identifier'));
+assert.ok(transfusionBody.includes('pg_catalog.btrim(_blood_product)'));
+assert.ok(transfusionBody.includes('_consent_confirmed IS NOT TRUE'));
+assert.ok(transfusionBody.includes("status NOT IN('cancelled')"));
 
 const carePlanBody = functionBody(carePlans, 'create_nursing_care_plan');
-assert.match(carePlanBody, /assert_patient_facility_context\\(_patient_id\\)/i);
-assert.match(carePlanBody, /INSERT INTO public\\.nursing_care_plans\\s*\\([\\s\\S]*?facility_id[\\s\\S]*?interventions/i);
-assert.match(carePlanBody, /SET search_path = ''/i);
+assert.ok(carePlanBody.includes('assert_patient_facility_context(_patient_id)'));
+assert.ok(carePlanBody.includes('patient_id, facility_id, encounter_id, admission_id, problem, goal'));
+assert.ok(carePlanBody.includes('interventions, priority, created_by'));
+assert.ok(carePlanBody.includes("SET search_path = ''"));
 
 const handoverBody = functionBody(handover, 'create_nursing_shift_handover');
-assert.match(handoverBody, /assert_patient_facility_context\\(_patient_id\\)/i);
-assert.match(handoverBody, /public\\.ward_units WHERE id=_ward_id AND facility_id=pf/i);
-assert.match(handoverBody, /INSERT INTO public\\.nursing_shift_handovers\\(patient_id,facility_id,ward_id/i);
-assert.match(handoverBody, /SET search_path = ''/i);
+assert.ok(handoverBody.includes('assert_patient_facility_context(_patient_id)'));
+assert.ok(handoverBody.includes('public.ward_units WHERE id=_ward_id AND facility_id=pf'));
+assert.ok(handoverBody.includes('patient_id,facility_id,ward_id,outgoing_officer'));
+assert.ok(handoverBody.includes("SET search_path = ''"));
 
 for (const table of ['nursing_care_plans','nursing_shift_handovers','emergency_cases','theatre_cases','transfusion_records']) {
-  const revoke = new RegExp('REVOKE INSERT, UPDATE, DELETE ON public\\\\.' + table + ' FROM authenticated', 'i');
-  assert.ok(revoke.test(lockdown + '\\n' + finalization), 'Direct authenticated DML must remain revoked for ' + table);
+  const statement = 'REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated';
+  assert.ok((lockdown + '\n' + finalization).includes(statement), 'Direct authenticated DML must remain revoked for ' + table);
 }
 
 console.log('[migration-20260912024500-effective-rpc] PASS: latest clinical RPCs map UI vocabulary to deployed candidate columns, enforce patient-facility context, pin search_path, and retain direct-write revocations.');
