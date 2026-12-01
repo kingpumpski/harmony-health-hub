@@ -5,9 +5,9 @@
 CREATE OR REPLACE FUNCTION public.create_emergency_case(
   _patient_id uuid,
   _chief_complaint text,
-  _acuity text DEFAULT 'urgent',
-  _arrival_mode text DEFAULT 'walk_in',
-  _assigned_officer uuid DEFAULT NULL
+  _acuity text DEFAULT 'urgent'::text,
+  _arrival_mode text DEFAULT 'walk_in'::text,
+  _assigned_officer uuid DEFAULT NULL::uuid
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -18,50 +18,52 @@ DECLARE
   uid uuid := auth.uid();
   v_id uuid;
   v_assigned uuid;
+  v_priority text;
   v_facility uuid;
 BEGIN
-  IF uid IS NULL OR NOT (
-    public.has_role(uid,'admin')
-    OR public.has_role(uid,'practitioner')
-    OR public.has_role(uid,'nurse')
-    OR public.has_role(uid,'specialist_nurse')
-    OR public.has_role(uid,'front_desk')
-  ) THEN
-    RAISE EXCEPTION 'Emergency workflow role required';
-  END IF;
-  IF _patient_id IS NULL OR NOT EXISTS (
+  IF uid IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF NOT (
+    public.has_role(uid,'admin') OR public.has_role(uid,'it_admin')
+    OR public.has_role(uid,'practitioner') OR public.has_role(uid,'nurse')
+    OR public.has_role(uid,'midwife') OR public.has_role(uid,'front_desk')
+  ) THEN RAISE EXCEPTION 'Emergency operations role required'; END IF;
+  IF _patient_id IS NULL OR NULLIF(pg_catalog.btrim(_chief_complaint),'') IS NULL
+    THEN RAISE EXCEPTION 'Patient and chief complaint are required'; END IF;
+  IF NOT EXISTS (
     SELECT 1 FROM public.patients
     WHERE id=_patient_id AND COALESCE(status,'active')<>'inactive'
-  ) THEN
-    RAISE EXCEPTION 'Patient not found or inactive';
-  END IF;
-  PERFORM public.assert_patient_facility_context(_patient_id);
-  SELECT facility_id INTO v_facility FROM public.patients WHERE id=_patient_id;
-  IF v_facility IS NULL THEN
-    RAISE EXCEPTION 'Patient facility attribution is unresolved';
-  END IF;
-  IF NULLIF(pg_catalog.btrim(_chief_complaint),'') IS NULL THEN
-    RAISE EXCEPTION 'Chief complaint is required';
-  END IF;
-  IF _acuity NOT IN ('resuscitation','emergency','urgent','less_urgent','non_urgent') THEN
-    RAISE EXCEPTION 'Invalid emergency acuity';
-  END IF;
-  IF _arrival_mode NOT IN ('walk_in','ambulance','referral','other') THEN
-    RAISE EXCEPTION 'Invalid arrival mode';
-  END IF;
-  IF _assigned_officer IS NOT NULL AND _assigned_officer<>uid
-     AND NOT public.has_role(uid,'admin') THEN
-    RAISE EXCEPTION 'Only an administrator may assign another officer during creation';
-  END IF;
-  v_assigned:=COALESCE(_assigned_officer,uid);
+  ) THEN RAISE EXCEPTION 'Patient not found or inactive'; END IF;
+
+  v_facility := public.assert_patient_facility_context(_patient_id);
+  IF v_facility IS NULL THEN RAISE EXCEPTION 'Patient facility attribution is unresolved'; END IF;
+
+  IF _acuity NOT IN ('resuscitation','emergency','urgent','less_urgent','non_urgent')
+    THEN RAISE EXCEPTION 'Invalid emergency acuity'; END IF;
+  IF _arrival_mode NOT IN ('walk_in','ambulance','referral','other')
+    THEN RAISE EXCEPTION 'Invalid emergency arrival mode'; END IF;
+  IF _assigned_officer IS NOT NULL AND _assigned_officer <> uid
+     AND NOT public.has_role(uid,'admin') AND NOT public.has_role(uid,'it_admin')
+    THEN RAISE EXCEPTION 'Only an administrator may assign another officer during creation'; END IF;
+
+  v_priority := CASE _acuity
+    WHEN 'resuscitation' THEN 'critical'
+    WHEN 'emergency' THEN 'critical'
+    WHEN 'urgent' THEN 'urgent'
+    WHEN 'less_urgent' THEN 'moderate'
+    ELSE 'routine'
+  END;
+  v_assigned := coalesce(_assigned_officer,uid);
+
   INSERT INTO public.emergency_cases(
-    patient_id,facility_id,arrival_mode,acuity,chief_complaint,assigned_officer,status
+    patient_id, facility_id, arrival_mode, triage_priority, chief_complaint,
+    assigned_officer, status
   )
   VALUES(
-    _patient_id,v_facility,_arrival_mode,_acuity,
-    pg_catalog.btrim(_chief_complaint),v_assigned,'waiting'
+    _patient_id, v_facility, _arrival_mode, v_priority,
+    pg_catalog.btrim(_chief_complaint), v_assigned, 'waiting'
   )
   RETURNING id INTO v_id;
+
   RETURN v_id;
 END;
 $function$;
