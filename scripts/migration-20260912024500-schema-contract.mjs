@@ -76,10 +76,22 @@ for (const policy of manifest.security_policy_names.global) {
 for (const fn of manifest.functions.enterprise) if (!enterprise.includes('FUNCTION ' + fn + '(')) throw new Error('Missing enterprise function: ' + fn);
 for (const fn of manifest.functions.global) if (!global.includes('FUNCTION ' + fn + '(')) throw new Error('Missing global function: ' + fn);
 
+// Pin the downstream domain consumers before treating similarly named tables as
+// interchangeable. Eligibility coverage and claim accounting are separate records.
+for (const [domain, entries] of Object.entries(manifest.consumer_evidence ?? {})) {
+  for (const entry of entries) {
+    const source = fs.readFileSync(path.join(root, entry.path), 'utf8');
+    for (const token of entry.required_tokens) {
+      if (!source.includes(token)) throw new Error(domain + ': consumer evidence drift in ' + entry.path + ' (missing ' + token + ')');
+    }
+  }
+}
+if (!manifest.consumer_evidence) throw new Error('HIMS schema manifest must pin downstream consumer evidence');
+
 if (manifest.disposition.replay_authorized !== false ||
     manifest.disposition.automatic_merge !== 'prohibited' ||
     manifest.disposition.automatic_drop !== 'prohibited' ||
     manifest.disposition.automatic_dual_column_expansion !== 'prohibited') {
   throw new Error('Schema conflict manifest must retain non-destructive replay safeguards');
 }
-console.log('[migration-20260912024500-schema] PASS: 5 incompatible shared-table definitions and distinct table families match the reviewed evidence; replay remains blocked.');
+console.log('[migration-20260912024500-schema] PASS: 5 incompatible shared-table definitions, distinct table families and downstream domain consumers match the reviewed evidence; replay remains blocked.');
