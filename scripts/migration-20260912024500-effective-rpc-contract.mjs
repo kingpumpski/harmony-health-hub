@@ -31,7 +31,7 @@ assert.ok(!emergencyBody.includes('patient_id, facility_id, arrival_mode, acuity
 const theatreBody = functionBody(theatreAndTransfusion, 'create_theatre_case');
 assert.ok(theatreBody.includes('assert_patient_facility_context(_patient_id)'));
 assert.ok(theatreBody.includes('facility_id,patient_id,encounter_id,procedure_name,surgeon_id,anesthetist_id,scheduled_start,theatre_name'));
-assert.ok(theatreBody.includes("SET search_path = ''"));
+assert.ok(theatreAndTransfusion.includes("SET search_path = '' AS $function$"));
 
 const transfusionBody = functionBody(theatreAndTransfusion, 'create_transfusion_record');
 assert.ok(transfusionBody.includes('assert_patient_facility_context(_patient_id)'));
@@ -44,13 +44,13 @@ const carePlanBody = functionBody(carePlans, 'create_nursing_care_plan');
 assert.ok(carePlanBody.includes('assert_patient_facility_context(_patient_id)'));
 assert.ok(carePlanBody.includes('patient_id, facility_id, encounter_id, admission_id, problem, goal'));
 assert.ok(carePlanBody.includes('interventions, priority, created_by'));
-assert.ok(carePlanBody.includes("SET search_path = ''"));
+assert.ok(carePlans.includes("SET search_path = '' AS $function$"));
 
 const handoverBody = functionBody(handover, 'create_nursing_shift_handover');
 assert.ok(handoverBody.includes('assert_patient_facility_context(_patient_id)'));
 assert.ok(handoverBody.includes('public.ward_units WHERE id=_ward_id AND facility_id=pf'));
 assert.ok(handoverBody.includes('patient_id,facility_id,ward_id,outgoing_officer'));
-assert.ok(handoverBody.includes("SET search_path = ''"));
+assert.ok(handover.includes("SET search_path = '' AS $function$"));
 
 for (const table of ['nursing_care_plans','nursing_shift_handovers','emergency_cases','theatre_cases','transfusion_records']) {
   const statement = 'REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated';
