@@ -13,7 +13,7 @@
     {
       "version": "20260912003000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The two candidates are separate imaging/payment and triage feature tracks. Later migrations make imaging lifecycle RPC-only and facility-bound across creation/start/completion, including linked service-order lineage. Triage direct DML is revoked; critical state is derived from server-validated priority; a database measured-vital constraint and race-safe offline replay are added; final online/offline RPCs assert and persist patient facility context. Added a source regression contract and 12-assertion pgTAP catalog contract. Preserve both originals; hosted identity and clean/upgrade replay remain unverified."
     },
     {
       "version": "20260912010000",
