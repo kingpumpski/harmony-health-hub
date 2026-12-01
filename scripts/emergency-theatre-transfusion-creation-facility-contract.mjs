@@ -31,4 +31,9 @@ assert.match(repair, /v_encounter_facility IS DISTINCT FROM v_patient_facility/)
 assert.match(repair, /Encounter facility does not match patient facility/);
 assert.match(repair, /COALESCE\(status,'active'\)<>'inactive'/);
 assert.match(repair, /_consent_confirmed IS NOT TRUE/);
+assert.match(repair, /public\.has_role\(uid,'it_admin'\)/);
+assert.match(repair, /public\.has_role\(uid,'midwife'\)/);
+assert.match(repair, /WHEN 'resuscitation' THEN 'critical'[\\s\\S]*WHEN 'less_urgent' THEN 'moderate'/);
+assert.match(repair, /arrival_mode, triage_priority, chief_complaint/);
+assert.doesNotMatch(repair, /INSERT INTO public\.emergency_cases\([\\s\\S]*?acuity/);
 console.log('Emergency, theatre and transfusion creation facility contract passed.');
