@@ -11,9 +11,11 @@ These sources address separate clinical domains and should both be preserved.
 
 ## Insurance-case mutation
 
-The first source revokes direct authenticated DML on `insurance_cases`, revokes PUBLIC execution on the seven-argument `update_insurance_case` RPC, and grants authenticated execution. The later `20260923210000_tighten_insurance_case_mutation_authority.sql` narrows the function's role check to admin/accountant because it can alter claim status and financial amounts. The reviewed later definition still uses SECURITY DEFINER with `search_path=public`, and does not visibly constrain the target case by active facility.
+The first source revokes direct authenticated DML on `insurance_cases`, revokes PUBLIC execution on the seven-argument `update_insurance_case` RPC, and grants authenticated execution. The later `20260923210000_tighten_insurance_case_mutation_authority.sql` narrows the function's role check to admin/accountant because it can alter claim status and financial amounts. The earlier `20260923210000` definition does use SECURITY DEFINER with `search_path=public` and has no target-facility check. However, the later `20261003111500_harden_insurance_claim_facility_boundaries.sql` does replace this exact seven-argument function dynamically: it locks the insurance case, obtains its patient/facility, calls `assert_patient_facility_context`, and rejects unresolved or mismatched facility attribution. It also pins `search_path` to `pg_catalog, public`, revokes PUBLIC/anon and grants authenticated EXECUTE.
 
-This is a priority catalog/source follow-up: verify whether a later facility-scope migration replaces this exact function; otherwise check UI caller expectations and add facility context in a forward-only repair. Also verify amount/status transition validation and audit coverage, since the function changes adjudication values.
+A source-level defect was found in that later migration: it attempts to add the three local variables by replacing the literal `DECLARE v public.insurance_cases;`, while the original function declaration is multiline (`DECLARE` followed by `v public.insurance_cases;`). That replacement therefore does not match the source definition. The generated function body references undeclared variables. A new forward-only repair at `20261201140000_repair_insurance_case_facility_rpc_declaration.sql` uses a whitespace-aware, fail-closed declaration rewrite, verifies the facility guard, and reasserts search_path and EXECUTE ACLs. A source contract is wired into `test:insurance-claim-facility`.
+
+The repair is source-reviewed only. Execute the new Node contract and validate the final function definition, runtime facility denial/allow cases, role ACLs, and clean/upgrade replay in disposable PostgreSQL before declaring this issue closed. Also verify amount/status transition validation and audit coverage, since the function changes adjudication values.
 
 ## Triage and medication-administration mutation
 
@@ -29,4 +31,4 @@ Important validation:
 
 ## Disposition
 
-`ordered_partial_order_review`: preserve both migrations. The shared timestamp remains unresolved for hosted identity/provenance. The insurance-case facility boundary and final SECURITY DEFINER search_path/ACL deserve priority; triage/medication require final catalog and replay tests. No hosted database change or database test is claimed.
+`ordered_review_with_validation_blockers`: preserve both migrations. The shared timestamp remains unresolved for hosted identity/provenance. The insurance-case facility boundary has a forward-only source repair for a declaration-rewrite defect, but runtime validation remains pending; triage/medication require final catalog and replay tests. No hosted database change or database test is claimed.
