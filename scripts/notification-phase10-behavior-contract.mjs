@@ -53,6 +53,12 @@ assert.match(provider,/credentials_ciphertext/);
 assert.match(webhook,/notification_webhook_events/);
 assert.match(webhook,/23505/);
 assert.match(webhook,/INVALID_SIGNATURE/);
+assert.match(webhook,/existingEvent\.processed_at/);
+assert.match(webhook,/INBOUND_EMAIL_STORE_FAILED/);
+assert.match(webhook,/DELIVERY_STATUS_UPDATE_FAILED/);
+assert.match(webhook,/WEBHOOK_FINALIZE_FAILED/);
+assert.match(webhook,/if\(processedUpdateError\)/);
+
 const catalogEvents=(catalog.match(/\n\('[a-z0-9_]+','/g)||[]).length;
 assert.ok(catalogEvents>=70,`notification event catalog expansion contains ${catalogEvents} events; expected >=70`);
 assert.match(catalog,/notification_provider_failed/);
