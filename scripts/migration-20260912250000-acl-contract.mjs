@@ -19,8 +19,8 @@ for (const grant of [
 ]) assert.ok(compatibility.includes(grant), 'compatibility migration must be recognized: ' + grant);
 
 for (const table of ['lab_orders', 'lab_results']) {
-  assert.ok(lockdown.includes(`REVOKE INSERT, UPDATE, DELETE ON public.${table} FROM authenticated;`), `lab lockdown must revoke direct writes on ${table}`);
-  assert.ok(finalization.includes(`REVOKE INSERT, UPDATE, DELETE ON public.${table} FROM authenticated;`), `finalization must preserve direct-write revocation on ${table}`);
+  assert.ok(lockdown.includes('REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated;'), 'lab lockdown must revoke direct writes on ' + table);
+  assert.ok(finalization.includes('REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated;'), 'finalization must preserve direct-write revocation on ' + table);
 }
 assert.ok(lockdown.includes('REVOKE UPDATE ON public.lab_orders FROM authenticated;'), 'lab catalogue linkage must not be directly updated');
 for (const signature of [
@@ -29,8 +29,8 @@ for (const signature of [
   'public.approve_lab_result(UUID)',
   'public.attach_lab_catalogue_to_order(UUID,UUID)'
 ]) {
-  assert.ok(lockdown.includes(`REVOKE EXECUTE ON FUNCTION ${signature} FROM anon;`), `anon execution must be revoked for ${signature}`);
-  assert.ok(!finalization.includes(`GRANT EXECUTE ON FUNCTION ${signature}`), `finalization must not restore anon execution for ${signature}`);
+  assert.ok(lockdown.includes('REVOKE EXECUTE ON FUNCTION ' + signature + ' FROM anon;'), 'anon execution must be revoked for ' + signature);
+  assert.ok(!finalization.includes('GRANT EXECUTE ON FUNCTION ' + signature), 'finalization must not restore anon execution for ' + signature);
 }
 const writeProtectedTables = [
   'emergency_cases','theatre_cases','transfusion_records','insurance_claims',
@@ -38,12 +38,12 @@ const writeProtectedTables = [
   'medication_administrations','prescriptions'
 ];
 for (const table of writeProtectedTables) {
-  assert.ok(finalization.includes(`REVOKE INSERT, UPDATE, DELETE ON public.${table} FROM authenticated;`), `finalization must revoke direct writes on ${table}`);
+  assert.ok(finalization.includes('REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated;'), 'finalization must revoke direct writes on ' + table);
 }
 assert.ok(finalization.includes('GRANT SELECT ON public.lab_orders, public.lab_results TO authenticated;'), 'lab clinical read access must be preserved explicitly');
 assert.ok(finalization.includes('GRANT SELECT ON public.emergency_cases, public.theatre_cases, public.transfusion_records,'), 'HIMS clinical read access must be preserved explicitly');
-assert.doesNotMatch(lockdown + '\\n' + finalization, /GRANT\\s+(?:INSERT|UPDATE|DELETE|ALL)\\b/i, 'neither colliding migration may restore direct write grants');
-assert.doesNotMatch(lockdown + '\\n' + finalization, /CREATE\\s+POLICY|DROP\\s+POLICY|ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY/i, 'ACL pair must not silently alter RLS policy semantics');
+assert.doesNotMatch(lockdown + '\n' + finalization, /GRANT\s+(?:INSERT|UPDATE|DELETE|ALL)\b/i, 'neither colliding migration may restore direct write grants');
+assert.doesNotMatch(lockdown + '\n' + finalization, /CREATE\s+POLICY|DROP\s+POLICY|ENABLE\s+ROW\s+LEVEL\s+SECURITY/i, 'ACL pair must not silently alter RLS policy semantics');
 
 // The later forward repair closes remaining nursing API-role ACL exposure.
 // It must stay after the schema repair that restores the handover RPC's ward link.
@@ -59,16 +59,16 @@ assert.ok(handoverRpc.includes('public.assert_patient_facility_context(_patient_
 assert.ok(handoverRpc.includes('public.ward_units WHERE id=_ward_id AND facility_id=pf'));
 assert.ok(workflowHardening.includes('public.create_nursing_shift_handover(uuid, text, text, text, text, boolean, uuid)'));
 assert.ok(workflowHardening.includes('public.create_nursing_care_plan(uuid, text, text, text, text, uuid, uuid)'));
-assert.match(handoverUi, /supabase\\.rpc\\('create_nursing_shift_handover'/);
-assert.match(handoverUi, /supabase\\.rpc\\('acknowledge_nursing_handover'/);
-assert.match(clinicalOperations, /supabase\\.rpc\\('create_nursing_care_plan'/);
+assert.match(handoverUi, /supabase\.rpc\('create_nursing_shift_handover'/);
+assert.match(handoverUi, /supabase\.rpc\('acknowledge_nursing_handover'/);
+assert.match(clinicalOperations, /supabase\.rpc\('create_nursing_care_plan'/);
 for (const [label, source, table] of [
   ['handover page', handoverUi, 'nursing_shift_handovers'],
   ['clinical operations', clinicalOperations, 'nursing_care_plans'],
   ['clinical-assist edge function', clinicalAssist, 'nursing_shift_handovers'],
 ]) {
-  const directMutation = new RegExp(String.raw`\\.from\\(['"]${table}['"]\\)\\s*\\.\\s*(insert|update|upsert|delete)\\b`, 'i');
-  assert.doesNotMatch(source, directMutation, `${label} must not mutate ${table} directly`);
+  const directMutation = new RegExp('\\.from\\([\\'"]' + table + '[\\'"]\\)\\s*\\.\\s*(insert|update|upsert|delete)\\b', 'i');
+  assert.doesNotMatch(source, directMutation, label + ' must not mutate ' + table + ' directly');
 }
-assert.match(clinicalAssist, /from\\('nursing_shift_handovers'\\)\\.select\\(/, 'clinical-assist only reads handover context');
-console.log('[migration-20260912250000-acl] source ordering, compatibility grants, staged nursing ACL repair, ward-link prerequisite, RPC path and caller inventory are pinned; runtime ACL proof awaits disposable PostgreSQL replay.');
+assert.match(clinicalAssist, /from\('nursing_shift_handovers'\)\.select\(/, 'clinical-assist only reads handover context');
+console.log('[migration-20260912250000-acl] compatibility grants are superseded by sequential revocations; forward nursing ACL repair, ward-link prerequisite, RPC path and caller inventory are pinned; runtime ACL proof awaits disposable PostgreSQL replay.');
