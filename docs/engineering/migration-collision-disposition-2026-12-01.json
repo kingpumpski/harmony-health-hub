@@ -58,7 +58,7 @@
     {
       "version": "20260914150000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The sources separately lock down encounter/admission/bed direct DML and insurance-claim/nursing direct mutation. Later migrations add admission/discharge, bed assignment/transfer/cleaning and facility-scoped ward/bed control-plane RPCs. Verify final admission RPC search_path/ACL and patient/actor facility alignment, all active UI mutation paths, final grants/RLS and replay/idempotency. Preserve both; hosted execution identity remains unverified."
     },
     {
       "version": "20260914170000",
