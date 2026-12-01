@@ -22,18 +22,21 @@ SELECT ok(
 );
 
 SELECT ok(
-  has_function_privilege('authenticated','public.get_maternity_workspace(integer,uuid)','EXECUTE'),
-  'authenticated role retains maternity workspace RPC execution'
+  has_function_privilege('authenticated','public.get_maternity_workspace(integer,uuid)','EXECUTE')
+  AND has_function_privilege('authenticated','public.get_operational_workspace(text,integer)','EXECUTE'),
+  'authenticated role retains both protected workspace RPCs'
 );
 
 SELECT ok(
-  NOT has_function_privilege('anon','public.get_maternity_workspace(integer,uuid)','EXECUTE'),
-  'anonymous role cannot execute maternity workspace RPC'
+  NOT has_function_privilege('anon','public.get_maternity_workspace(integer,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.get_operational_workspace(text,integer)','EXECUTE'),
+  'anonymous role cannot execute either workspace RPC'
 );
 
 SELECT ok(
-  NOT has_function_privilege('public','public.get_maternity_workspace(integer,uuid)','EXECUTE'),
-  'PUBLIC cannot execute maternity workspace RPC'
+  NOT has_function_privilege('public','public.get_maternity_workspace(integer,uuid)','EXECUTE')
+  AND NOT has_function_privilege('public','public.get_operational_workspace(text,integer)','EXECUTE'),
+  'PUBLIC cannot execute either workspace RPC'
 );
 
 SELECT * FROM finish();
