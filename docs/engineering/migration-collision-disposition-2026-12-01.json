@@ -53,7 +53,7 @@
     {
       "version": "20260914140000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The two sources are complementary: direct DML lockdown for lab/imaging/prescription/pharmacy tables and theatre/emergency/transfusion lifecycle RPCs. Later migrations improve pharmacy facility-owned stock, theatre state transitions, encounter context, transfusion verification, selected search paths and facility checks on theatre transition/transfusion events. The reviewed chain does not establish equivalent facility hardening for theatre/emergency create entrypoints or every emergency transition; final transfusion-create attribution and all effective grants/search paths/RLS require catalog review. Preserve both sources; verify against the unresolved 20260912024500 schema collision and run clean/upgrade replay."
     },
     {
       "version": "20260914150000",
