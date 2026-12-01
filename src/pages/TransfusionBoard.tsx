@@ -10,10 +10,14 @@ import OperationalWorklistShell from '@/components/workflow/OperationalWorklistS
 
 type Row = { id: string; patient_id: string; blood_product: string; unit_identifier: string; blood_group: string | null; status: string; reaction_observed: boolean; reaction_notes: string | null };
 type Patient = { id: string; patient_code: string; first_name: string; last_name: string };
+type Witness = { user_id: string; display_name: string; roles: string[] };
+type VerificationContext = { record_id: string; status: string; compatibility_checked: boolean; witnessed_by: string | null; facility_id: string; witnesses: Witness[] };
 const nextStatuses: Record<string, string[]> = { issued: ['running', 'cancelled'], running: ['completed', 'stopped', 'cancelled'], completed: [], stopped: [], cancelled: [] };
 
 export default function TransfusionBoard() {
   const [rows, setRows] = useState<Row[]>([]); const [patients, setPatients] = useState<Patient[]>([]); const [busy, setBusy] = useState(false);
+  const [verificationContexts, setVerificationContexts] = useState<Record<string, VerificationContext>>({});
+  const [selectedWitnesses, setSelectedWitnesses] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ patientId: '', bloodProduct: '', unitIdentifier: '', bloodGroup: '', consentConfirmed: false });
   const load = useCallback(async () => {
     const [workspace, p] = await Promise.all([
@@ -36,6 +40,31 @@ export default function TransfusionBoard() {
   const transition = async (id: string, status: string) => {
     setBusy(true); const { error } = await (supabase as any).rpc('record_transfusion_event', { _record_id: id, _status: status, _reaction_observed: false, _reaction_notes: null }); setBusy(false);
     if (error) toast({ title: 'Transition failed', description: error.message, variant: 'destructive' }); else { toast({ title: 'Transfusion status updated' }); void load(); }
+  };
+  const loadVerificationContext = async (id: string) => {
+    setBusy(true);
+    const { data, error } = await (supabase as any).rpc('get_transfusion_verification_context', { _record_id: id });
+    setBusy(false);
+    if (error) { toast({ title: 'Unable to load verification context', description: error.message, variant: 'destructive' }); return; }
+    const context = data as VerificationContext;
+    setVerificationContexts((current) => ({ ...current, [id]: context }));
+    setSelectedWitnesses((current) => current[id] ? current : ({ ...current, [id]: context.witnesses?.[0]?.user_id ?? '' }));
+  };
+  const verify = async (id: string) => {
+    const witnessId = selectedWitnesses[id];
+    if (!witnessId) { toast({ title: 'Select an eligible independent witness', variant: 'destructive' }); return; }
+    setBusy(true);
+    const { error } = await (supabase as any).rpc('verify_transfusion_record', { _record_id: id, _witnessed_by: witnessId });
+    if (error) { setBusy(false); toast({ title: 'Independent verification was not recorded', description: error.message, variant: 'destructive' }); return; }
+    const { data: context, error: contextError } = await (supabase as any).rpc('get_transfusion_verification_context', { _record_id: id });
+    setBusy(false);
+    if (contextError) {
+      toast({ title: 'Verification recorded; refresh the verification state', description: contextError.message, variant: 'destructive' });
+    } else {
+      setVerificationContexts((current) => ({ ...current, [id]: context as VerificationContext }));
+      toast({ title: 'Independent verification recorded' });
+    }
+    void load();
   };
   const reaction = async (id: string) => {
     const notes = window.prompt('Document the observed reaction.'); if (notes === null) return; setBusy(true);
@@ -84,11 +113,38 @@ export default function TransfusionBoard() {
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <select aria-label={`Change status for ${patient(r.patient_id)}`} disabled={busy || (nextStatuses[r.status] ?? []).length === 0} value="" onChange={(e) => { if (e.target.value) void transition(r.id, e.target.value); }} className="input-medical text-sm sm:w-48"><option value="">Change status…</option>{(nextStatuses[r.status] ?? []).map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>
+              <select aria-label={`Change status for ${patient(r.patient_id)}`} disabled={busy || (nextStatuses[r.status] ?? []).filter((status) => status !== 'running' || (verificationContexts[r.id]?.compatibility_checked && !!verificationContexts[r.id]?.witnessed_by)).length === 0} value="" onChange={(e) => { if (e.target.value) void transition(r.id, e.target.value); }} className="input-medical text-sm sm:w-48"><option value="">Change status…</option>{(nextStatuses[r.status] ?? []).filter((status) => status !== 'running' || (verificationContexts[r.id]?.compatibility_checked && !!verificationContexts[r.id]?.witnessed_by)).map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>
               <button type="button" disabled={busy} onClick={() => void reaction(r.id)} className="btn-secondary inline-flex items-center gap-1 text-sm"><AlertTriangle className="h-3 w-3" />Reaction</button>
             </div>
           </div>
           {r.reaction_observed && <p className="mt-3 rounded-xl border border-critical/30 bg-critical/5 px-3 py-2 text-sm text-critical">Reaction documented: {r.reaction_notes || "Details not recorded"}</p>}
+          {r.status === 'issued' && (
+            <div className="mt-3 rounded-xl border border-border bg-muted/20 p-3">
+              {!verificationContexts[r.id] ? (
+                <button type="button" disabled={busy} onClick={() => void loadVerificationContext(r.id)} className="btn-secondary text-sm">
+                  Load independent verification controls
+                </button>
+              ) : verificationContexts[r.id].compatibility_checked && verificationContexts[r.id].witnessed_by ? (
+                <p className="text-sm text-success">
+                  Independent verification recorded. Witness: {verificationContexts[r.id].witnesses.find((w) => w.user_id === verificationContexts[r.id].witnessed_by)?.display_name || 'Verified facility staff'}
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <label className="space-y-1 text-sm">
+                    <span className="font-medium">Independent witness (same facility)</span>
+                    <select value={selectedWitnesses[r.id] || ''} onChange={(e) => setSelectedWitnesses((current) => ({ ...current, [r.id]: e.target.value }))} disabled={busy || verificationContexts[r.id].witnesses.length === 0} className="input-medical w-full">
+                      <option value="">Select eligible witness</option>
+                      {verificationContexts[r.id].witnesses.map((witness) => <option key={witness.user_id} value={witness.user_id}>{witness.display_name} · {witness.roles.join(', ')}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" disabled={busy || !selectedWitnesses[r.id]} onClick={() => void verify(r.id)} className="btn-primary disabled:opacity-50">
+                    Record independent verification
+                  </button>
+                  {verificationContexts[r.id].witnesses.length === 0 && <p className="text-sm text-muted-foreground sm:col-span-2">No eligible independent witness with active membership was found at this facility.</p>}
+                </div>
+              )}
+            </div>
+          )}
         </article>
       ))}
     </OperationalWorklistShell>
