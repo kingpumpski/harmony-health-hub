@@ -124,3 +124,10 @@ This is an intentionally mixed compatibility contract: the application may use t
 Added `scripts/migration-20260912024500-effective-rpc-contract.mjs` and wired it into `test:migration-parity`. It checks the latest SQL function bodies for the mappings above, patient-facility context checks, fixed search paths, ward/facility consistency, transfusion consent/unit checks, and authenticated direct-write revocations.
 
 This is a source contract only. It does not run the SQL functions, prove live grants/policies, establish the deployed table definitions, or authorize replay. The duplicate migration identity and clinical schema/RLS collision remain blocked pending exact ledger provenance, authoritative catalog evidence, and a disposable PostgreSQL replay.
+
+
+### Latest operational-workspace read scope — 2026-12-01
+
+The later migration `20261013133000_reconcile_operational_workspace_role_resolution.sql` supersedes the earlier intermediate workspace implementation reviewed above. Its final `get_operational_workspace` definition adds the patient-facility predicate to all five clinical read branches: nursing care plans, emergency cases, nursing handovers, theatre cases, and transfusion records. It resolves platform role context explicitly and permits cross-facility platform administration only when the platform administrator has no selected facility; otherwise the patient must match the active facility. The function pins an empty search path and is executable by authenticated users only.
+
+The effective-RPC source contract now checks these five facility-scoped read branches in addition to the creation mappings and direct-write revocations. This corrects the earlier intermediate-function concern; it does not certify the live catalog or replace direct-table RLS/SELECT privilege verification. The permissive table policies still need a live effective-policy and ACL audit because a facility-scoped SECURITY DEFINER workspace does not prove that direct SELECT is equally scoped.
