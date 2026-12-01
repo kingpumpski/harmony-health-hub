@@ -73,3 +73,26 @@ This is evidence that the **current UI/RPC contract is oriented toward the globa
 4. Only then prepare a separately reviewed forward migration or fresh-install sequence; preserve both historical source files unchanged.
 
 No SQL was changed, no migration was applied, and no hosted database was modified during this consumer review.
+
+
+## Downstream domain-consumer distinction — 2026-12-01
+
+A second pass over later migrations confirms that the distinct insurance tables are not simply competing versions of one entity:
+
+- `insurance_cases` is still consumed as **patient coverage / eligibility context**. Claim-to-invoice reconciliation and claim reconciliation read-context functions use eligible cases as a fallback source for `insurance_company_id`.
+- `insurance_claims` is the **claim transaction and financial lifecycle** used by the Insurance Claims worklist and invoice reconciliation RPCs. Its amount fields and lifecycle are not a replacement for patient eligibility records.
+- Consequently, dropping `insurance_cases` because `insurance_claims` exists would break insurer inheritance and historical eligibility lookup. Conversely, treating every `insurance_cases` row as a submitted claim would conflate two different business records.
+
+The ward/bed families also have distinct current and legacy dependencies:
+
+- The admission UI uses secured workspace and admission workflow RPCs; the current inpatient bed-transfer contract explicitly targets `ward_units` and `ward_beds`.
+- Later facility-attribution and unresolved-record review migrations still reference `wards` and `beds`. Those are migration-lineage and facility-reconciliation dependencies, even though the primary admission workflow uses the `ward_units` / `ward_beds` model.
+- The old ward/bed tables therefore cannot be dropped as part of a simplistic duplicate-family cleanup. Their data, RPC references, and any retirement/bridge process need a separate explicit decision.
+
+### CI protection added
+
+The schema manifest now records exact downstream consumer files and required SQL/UI tokens for both insurance concepts and both ward/bed families. The schema source contract checks those dependencies alongside the five shared clinical table shapes and policy pairs. This is a source-level regression guard; it does not certify that every runtime object in the hosted database matches the repository.
+
+### Updated reconciliation decision
+
+The insurance eligibility case and insurance claim ledger should be modelled as related but separate entities, not merged. The ward/bed families need a staged compatibility/retirement analysis, not automatic deletion. The five shared clinical table collisions and their OR-combined permissive RLS policies remain unresolved. Historical files remain untouched, and clean replay remains blocked by the duplicate-version preflight.
