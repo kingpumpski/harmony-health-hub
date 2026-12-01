@@ -28,6 +28,15 @@ for (const [enterpriseName, globalName] of pairs) {
   assert.match(b, /USING\s*\(/i);
   assert.match(a, /WITH CHECK\s*\(/i);
   assert.match(b, /WITH CHECK\s*\(/i);
+  // Both candidates define permissive FOR ALL policies. PostgreSQL OR-combines
+  // permissive policies for each command, so the enterprise role-only WITH CHECK
+  // can widen the global candidate's row-owner/assignee checks when both are active.
+  assert.match(a, /FOR ALL TO authenticated/i);
+  assert.match(b, /FOR ALL TO authenticated/i);
+  assert.match(a, /WITH CHECK\\s*\\(public\\.has_role/i);
+  assert.ok(/WITH CHECK\\s*\\([\\s\\S]*(created_by|outgoing_officer|assigned_officer|surgeon_id|administered_by)/i.test(b),
+    globalName + ' must retain its row-level write condition in the collision evidence');
+  assert.ok(!/AS RESTRICTIVE/i.test(a + b), 'unexpected restrictive policy changes collision semantics');
   assert.ok(!/facility_id|active_facility|current_facility/i.test(a), enterpriseName + ' has no explicit facility predicate');
   assert.ok(!/facility_id|active_facility|current_facility/i.test(b), globalName + ' has no explicit facility predicate');
 }
