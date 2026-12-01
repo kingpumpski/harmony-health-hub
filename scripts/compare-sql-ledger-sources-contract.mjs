@@ -23,6 +23,8 @@ try {
   put('20260916002251_canonical_remote_schema.sql', '-- retained comment\nCREATE TABLE public.example (id uuid PRIMARY KEY);\n');
   put('20260916003113_other_suffix.sql', 'SELECT 1;\n');
   put('20261026141055_same_name_different_version.sql', 'SELECT 999;\n');
+  put('20261026141057_escape_literal.sql', "SELECT E'it\\'s';\n");
+  put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\n');
 
   const rows = [
     { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
@@ -37,8 +39,8 @@ try {
   let result = run(report, output);
   assert.equal(result.status, 0, result.stderr);
   const actual = JSON.parse(fs.readFileSync(output, 'utf8'));
-  assert.equal(actual.counts.ledger_records, 4);
-  assert.equal(actual.counts.local_versioned_sql_files, 3);
+  assert.equal(actual.counts.ledger_records, 6);
+  assert.equal(actual.counts.local_versioned_sql_files, 5);
   assert.equal(actual.entries[0].identity_status, 'exact-version-and-name-candidate');
   assert.equal(actual.entries[0].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[1].identity_status, 'same-version-different-name');
@@ -62,7 +64,7 @@ try {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Duplicate ledger version/);
 
-  put('20261026141059_unterminated_literal.sql', "SELECT E'not\\\\'closed;\\n");
+  put('20261026141059_unterminated_literal.sql', "SELECT E'not\\'closed;\n");
   const unterminatedOutput = path.join(root, 'unterminated-output.json');
   result = run(report, unterminatedOutput);
   assert.notEqual(result.status, 0);
