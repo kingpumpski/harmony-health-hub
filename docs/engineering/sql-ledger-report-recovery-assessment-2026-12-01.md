@@ -51,6 +51,32 @@ A synthetic regression contract, `scripts/recover-sql-ledger-migrations-contract
 
 The contract is included in `npm run test:migration-parity`. It uses synthetic fixtures and does not establish that all 417 uploaded report records are semantically equivalent to the deployed source SQL. The actual user report has not yet been extracted into the repository or compared against the 666-file active migration tree. The latest PR head has not yet produced a workflow result for this change, so the regression is staged but not yet CI-verified.
 
+## 417-record source comparison utility
+
+Added `scripts/compare-sql-ledger-sources.mjs` to compare the uploaded ledger report against a local checkout's `supabase/migrations` directory. It produces JSON and Markdown inventories, without editing migration SQL.
+
+For each hosted ledger record, it independently reports:
+- Exact version + normalized filename identity.
+- Same version but a different filename suffix.
+- Same normalized filename suffix under another version.
+- No filename candidate.
+- Whether a candidate's normalized SQL body matches the report's reconstructed SQL.
+
+The SQL normalizer removes line/block comments and collapses whitespace outside single-quoted strings, quoted identifiers and dollar-quoted bodies. This is a conservative textual comparison aid, not a PostgreSQL parser or semantic-equivalence proof. A normalized body match does not prove that the file was the exact historical source applied to the hosted database. The report stores local file SHA-256 values, but these are not Git blob IDs or hosted migration checksums.
+
+Run from the repository root after saving the uploaded JSON report locally:
+
+```bash
+node scripts/compare-sql-ledger-sources.mjs \
+  --input /path/to/sql-ledger-report.json \
+  --migrations supabase/migrations \
+  --output docs/engineering/sql-ledger-source-comparison.json
+```
+
+The script writes a matching Markdown summary beside the JSON output and refuses to overwrite either report. Its synthetic regression contract covers exact identities, alternate filename versions, same-version alternate suffixes, normalized SQL matches, body differences, missing candidates and malformed ledger input. Both the recovery and comparison regression contracts are wired into `npm run test:migration-parity`.
+
+The repository branch currently contains 666 versioned SQL files in `supabase/migrations`. The comparison has not yet been run against the uploaded 417-record report in a full local checkout, and the new CI checks have not yet returned a workflow result. Therefore no revised body-match counts are claimed here.
+
 ## Repeatable extraction utility
 
 `scripts/recover-sql-ledger-migrations.mjs` validates ledger uniqueness and SQL presence, hashes the original report and extracted SQL, and writes recovered files only to an archival output directory. By default it extracts the two missing records; `--all` exports all records. It explicitly refuses output under `supabase/migrations`.
