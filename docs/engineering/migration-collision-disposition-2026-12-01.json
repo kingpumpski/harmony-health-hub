@@ -43,7 +43,7 @@
     {
       "version": "20260912250000",
       "status": "ordered_acl_review",
-      "reason": "Ordering evidence exists; ACL/grant and effective privilege review required before disposition."
+      "reason": "Source review confirms the laboratory lockdown follows the temporary compatibility grants; reconciliation finalization repeats the lab revokes and extends authenticated DML revocation to HIMS tables. Runtime ACL drift remains: nursing authenticated DML and broad anon grants require the later forward-only nursing lockdown, ordered after ward_id schema repair; ACL replay remains unverified."
     },
     {
       "version": "20260913180000",
