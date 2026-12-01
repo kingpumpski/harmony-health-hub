@@ -26,16 +26,17 @@ const branchStart = workspace.indexOf("ELSIF _module='transfusion' THEN");
 const branchEnd = workspace.indexOf("ELSIF _module='insurance' THEN", branchStart);
 const branch = branchStart >= 0 && branchEnd > branchStart ? workspace.slice(branchStart, branchEnd) : '';
 check(branch.includes('t.status') && branch.includes('t.reaction_observed') && branch.includes('t.reaction_notes'), 'Operational workspace must retain the current transfusion worklist fields');
-check(!branch.includes('t.compatibility_checked') && !branch.includes('t.witnessed_by'), 'Verification state remains an explicitly documented missing projection until a facility-safe read contract is implemented');
+check(!branch.includes('t.compatibility_checked') && !branch.includes('t.witnessed_by'), 'The operational workspace remains narrow; verification state is retrieved through the separate facility-scoped RPC');
 
 check(verification.includes('public.verify_transfusion_record') && verification.includes('_witnessed_by UUID'), 'Backend independent-witness verification RPC must remain present');
 check(verification.includes('_witnessed_by = uid') && verification.includes('Only an issued transfusion can be independently verified'), 'Original verification boundary must retain self-witness and issued-state protections');
 check(facilityWitnessRepair.includes('fm.facility_id = v_facility') && facilityWitnessRepair.includes('fm.is_active IS TRUE'), 'Forward repair must enforce active membership at the patient facility for both verifier and witness');
 check(facilityWitnessRepair.includes('ur.role IN') && facilityWitnessRepair.includes('_witnessed_by = v_user'), 'Forward repair must restrict witness role and prohibit self-witnessing');
 check(facilityWitnessRepair.includes('NEW.witnessed_by = NEW.administered_by') && facilityWitnessRepair.includes('Independent witness must remain eligible clinical staff'), 'Active lifecycle trigger must revalidate witness independence and same-facility eligibility at administration time');
+check(facilityWitnessRepair.includes('Independent verification has already been recorded and cannot be overwritten'), 'Verification RPC must prevent replacing an existing witness attestation');
 check(facilityWitnessRepair.includes('public.get_transfusion_verification_context(_record_id uuid)') && facilityWitnessRepair.includes("'witnesses', v_witnesses"), 'Forward repair must expose witness choices only through the facility-scoped context RPC');
 check(facilityWitnessRepair.includes("REVOKE ALL ON FUNCTION public.get_transfusion_verification_context(uuid) FROM PUBLIC, anon") && facilityWitnessRepair.includes('GRANT EXECUTE ON FUNCTION public.get_transfusion_verification_context(uuid) TO authenticated'), 'Witness context RPC must not be executable by anon or PUBLIC');
-check(databaseContract.includes("'witness directory is limited to active same-facility clinical users other than the verifier'") && databaseContract.includes('SELECT plan(9)'), 'Database contract must cover facility-scoped witness directory and authorization');
+check(databaseContract.includes("'witness directory is limited to active same-facility clinical users other than the verifier'") && databaseContract.includes('SELECT plan(10)'), 'Database contract must cover facility-scoped witness directory and authorization');
 check(verification.includes('REVOKE ALL ON FUNCTION public.verify_transfusion_record(UUID,UUID) FROM PUBLIC,anon') && verification.includes('GRANT EXECUTE ON FUNCTION public.verify_transfusion_record(UUID,UUID) TO authenticated'), 'Verification RPC must remain outside anon/PUBLIC execution');
 
 for (const failure of failures) console.error('[transfusion-workflow] ' + failure);
