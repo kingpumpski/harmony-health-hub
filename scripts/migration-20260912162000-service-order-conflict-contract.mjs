@@ -4,10 +4,11 @@ import path from 'node:path';
 
 const root = process.cwd();
 const migration = (name) => readFile(path.join(root, 'supabase', 'migrations', name), 'utf8');
-const [canonical, lifecycle, divergent, dashboard, hardening] = await Promise.all([
+const [canonical, lifecycle, divergent, compatibility, dashboard, hardening] = await Promise.all([
   migration('20260911004959_e283cf8c-f6e8-4347-b4c0-689d591d33e4.sql'),
   migration('20260911233000_phase2_service_order_payment_gating.sql'),
   migration('20260912162000_hims_workflow_completion.sql'),
+  migration('20260912162001_hims_workflow_completion.sql'),
   migration('20260929200000_role_dashboard_kpi_cleanup.sql'),
   migration('20260916100000_harden_service_order_override_and_release_contract.sql'),
 ]);
@@ -28,6 +29,8 @@ assert.match(divergent, /ON public\.service_orders\s*\(department,\s*fulfillment
   'The divergent migration index dependency must remain documented and detectable');
 assert.match(divergent, /NEW\.fulfillment_status/i,
   'The divergent trigger dependency must remain documented and detectable');
+assert.match(compatibility, /ALTER TABLE public\.service_orders[\s\S]*?ADD COLUMN IF NOT EXISTS payment_status TEXT[\s\S]*?ADD COLUMN IF NOT EXISTS fulfillment_status TEXT/i,
+  'The subsequent compatibility migration must remain recognized as extending the divergent dual-state model, not converting it to canonical status');
 assert.match(hardening, /service_orders\.status|v_order\.status|NEW\.status|OLD\.status/i,
   'The later release/override hardening must continue to use the canonical status field');
 assert.match(dashboard, /FROM public\.service_orders WHERE status IN/i,
@@ -37,4 +40,4 @@ assert.match(divergent, /SET search_path\s*=\s*public/i,
 assert.match(divergent, /to_jsonb\(OLD\)[\s\S]*to_jsonb\(NEW\)/i,
   'Full-row patient audit capture must remain visible for privacy/data-minimization review');
 
-console.log('[migration-20260912162000-service-order-conflict] PASS: canonical status model, divergent state fields, downstream dependencies, public search_path, and full-row patient audit risks are pinned; historical migration remains blocked pending forward reconciliation.');
+console.log('[migration-20260912162000-service-order-conflict] PASS: canonical status model, divergent state fields, compatibility follow-up, downstream dependencies, public search_path, and full-row patient audit risks are pinned; historical migrations remain blocked pending forward reconciliation.');
