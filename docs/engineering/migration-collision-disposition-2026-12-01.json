@@ -62,8 +62,8 @@
     },
     {
       "version": "20260914170000",
-      "status": "ordered_partial_order_review",
-      "reason": "The sources separately lock down insurance-case writes and triage/medication-administration writes. Later insurance-case replacement narrows the role to admin/accountant but retains SECURITY DEFINER search_path=public and does not visibly scope the target case by facility; verify later replacements or plan a targeted forward repair. Later triage migrations add validation, priority authority, table lockdown and offline idempotency/race handling; verify final facility scope, medication safety, ACLs and UI callers. Preserve both; hosted execution identity remains unverified."
+      "status": "ordered_review_with_validation_blockers",
+      "reason": "The sources separately lock down insurance-case writes and triage/medication-administration writes. The later 20261003111500 migration does add an insurance-case patient/facility assertion, target-row lock, pinned search_path and authenticated-only ACL, correcting the earlier source-level concern. However, its dynamic declaration replacement expects the single-line literal 'DECLARE v public.insurance_cases;' while the source function has a multiline DECLARE block; the variable declaration rewrite therefore fails to match and the generated function references undeclared variables. A forward-only 20261201140000 repair now performs a whitespace-aware, fail-closed declaration rewrite and verifies the facility guard; source contract is wired into test:insurance-claim-facility. Runtime validation remains pending. Later triage migrations add patient history, reference coverage, priority authority, table lockdown, offline idempotency and replay race safety; verify final facility scope, medication safety, ACLs and UI callers. Preserve both originals; hosted execution identity remains unverified."
     },
     {
       "version": "20260915170000",
