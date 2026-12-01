@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(14);
+SELECT plan(15);
 
 SELECT ok(
   EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid='public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure
@@ -22,6 +22,12 @@ SELECT ok(
 SELECT ok(
   position('facility_id' IN pg_catalog.pg_get_functiondef('public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure))>0,
   'new emergency records persist patient facility attribution'
+);
+SELECT ok(
+  position('triage_priority' IN pg_catalog.pg_get_functiondef('public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure))>0
+  AND position('WHEN ''resuscitation'' THEN ''critical''' IN pg_catalog.pg_get_functiondef('public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure))>0
+  AND position('public.has_role(uid,''it_admin'')' IN pg_catalog.pg_get_functiondef('public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure))>0,
+  'emergency creation preserves canonical triage-priority mapping and administrator role compatibility'
 );
 
 SELECT ok(
