@@ -56,7 +56,7 @@ assert.ok(handover.includes("SET search_path TO ''") || handover.includes("SET s
 const workspaceBody = functionBody(workspaceMigration, 'get_operational_workspace');
 const patientFacilityPredicate = "p.status <> 'inactive' AND (v_platform_admin AND v_facility IS NULL OR p.facility_id=v_facility)";
 assert.ok(workspaceMigration.includes("SET search_path TO ''"));
-assert.ok((workspaceBody.match(new RegExp(patientFacilityPredicate.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\for (const table of ['nursing_care_plans','nursing_shift_handovers','emergency_cases','theatre_cases','transfusion_records']) {'), 'g')) ?? []).length >= 5,
+assert.ok(workspaceBody.split(patientFacilityPredicate).length - 1 >= 5,
   'Nursing care, emergency, handover, theatre and transfusion read branches must all constrain patient facility');
 assert.ok(workspaceBody.includes("WHEN public.has_role(auth.uid(), 'system_superuser'::public.app_role) THEN 'system_superuser'"));
 assert.ok(workspaceBody.includes("v_platform_admin := v_role IN ('admin','it_admin','system_superuser')"));
