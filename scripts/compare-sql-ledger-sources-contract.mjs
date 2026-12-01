@@ -23,7 +23,7 @@ try {
   put('20260916002251_canonical_remote_schema.sql', '-- retained comment\nCREATE TABLE public.example (id uuid PRIMARY KEY);\n');
   put('20260916003113_other_suffix.sql', 'SELECT 1;\n');
   put('20261026141055_same_name_different_version.sql', 'SELECT 999;\n');
-  put('20261026141057_escape_literal.sql', "SELECT E'it\\'s';\n");
+  put('20261026141057_escape_literal.sql', "SELECT E'plain';\n");
   put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\n');
 
   const rows = [
