@@ -20,10 +20,6 @@ on:
       - 'scripts/patient-audit-access-contract.mjs'
       - 'scripts/patient-audit-trigger-minimization-contract.mjs'
       - 'scripts/security-definer-auth-contract-source.mjs'
-      - 'scripts/compare-sql-ledger-sources.mjs'
-      - 'scripts/compare-sql-ledger-sources-contract.mjs'
-      - 'scripts/recover-sql-ledger-migrations.mjs'
-      - 'scripts/recover-sql-ledger-migrations-contract.mjs'
       - '.github/workflows/migration-contract.yml'
       - '.github/workflows/supabase-migrations.yml'
       - 'package.json'
@@ -31,6 +27,10 @@ on:
     branches: [main, 'feature/**', 'fix/**', 'ci/**', 'chore/**']
     paths:
       - 'supabase/migrations/**'
+      - 'scripts/compare-sql-ledger-sources.mjs'
+      - 'scripts/compare-sql-ledger-sources-contract.mjs'
+      - 'scripts/recover-sql-ledger-migrations.mjs'
+      - 'scripts/recover-sql-ledger-migrations-contract.mjs'
       - 'supabase/tests/**'
       - 'docs/engineering/migration-collision-*-2026-11-27.md'
       - 'docs/engineering/active-role-dashboard-search-path-hardening-2026-11-27.md'
