@@ -28,7 +28,12 @@ assert.equal(manifest.schema_version, 1, 'unsupported source reconciliation sche
 assert.equal(manifest.hosted_ledger_project_ref, ledger.project_ref, 'manifest project reference must match the saved hosted ledger');
 assert.equal(manifest.hosted_ledger_captured_at, ledger.captured_at, 'manifest ledger capture must match');
 assert.equal(manifest.entries.length, ledger.migration_count, 'manifest must cover every hosted ledger entry');
-assert.equal(files.length, manifest.counts.repository_migration_files, 'repository migration file count drifted');
+assert.match(manifest.repository_latest_version ?? '', /^\\d{14}$/, 'source snapshot must pin its repository latest migration version');
+const snapshotFiles = files.filter(file => file.name.slice(0, 14) <= manifest.repository_latest_version);
+const forwardFiles = files.filter(file => file.name.slice(0, 14) > manifest.repository_latest_version);
+assert.equal(snapshotFiles.length, manifest.counts.repository_migration_files, 'captured repository migration file count drifted');
+assert.ok(forwardFiles.every(file => file.name.slice(0, 14) > manifest.repository_latest_version),
+  'new repository migrations must be strictly forward of the captured source inventory');
 
 const counts = { exact_identity_source_present: 0, version_present_name_mismatch: 0, version_absent: 0, same_name_candidate: 0, no_same_name_candidate: 0 };
 for (let index = 0; index < ledger.migrations.length; index += 1) {
