@@ -21,7 +21,7 @@ assert.match(hardening, /v_admission\.facility_id/,
   'The forward repair must add admission-facility validation');
 assert.match(original, /v_destination_facility := v_destination\.facility_id/);
 assert.match(original, /v_source_facility IS DISTINCT FROM v_destination_facility/);
-assert.match(hardening, /public\.pg_get_functiondef\(v_signature\)/);
+assert.match(hardening, /pg_catalog\.pg_get_functiondef\(v_signature\)/);
 assert.match(hardening, /Admission facility does not match patient facility/);
 assert.match(hardening, /Destination bed does not match admission facility/);
 assert.match(hardening, /Source bed does not match admission facility/);
