@@ -117,7 +117,7 @@ The two same-version candidates define independent concerns: the attending-histo
 - `20260913005500_maternity_workflow_security.sql` routes maternity episode and observation writes through dedicated RPCs and revokes authenticated direct INSERT/UPDATE/DELETE while retaining SELECT.
 - `20260914161000_audit_log_direct_mutation_hardening.sql` makes `system_audit_log` append-only to browser roles by revoking direct DML.
 - `20260924232338_inpatient_transfer_movement_integrity.sql` revokes direct mutation of `facility_configuration`, retains authenticated SELECT, and provides `update_facility_configuration_workflow`; the Settings UI uses that RPC.
-- `20260930017000_complete_remaining_facility_attribution.sql` adds facility lineage to maternity records and a restrictive facility-aware DELETE policy.
+- `20260930016000_extend_specialty_nursing_pharmacy_ai_facility_attribution.sql` adds `facility_id` and a parent-patient lineage trigger for maternity episodes. Maternity observations inherit access through their linked episode/patient join in the workspace RPC.
 - `20261001102331_harden_patient_clinical_ai_billing_context.sql` redefines attending-history reads with a pinned empty search_path and patient-facility assertion; `20261002053306_patient_history_readonly_facility_context.sql` replaces the mutating row-lock assertion with a read-only facility helper; `20261002132500_patient_hub_read_rpc_get_compatibility.sql` marks the read RPC STABLE.
 - `20261201120000_scope_maternity_and_ai_workspaces_by_facility.sql` requires patient/episode facility lineage and active-facility scope for the maternity workspace.
 
