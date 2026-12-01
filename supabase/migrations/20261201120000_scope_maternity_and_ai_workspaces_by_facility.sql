@@ -143,6 +143,11 @@ BEGIN
   END IF;
 
   v_definition := pg_catalog.replace(v_definition, v_anchor, v_replacement);
+  IF pg_catalog.strpos(v_definition, v_replacement) = 0
+     OR pg_catalog.strpos(v_definition, v_anchor) <> 0 THEN
+    RAISE EXCEPTION 'AI workspace facility replacement did not produce the expected definition';
+  END IF;
+
   EXECUTE v_definition;
 END;
 $migration$;
