@@ -151,5 +151,86 @@
       "public.touch_global_hims_updated_at",
       "public.transition_insurance_claim"
     ]
+  },
+  "consumer_evidence": {
+    "insurance_cases_is_eligibility_context": [
+      {
+        "path": "supabase/migrations/20260929120000_claim_invoice_reconciliation.sql",
+        "required_tokens": [
+          "public.insurance_cases",
+          "eligibility_status='eligible'",
+          "insurance_company_id"
+        ]
+      },
+      {
+        "path": "supabase/migrations/20260929121500_claim_reconciliation_read_context.sql",
+        "required_tokens": [
+          "public.insurance_cases",
+          "eligibility_status='eligible'",
+          "insurance_company_id"
+        ]
+      },
+      {
+        "path": "supabase/migrations/20260929133000_claim_canonical_insurer_inheritance.sql",
+        "required_tokens": [
+          "public.insurance_cases",
+          "eligibility_status='eligible'"
+        ]
+      }
+    ],
+    "insurance_claims_is_claim_lifecycle": [
+      {
+        "path": "src/pages/InsuranceClaims.tsx",
+        "required_tokens": [
+          "getOperationalWorkspace",
+          "amount_claimed",
+          "amount_approved",
+          "amount_paid"
+        ]
+      },
+      {
+        "path": "supabase/migrations/20260929120000_claim_invoice_reconciliation.sql",
+        "required_tokens": [
+          "public.insurance_claims",
+          "reconcile_insurance_claim_to_invoice"
+        ]
+      }
+    ],
+    "legacy_wards_beds_are_migration_lineage_dependencies": [
+      {
+        "path": "supabase/migrations/20260930017000_complete_remaining_facility_attribution.sql",
+        "required_tokens": [
+          "'wards'",
+          "'beds'",
+          "public.wards",
+          "public.admissions"
+        ]
+      },
+      {
+        "path": "supabase/migrations/20261006153000_reconcile_remaining_facility_review_schema.sql",
+        "required_tokens": [
+          "public.wards",
+          "public.beds",
+          "list_unresolved_remaining_clinical_facility_records"
+        ]
+      }
+    ],
+    "ward_units_beds_are_current_inpatient_workflow_dependencies": [
+      {
+        "path": "src/pages/AdmissionManagement.tsx",
+        "required_tokens": [
+          "get_admission_workspace",
+          "get_operational_workspace",
+          "create_admission_workflow"
+        ]
+      },
+      {
+        "path": "scripts/inpatient-bed-transfer-facility-contract.mjs",
+        "required_tokens": [
+          "public.ward_beds",
+          "public.ward_units"
+        ]
+      }
+    ]
   }
 }
