@@ -7,7 +7,7 @@ const files = {
   maternityRpc: read('supabase/migrations/20260913005500_maternity_workflow_security.sql'),
   auditLockdown: read('supabase/migrations/20260914161000_audit_log_direct_mutation_hardening.sql'),
   configAndClinicalRpc: read('supabase/migrations/20260924232338_inpatient_transfer_movement_integrity.sql'),
-  maternityAttribution: read('supabase/migrations/20260930017000_complete_remaining_facility_attribution.sql'),
+  maternityAttribution: read('supabase/migrations/20260930016000_extend_specialty_nursing_pharmacy_ai_facility_attribution.sql'),
   historyFacilityRead: read('supabase/migrations/20261002053306_patient_history_readonly_facility_context.sql'),
   historyGetCompatibility: read('supabase/migrations/20261002132500_patient_hub_read_rpc_get_compatibility.sql'),
   maternityWorkspace: read('supabase/migrations/20261201120000_scope_maternity_and_ai_workspaces_by_facility.sql'),
