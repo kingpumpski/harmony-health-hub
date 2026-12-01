@@ -159,6 +159,9 @@ BEGIN
   IF v_record.status <> 'issued' THEN
     RAISE EXCEPTION 'Only an issued transfusion can be independently verified';
   END IF;
+  IF v_record.compatibility_checked IS TRUE OR v_record.witnessed_by IS NOT NULL THEN
+    RAISE EXCEPTION 'Independent verification has already been recorded and cannot be overwritten';
+  END IF;
   IF v_record.consent_confirmed IS NOT TRUE THEN
     RAISE EXCEPTION 'Documented transfusion consent is required';
   END IF;
