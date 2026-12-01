@@ -38,6 +38,19 @@ The hosted ledger snapshot begins at the canonical baseline and has 417 entries.
 7. Resolve all 21 duplicate timestamp groups independently. In particular, the clinical schema collision at `20260912024500` and divergent service-order state model at `20260912162000` remain blocked pending semantic reconciliation.
 8. Run clean bootstrap and upgrade-path tests separately. Do not edit the hosted migration ledger or weaken the duplicate-version preflight to obtain a green CI result.
 
+## Recovery utility regression coverage
+
+The extraction utility now preflights every planned SQL filename and the manifest path before writing any output. If a destination already exists, it stops before writing any new recovery files. This protects an earlier archive from accidental partial overwrite on a repeated run.
+
+A synthetic regression contract, `scripts/recover-sql-ledger-migrations-contract.mjs`, covers:
+- Default extraction of the two initially missing records and `--all` extraction.
+- SQL statement terminator/newline formatting and manifest counts.
+- Duplicate version and malformed statement rejection before output creation.
+- Refusal to write under `supabase/migrations`.
+- Existing-file collision handling without partial output.
+
+The contract is included in `npm run test:migration-parity`. It uses synthetic fixtures and does not establish that all 417 uploaded report records are semantically equivalent to the deployed source SQL. The actual user report has not yet been extracted into the repository or compared against the 666-file active migration tree. The latest PR head has not yet produced a workflow result for this change, so the regression is staged but not yet CI-verified.
+
 ## Repeatable extraction utility
 
 `scripts/recover-sql-ledger-migrations.mjs` validates ledger uniqueness and SQL presence, hashes the original report and extracted SQL, and writes recovered files only to an archival output directory. By default it extracts the two missing records; `--all` exports all records. It explicitly refuses output under `supabase/migrations`.
