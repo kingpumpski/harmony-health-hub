@@ -18,8 +18,10 @@ for (const token of [
   assert.ok(migration.includes(token), 'missing maternity facility control: ' + token);
 }
 
+assert.match(migration, /pg_catalog\\.pg_get_functiondef\\s*\\(\\s*'public\\.get_operational_workspace\\(text,integer\\)'::regprocedure\\s*\\)/i,
+  'AI workspace facility repair must inspect the deployed function definition');
+
 for (const token of [
-  'pg_get_functiondef(\'public.get_operational_workspace(text,integer)\'::regprocedure)',
   'Expected AI workspace query anchor was not found',
   'AI workspace query anchor is ambiguous',
   'AI workspace facility replacement did not produce the expected definition',
