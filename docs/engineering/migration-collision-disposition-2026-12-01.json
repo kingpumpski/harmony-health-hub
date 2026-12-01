@@ -43,7 +43,7 @@
     {
       "version": "20260912250000",
       "status": "ordered_acl_review",
-      "reason": "Source review confirms the laboratory lockdown follows the temporary compatibility grants; reconciliation finalization repeats the lab revokes and extends authenticated DML revocation to HIMS tables. Runtime ACL drift remains: nursing authenticated DML and broad anon grants require the later forward-only nursing lockdown, ordered after ward_id schema repair; ACL replay remains unverified."
+      "reason": "The two same-version sources are distinct and cumulative: lab_direct_write_lockdown supersedes the 20260912205000 lab compatibility DML grants, revokes authenticated lab writes and anon execution of selected lab RPCs; reconciliation_finalization repeats lab DML revokes, revokes authenticated DML across HIMS operational tables, and explicitly restores authenticated SELECT without changing RLS. Nursing authenticated DML is already revoked by 20260912042000; later forward-only ward_id schema repair (20261127100200) must precede the final nursing table privilege lockdown (20261127103000), which revokes PUBLIC/anon/authenticated privileges then restores authenticated SELECT only. Preserve both historical files; validate effective grants/RLS and pgTAP contract in disposable PostgreSQL because hosted execution provenance and runtime ACL replay remain unverified."
     },
     {
       "version": "20260913180000",
