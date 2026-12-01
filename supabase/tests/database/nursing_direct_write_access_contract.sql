@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(15);
 
 SELECT ok(
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.nursing_shift_handovers'::regclass),
