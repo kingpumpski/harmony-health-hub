@@ -16,7 +16,9 @@ check(!page.includes("'planned'"), 'Transfusion UI must not offer the obsolete p
 check(page.includes("issued: ['running', 'cancelled']") && page.includes("running: ['completed', 'stopped', 'cancelled']"), 'Transfusion UI lifecycle must match the permitted backend transitions');
 check(page.includes("completed: [], stopped: [], cancelled: []"), 'Completed, stopped and cancelled transfusions must be terminal in the UI');
 check(page.includes("supabase as any).rpc('record_transfusion_event'"), 'Transfusion lifecycle changes must use the server-authoritative RPC');
-check(page.includes("supabase as any).rpc('verify_transfusion_record'") === false, 'Do not imply that the UI currently exposes independent-witness verification');
+check(page.includes("supabase as any).rpc('get_transfusion_verification_context'") && page.includes("supabase as any).rpc('verify_transfusion_record'"), 'Transfusion UI must use the protected facility-scoped context and verification RPCs');
+check(page.includes('Independent witness (same facility)') && page.includes('Record independent verification'), 'Issued transfusions must expose a same-facility independent witness workflow');
+check(page.includes("status !== 'running' || (verificationContexts[r.id]?.compatibility_checked && !!verificationContexts[r.id]?.witnessed_by)"), 'UI must not offer the running transition until independent verification state is confirmed');
 check(page.includes('Independent compatibility verification and witness are required before administration.'), 'Worklist must communicate the independent verification requirement');
 check(!page.includes(".from('transfusion_records')") && !page.includes('.from("transfusion_records")'), 'Transfusion worklist must not bypass the operational workspace RPC with direct table reads');
 
@@ -38,4 +40,4 @@ check(verification.includes('REVOKE ALL ON FUNCTION public.verify_transfusion_re
 
 for (const failure of failures) console.error('[transfusion-workflow] ' + failure);
 if (failures.length) process.exitCode = 1;
-else console.log('[transfusion-workflow] lifecycle UI and verification boundary source checks passed; witness UI and verification-state projection remain intentionally unimplemented');
+else console.log('[transfusion-workflow] lifecycle, same-facility witness UI, backend authorization, and verification-state source contracts passed; database replay remains separately gated');
