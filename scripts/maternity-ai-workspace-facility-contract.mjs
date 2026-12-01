@@ -22,6 +22,7 @@ for (const token of [
   'pg_get_functiondef(\'public.get_operational_workspace(text,integer)\'::regprocedure)',
   'Expected AI workspace query anchor was not found',
   'AI workspace query anchor is ambiguous',
+  'AI workspace facility replacement did not produce the expected definition',
   's.facility_id IS NOT NULL',
   'p.facility_id=s.facility_id',
   's.facility_id=v_facility',
