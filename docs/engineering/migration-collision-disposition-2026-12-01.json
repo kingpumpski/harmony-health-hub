@@ -33,7 +33,7 @@
     {
       "version": "20260912162000",
       "status": "blocked_historical_identity_and_divergent_schema",
-      "reason": "Application consumers and the documented live production shape use the canonical service_orders.status lifecycle; the unused dual-state TypeScript helper has been removed. However, the duplicate 20260912162000 identity still collides with the clinical audit migration, and the divergent HIMS source plus 20260912162001 follow-up still assume payment_status/fulfillment_status. Keep clean replay blocked until exact historical provenance and a safe source treatment are established."
+      "reason": "The duplicate version identifies two distinct migrations: HIMS workflow completion and clinical change-audit hardening; preserve both, but do not infer execution order or hosted identity. The HIMS source and its 20260912162001 follow-up introduce payment_status/fulfillment_status beside the canonical service_orders.status lifecycle; the new authenticated UPDATE policy reopens direct writes after the RPC-only lifecycle migration, while its trigger validates only fulfillment_status. The follow-up adds only a subset of legacy schema columns: facility_settings still has a TEXT-vs-UUID identity mismatch, lab_test_catalogue legacy columns are not reconciled, and lab_test_parameters still lacks code/value_type/reference_* fields. Later application and release RPCs continue to consume service_orders.status. Preserve historical files and block clean replay pending provenance, full schema/RLS/ACL reconciliation, and disposable clean-bootstrap/upgrade tests."
     },
     {
       "version": "20260912200000",
