@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(9);
 
 SELECT ok(
   EXISTS (
@@ -69,6 +69,19 @@ SELECT ok(
   AND position('fm.facility_id = v_facility' IN pg_get_functiondef('public.get_transfusion_verification_context(uuid)'::regprocedure)) > 0
   AND position('p.id <> v_user' IN pg_get_functiondef('public.get_transfusion_verification_context(uuid)'::regprocedure)) > 0,
   'witness directory is limited to active same-facility clinical users other than the verifier'
+);
+
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'public.guard_transfusion_record_integrity()'::regprocedure
+      AND p.prosecdef IS FALSE
+      AND COALESCE(p.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']::text[]
+  )
+  AND position('NEW.administered_by' IN pg_get_functiondef('public.guard_transfusion_record_integrity()'::regprocedure)) > 0
+  AND position('facility_memberships' IN pg_get_functiondef('public.guard_transfusion_record_integrity()'::regprocedure)) > 0,
+  'active transfusion lifecycle rechecks same-facility witness membership and prohibits the administering staff member from witnessing'
 );
 
 SELECT * FROM finish();
