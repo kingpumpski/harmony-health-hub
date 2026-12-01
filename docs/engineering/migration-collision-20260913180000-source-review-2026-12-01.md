@@ -41,7 +41,7 @@ Later migrations further harden Reports Center execution and table access:
 - table privilege hardening removes anon/authenticated broad table access then restores authenticated SELECT;
 - the Reports Center write-boundary and transition migrations establish controlled mutation paths and state integrity.
 
-The original RPC uses SECURITY DEFINER with `search_path=public`. A later trigger-function search-path migration is not evidence that this submission RPC itself was hardened. Verify its final `proconfig`, effective ACLs, facility predicate and the underlying `has_facility_access` implementation. Also verify that the final table grants/RLS and submission write-boundary policies remain consistent with this RPC.
+The original RPC uses SECURITY DEFINER with `search_path=public`, but the later source chain does pin the effective function/helper paths and restrict execution: `20260929221500_harden_security_definer_notification_facility_paths_batch10.sql` sets the submission RPC to `search_path=pg_catalog, public`; `20260929224500_harden_security_definer_internal_trigger_paths_batch12.sql` applies the same pin to `has_facility_access(uuid,uuid)`; `20260914011615` revokes PUBLIC and grants authenticated EXECUTE for the submission RPC/helper; and `20260914011627` revokes anon EXECUTE. The RPC checks its clinical role set and filters updated rows through `has_facility_access(auth.uid(),facility_id)` and pending/overdue status. The Reports Center mutation contract asserts facility-scoped RLS, submitter/admin update conditions and the protected RPC grants. This resolves the source-level search_path/ACL concern; final catalog grants, RLS behavior and helper semantics still require disposable PostgreSQL/catalog verification.
 
 ## Disposition
 
