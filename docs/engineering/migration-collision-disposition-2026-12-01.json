@@ -88,7 +88,7 @@
     {
       "version": "20260929150000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve all three sources and verify dependency order against canonical bootstrap."
+      "reason": "Three distinct, non-overlapping feature sources: canteen menu/order operations, operational workspace SECURITY DEFINER readers, and canonical patient-insurer linkage. Preserve all three; no same-object replacement conflict was found. Follow-ups include realtime topic correction, canteen patient-context field restriction, canteen facility-scope repair, operational-workspace role/facility reconciliation, insurer patient-facility hardening and search-path correction. A new forward-only canteen RPC/UI minimization repair now removes diagnoses/chronic conditions and enforces matching meal-order/patient/plan facility lineage. The organization-wide meal-menu uniqueness model remains an explicit product-scope decision (central shared menus vs branch-specific menus). Hosted identity/order and effective runtime behavior still require provenance and disposable clean/upgrade replay."
     },
     {
       "version": "20260929200000",
