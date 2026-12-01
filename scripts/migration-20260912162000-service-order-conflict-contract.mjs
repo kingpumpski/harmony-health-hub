@@ -86,8 +86,8 @@ assert.match(legacyCatalog, /price NUMERIC/i);
 assert.doesNotMatch(legacyCatalog, /specimen_type|interpretation_notes/i);
 assert.match(legacyParameters, /display_order INTEGER/i);
 assert.doesNotMatch(legacyParameters, /\bcode TEXT|value_type|reference_low|reference_high|reference_text|sort_order/i);
-assert.doesNotMatch(compatibility, /ALTER TABLE public\.lab_test_catalog/i,
-  'The follow-up must not be treated as a complete reconciliation of the legacy lab catalogue');
+assert.doesNotMatch(compatibility, /ALTER TABLE public\.lab_test_catalog\s+(?:ADD\s+(?:COLUMN|CONSTRAINT)|ALTER\s+COLUMN|DROP\s+(?:COLUMN|CONSTRAINT)|RENAME\s+COLUMN)/i,
+  'The follow-up must not be treated as a complete reconciliation of the legacy lab catalogue; RLS enablement is not a column/schema reconciliation');
 assert.match(compatibility, /ADD COLUMN IF NOT EXISTS sort_order INTEGER/i);
 assert.doesNotMatch(compatibility, /ADD COLUMN IF NOT EXISTS code TEXT|ADD COLUMN IF NOT EXISTS value_type|ADD COLUMN IF NOT EXISTS reference_low|ADD COLUMN IF NOT EXISTS reference_high|ADD COLUMN IF NOT EXISTS reference_text/i,
   'The follow-up only adds sort_order; it does not reconcile the full legacy parameter contract');
