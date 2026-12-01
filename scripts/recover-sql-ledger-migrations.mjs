@@ -43,6 +43,19 @@ if (selected.size && !includeAll) {
 
 const chosen = rows.filter(row => includeAll || selected.has(row.version));
 const NL = String.fromCharCode(10);
+const planned = chosen.map(row => {
+  const safeName = row.name.replace(/[^a-zA-Z0-9_-]+/g, '_');
+  return { row, filename: `${row.version}_${safeName}.sql` };
+});
+const manifestPath = path.join(output, 'manifest.json');
+for (const item of planned) {
+  if (fs.existsSync(path.join(output, item.filename))) {
+    throw new Error(`Refusing to overwrite existing recovery artifact: ${item.filename}`);
+  }
+}
+if (fs.existsSync(manifestPath)) {
+  throw new Error('Refusing to overwrite existing recovery manifest.');
+}
 fs.mkdirSync(output, { recursive: true });
 const manifest = {
   schema_version: 1,
@@ -54,13 +67,11 @@ const manifest = {
   warning: 'Recovered SQL evidence only. These files are not active migrations and must not be copied into supabase/migrations without provenance, ordering, and replay review.',
   exports: [],
 };
-for (const row of chosen) {
+for (const { row, filename } of planned) {
   const sql = row.statements.map(statement => {
     const trimmed = statement.trim();
     return trimmed.endsWith(';') ? trimmed : trimmed + ';';
   }).join(NL + NL) + NL;
-  const safeName = row.name.replace(/[^a-zA-Z0-9_-]+/g, '_');
-  const filename = `${row.version}_${safeName}.sql`;
   fs.writeFileSync(path.join(output, filename), sql, { flag: 'wx' });
   manifest.exports.push({
     version: row.version,
