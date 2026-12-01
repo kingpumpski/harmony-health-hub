@@ -67,6 +67,19 @@ const legacyCatalog = canonical.match(/CREATE TABLE public\.lab_test_catalog\s*\
 const legacyParameters = canonical.match(/CREATE TABLE public\.lab_test_parameters\s*\(([\s\S]*?)\n\);/i)?.[1];
 assert.ok(legacyCatalog, 'The original laboratory catalogue definition must remain inspectable');
 assert.ok(legacyParameters, 'The original laboratory parameter definition must remain inspectable');
+const legacyFacilitySettings = canonical.match(/CREATE TABLE public\.facility_settings\s*\(([\s\S]*?)\n\);/i)?.[1];
+const himsFacilitySettings = divergent.match(/CREATE TABLE IF NOT EXISTS public\.facility_settings\s*\(([\s\S]*?)\n\);/i)?.[1];
+const himsCatalog = divergent.match(/CREATE TABLE IF NOT EXISTS public\.lab_test_catalog\s*\(([\s\S]*?)\n\);/i)?.[1];
+const himsParameters = divergent.match(/CREATE TABLE IF NOT EXISTS public\.lab_test_parameters\s*\(([\s\S]*?)\n\);/i)?.[1];
+assert.match(legacyFacilitySettings ?? '', /id TEXT PRIMARY KEY/i);
+assert.match(himsFacilitySettings ?? '', /id UUID PRIMARY KEY/i);
+assert.ok(compatibility.includes('ADD COLUMN IF NOT EXISTS country_code CHAR(2)'), 'The follow-up should be recognized as adding selected facility settings columns');
+assert.doesNotMatch(compatibility, /ALTER TABLE public\.facility_settings[\s\S]*ALTER COLUMN id|ALTER COLUMN id TYPE/i,
+  'The follow-up does not reconcile the legacy facility_settings identity type');
+assert.match(himsCatalog ?? '', /specimen_type TEXT/i);
+assert.match(himsCatalog ?? '', /interpretation_notes TEXT/i);
+assert.match(himsParameters ?? '', /code TEXT NOT NULL/i);
+assert.match(himsParameters ?? '', /value_type TEXT NOT NULL/i);
 assert.match(legacyCatalog, /specimen TEXT/i);
 assert.match(legacyCatalog, /method TEXT/i);
 assert.match(legacyCatalog, /price NUMERIC/i);
