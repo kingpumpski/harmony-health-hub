@@ -21,10 +21,16 @@ The comparison independently evaluated timestamp identity, normalized filename i
 | Same filename suffix, different version | 182 |
 | Neither same-version nor same-name candidate | 157 |
 | Exact identity and tokenized SQL-body match | 43 |
+| Exact identity but tokenized SQL body differs | 25 |
+| Same version / different filename: body match | 3 |
+| Same version / different filename: body differs | 7 |
+| Same name / different version: body match | 144 |
+| Same name / different version: body differs | 38 |
+| No version or name candidate | 157 |
 | Any filename candidate with a tokenized SQL-body match | 190 |
 | Candidate files present but no tokenized body match | 70 |
 
-The exact-identity group therefore has 25 records whose candidate SQL differs under the token comparison. Across the 417 ledger records, 190 have at least one candidate SQL body match, including matches at different timestamps or under different names. Those are useful recovery leads, not proof of original deployment provenance.
+The 70 candidate-bearing records without a token match break down into 25 exact-identity differences, 7 same-version/different-name differences, and 38 same-name/different-version differences. Across the 417 ledger records, 190 have at least one candidate SQL body match, including 3 same-version/different-name matches and 144 same-name/different-version matches. Those are useful recovery leads, not proof of original deployment provenance.
 
 ## Comparison method and limitations
 
