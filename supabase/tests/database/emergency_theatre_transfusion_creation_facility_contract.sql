@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(15);
+SELECT plan(17);
 
 SELECT ok(
   EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid='public.create_emergency_case(uuid,text,text,text,uuid)'::regprocedure
@@ -53,6 +53,13 @@ SELECT ok(
   AND position('facility_id' IN pg_catalog.pg_get_functiondef('public.create_theatre_case(uuid,text,timestamp with time zone,text,text,uuid,uuid,uuid)'::regprocedure))>0,
   'theatre creation validates encounter facility and persists patient facility'
 );
+SELECT ok(
+  position('scheduled_start' IN pg_catalog.pg_get_functiondef('public.create_theatre_case(uuid,text,timestamp with time zone,text,text,uuid,uuid,uuid)'::regprocedure))>0
+  AND position('theatre_name' IN pg_catalog.pg_get_functiondef('public.create_theatre_case(uuid,text,timestamp with time zone,text,text,uuid,uuid,uuid)'::regprocedure))>0
+  AND position('Assigned surgeon must be a practitioner' IN pg_catalog.pg_get_functiondef('public.create_theatre_case(uuid,text,timestamp with time zone,text,text,uuid,uuid,uuid)'::regprocedure))>0
+  AND position('''requested''' IN pg_catalog.pg_get_functiondef('public.create_theatre_case(uuid,text,timestamp with time zone,text,text,uuid,uuid,uuid)'::regprocedure))>0,
+  'theatre creation preserves canonical scheduling columns, surgeon validation and requested state'
+);
 
 SELECT ok(
   EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid='public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure
@@ -76,6 +83,12 @@ SELECT ok(
   position('Encounter facility does not match patient facility' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0
   AND position('facility_id' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0,
   'transfusion creation validates encounter facility and persists patient facility'
+);
+SELECT ok(
+  position('unit identifier are required' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0
+  AND position('Blood unit is already assigned to an active transfusion record' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0
+  AND position('unit_identifier' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0,
+  'transfusion creation preserves required unit identification and duplicate active-unit protection'
 );
 SELECT ok(
   position('_consent_confirmed IS NOT TRUE' IN pg_catalog.pg_get_functiondef('public.create_transfusion_record(uuid,text,text,text,boolean,uuid)'::regprocedure))>0,
