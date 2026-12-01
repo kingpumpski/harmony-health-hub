@@ -155,6 +155,14 @@ jobs:
         if: ${{ inputs.mode == 'apply' || inputs.mode == 'verify' }}
         run: supabase test db --linked supabase/tests/database/ward_beds_admission_fk_contract.sql
 
+      - name: Verify nursing direct-write privilege contract after migration apply
+        if: ${{ inputs.mode == 'apply' && inputs.confirm_production_apply == 'APPLY_PRODUCTION' }}
+        run: supabase test db --linked supabase/tests/database/nursing_direct_write_access_contract.sql
+
+      - name: Verify canteen patient-context minimization after migration apply
+        if: ${{ inputs.mode == 'apply' && inputs.confirm_production_apply == 'APPLY_PRODUCTION' }}
+        run: supabase test db --linked supabase/tests/database/canteen_patient_order_context_minimization_contract.sql
+
       - name: Verify clinical workspace read contract
         if: ${{ inputs.mode == 'apply' || inputs.mode == 'verify' }}
         run: supabase test db --linked supabase/tests/database/clinical_workspace_read_contract.sql
