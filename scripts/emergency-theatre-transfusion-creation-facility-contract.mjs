@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const original = fs.readFileSync(
+  'supabase/migrations/20260923143000_emergency_theatre_transfusion_patient_context.sql',
+  'utf8',
+);
+const repair = fs.readFileSync(
+  'supabase/migrations/20261201170000_harden_emergency_theatre_transfusion_creation_facility.sql',
+  'utf8',
+);
+
+for (const fn of ['create_emergency_case','create_theatre_case','create_transfusion_record']) {
+  assert.match(original, new RegExp('CREATE OR REPLACE FUNCTION public\\.' + fn, 'i'));
+  assert.match(repair, new RegExp('CREATE OR REPLACE FUNCTION public\\.' + fn, 'i'));
+}
+for (const token of [
+  'public.assert_patient_facility_context(_patient_id)',
+  'Patient facility attribution is unresolved',
+  'patient_id,facility_id',
+  'SET search_path = \'\'',
+  'REVOKE ALL ON FUNCTION public.create_emergency_case',
+  'REVOKE ALL ON FUNCTION public.create_theatre_case',
+  'REVOKE ALL ON FUNCTION public.create_transfusion_record',
+  'GRANT EXECUTE ON FUNCTION public.create_emergency_case',
+  'GRANT EXECUTE ON FUNCTION public.create_theatre_case',
+  'GRANT EXECUTE ON FUNCTION public.create_transfusion_record',
+]) assert(repair.includes(token), 'missing creation facility guard: ' + token);
+
+assert.match(repair, /v_encounter_facility IS DISTINCT FROM v_patient_facility/);
+assert.match(repair, /Encounter facility does not match patient facility/);
+assert.match(repair, /COALESCE\(status,'active'\)<>'inactive'/);
+assert.match(repair, /_consent_confirmed IS NOT TRUE/);
+console.log('Emergency, theatre and transfusion creation facility contract passed.');
