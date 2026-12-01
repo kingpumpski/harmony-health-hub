@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'compare-sql-ledger-sources.mjs');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sql-ledger-compare-contract-'));
+const migrations = path.join(root, 'migrations');
+fs.mkdirSync(migrations);
+const put = (name, content) => fs.writeFileSync(path.join(migrations, name), content);
+const run = (report, output) => spawnSync(process.execPath, [script, '--input', report, '--migrations', migrations, '--output', output], {
+  cwd: root, encoding: 'utf8',
+});
+const reportFile = (name, rows) => {
+  const file = path.join(root, name);
+  fs.writeFileSync(file, JSON.stringify(rows));
+  return file;
+};
+try {
+  put('20260916002251_canonical_remote_schema.sql', '-- retained comment\nCREATE TABLE public.example (id uuid PRIMARY KEY);\n');
+  put('20260916003113_other_suffix.sql', 'SELECT 1;\n');
+  put('20261026141055_same_name_different_version.sql', 'SELECT 999;\n');
+
+  const rows = [
+    { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
+    { version: '20260916003113', name: 'fix_start_imaging_order_queue_contract', statements: ['SELECT 1;'] },
+    { version: '20261026141054', name: 'same_name_different_version', statements: ['SELECT 2'] },
+    { version: '20261026141056', name: 'not_in_repository', statements: ['SELECT 3'] },
+  ];
+  const report = reportFile('ledger.json', rows);
+  const output = path.join(root, 'comparison.json');
+  let result = run(report, output);
+  assert.equal(result.status, 0, result.stderr);
+  const actual = JSON.parse(fs.readFileSync(output, 'utf8'));
+  assert.equal(actual.counts.ledger_records, 4);
+  assert.equal(actual.counts.local_versioned_sql_files, 3);
+  assert.equal(actual.entries[0].identity_status, 'exact-version-and-name-candidate');
+  assert.equal(actual.entries[0].body_status, 'normalized-sql-match');
+  assert.equal(actual.entries[1].identity_status, 'same-version-different-name');
+  assert.equal(actual.entries[1].body_status, 'normalized-sql-match');
+  assert.equal(actual.entries[2].identity_status, 'same-name-different-version');
+  assert.equal(actual.entries[2].body_status, 'candidate-sql-differs');
+  assert.equal(actual.entries[3].identity_status, 'no-filename-candidate');
+  assert.equal(fs.existsSync(output.replace(/\.json$/i, '.md')), true);
+
+  const duplicate = reportFile('duplicate.json', [rows[0], rows[0]]);
+  result = run(duplicate, path.join(root, 'duplicate-output.json'));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Duplicate ledger version/);
+
+  const malformed = reportFile('malformed.json', [{ ...rows[0], statements: [] }]);
+  result = run(malformed, path.join(root, 'malformed-output.json'));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Malformed ledger row/);
+
+  console.log('SQL ledger comparison contract passed: exact identity, same-version alternate name, same-name alternate version, normalized body match, differing body, missing candidate, and malformed-input rejection.');
+} finally {
+  fs.rmSync(root, { recursive: true, force: true });
+}
