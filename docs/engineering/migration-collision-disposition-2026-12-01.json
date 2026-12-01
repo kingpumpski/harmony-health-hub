@@ -93,7 +93,7 @@
     {
       "version": "20260929200000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve all three sources and verify dependency order against canonical bootstrap."
+      "reason": "Three independent security/operational sources: canteen menu RBAC and private realtime authorization, SECURITY INVOKER role-dashboard KPI summary, and future default function EXECUTE revocations for postgres/supabase_admin. No competing same-object DDL was found; preserve all three. Later active-role dashboard RPC validates requested role against user_roles; existing source contracts cover canteen, dashboard and default ACL behavior. Default privileges affect future functions only and named owner roles only, so existing functions and other owners still require separate ACL audits. Hosted identity/provenance and clean/upgrade runtime replay remain pending."
     },
     {
       "version": "20260929203000",
