@@ -52,6 +52,7 @@ function normalizeSql(source) {
       continue;
     }
     if (c === '/' && n === '*') {
+      if (out && !out.endsWith(' ')) out += ' ';
       i += 2; let depth = 1;
       while (i < s.length && depth) {
         if (s[i] === '/' && s[i + 1] === '*') { depth++; i += 2; }
