@@ -131,3 +131,34 @@ This is a source contract only. It does not run the SQL functions, prove live gr
 The later migration `20261013133000_reconcile_operational_workspace_role_resolution.sql` supersedes the earlier intermediate workspace implementation reviewed above. Its final `get_operational_workspace` definition adds the patient-facility predicate to all five clinical read branches: nursing care plans, emergency cases, nursing handovers, theatre cases, and transfusion records. It resolves platform role context explicitly and permits cross-facility platform administration only when the platform administrator has no selected facility; otherwise the patient must match the active facility. The function pins an empty search path and is executable by authenticated users only.
 
 The effective-RPC source contract now checks these five facility-scoped read branches in addition to the creation mappings and direct-write revocations. This corrects the earlier intermediate-function concern; it does not certify the live catalog or replace direct-table RLS/SELECT privilege verification. The permissive table policies still need a live effective-policy and ACL audit because a facility-scoped SECURITY DEFINER workspace does not prove that direct SELECT is equally scoped.
+
+
+## Effective policy-composition analysis — 2026-12-01
+
+A targeted comparison of the five same-table policy pairs establishes a concrete collision mechanism. Both candidate files create default-permissive `FOR ALL TO authenticated` policies. Neither candidate marks these policies `AS RESTRICTIVE`, and neither policy family includes a facility predicate. PostgreSQL combines permissive policies with OR semantics for each command.
+
+| Shared table | Enterprise candidate `WITH CHECK` | Global candidate `WITH CHECK` | Collision consequence if both exist |
+|---|---|---|---|
+| `nursing_care_plans` | Clinical-role membership | `created_by = auth.uid()` or admin | The enterprise role check can admit writes that fail the global creator check |
+| `nursing_shift_handovers` | Clinical-role membership | Outgoing/incoming officer identity or admin | The enterprise role check can bypass the global officer-identity condition |
+| `emergency_cases` | Clinical-role membership | Assigned officer identity, admin or front desk | The enterprise role check can bypass the global assignment condition |
+| `theatre_cases` | Clinical-role membership | Creator/surgeon identity or admin | The enterprise role check can bypass the global creator/surgeon condition |
+| `transfusion_records` | Clinical-role membership | Administrator/witness identity or admin | The enterprise role check can bypass the global administrator/witness condition |
+
+This is not just duplicate policy naming. It is an authorization broadening hazard. The combined `USING` predicates also OR together, so a role admitted by either policy can read rows allowed by that policy. Because neither source policy is facility-scoped, their combination cannot establish tenant isolation.
+
+The later RPC and direct-write hardening work narrows application write paths, but it does not prove the effective live policy set or remove all direct SELECT exposure. In particular, a revoked direct DML grant is not equivalent to a facility-scoped SELECT policy. The current source-level checks must therefore not be interpreted as proof that the deployed database has the intended effective ACL/RLS state.
+
+### Required forward-reconciliation conditions
+
+1. Obtain an authoritative read-only catalog export of `pg_policies`, `pg_class.relrowsecurity`, `information_schema.role_table_grants`, table ACLs, and relevant function ownership/EXECUTE grants for these five tables.
+2. Record all policies after every applied migration, including later `DROP POLICY`, `ALTER POLICY`, and policy recreation statements. The two collision files alone are not the complete live policy set.
+3. Select one canonical row-authorization rule per operation, with an explicit active-facility predicate and explicit exceptions for platform-level roles.
+4. Preserve the current RPC-only write model where intended; explicitly revoke direct client INSERT/UPDATE/DELETE and validate that SELECT access is either facility-scoped or intentionally absent.
+5. Add a PostgreSQL integration test that evaluates effective policies under representative authenticated users from two facilities, including admin, practitioner, nurse, front desk and witness roles.
+
+### Source-contract extension
+
+The source contract now pins the default-permissive `FOR ALL` shape and verifies that the enterprise role-only `WITH CHECK` is OR-combined with the global row-ownership/assignment conditions if both candidates are present. It fails if the policy definitions silently change to restrictive policies or lose the row-level condition tokens. This remains a source contract; it does not inspect or modify a hosted database.
+
+No historical migration was edited, no forward migration was applied, and no hosted database was changed during this analysis.
