@@ -26,7 +26,7 @@ function normalizeSql(source) {
     const c = s[i], n = s[i + 1];
     if (state === 'escape-single') {
       out += c;
-      if (c === '\\\\' && i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
+      if (c === '\\' && i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
       if (c === "'") state = 'normal';
       i++; continue;
     }
@@ -81,6 +81,7 @@ function normalizeSql(source) {
     }
     out += c; i++;
   }
+  if (state !== 'normal') throw new Error(`Unterminated SQL quoted token (state: ${state}).`);
   return out.trim().replace(/\s*;\s*$/, '').trim();
 }
 
