@@ -7,7 +7,7 @@ SELECT ok(
   'canteen patient-order reader remains SECURITY DEFINER'
 );
 SELECT ok(
-  (SELECT proconfig @> ARRAY['search_path='] FROM pg_proc WHERE oid = 'public.get_canteen_active_patient_orders()'::regprocedure),
+  (SELECT proconfig @> ARRAY['search_path=""']::text[] FROM pg_proc WHERE oid = 'public.get_canteen_active_patient_orders()'::regprocedure),
   'canteen patient-order reader has an empty search path'
 );
 SELECT ok(
