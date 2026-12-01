@@ -74,6 +74,7 @@ DROP TRIGGER IF EXISTS t_transfusion_integrity_guard ON public.transfusion_recor
 CREATE TRIGGER t_transfusion_integrity_guard
 BEFORE INSERT OR UPDATE ON public.transfusion_records
 FOR EACH ROW EXECUTE FUNCTION public.guard_transfusion_record_integrity();
+REVOKE ALL ON FUNCTION public.guard_transfusion_record_integrity() FROM PUBLIC, anon, authenticated;
 
 
 -- A witness must be a different authenticated clinical user with an active
