@@ -24,6 +24,7 @@ for (const script of [
   'scripts/patient-audit-trigger-minimization-contract.mjs',
   'scripts/security-definer-auth-contract-source.mjs',
   'scripts/emergency-theatre-transfusion-creation-facility-contract.mjs',
+  'scripts/acute-clinical-lifecycle-facility-contract.mjs',
 ]) {
   if (!fs.existsSync(script) || !fs.readFileSync(script, 'utf8').trim()) {
     errors.push(`Required migration/security contract script missing or empty: ${script}`);
