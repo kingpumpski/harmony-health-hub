@@ -1,4 +1,4 @@
-import { ClipboardPlus, FilePlus2, FlaskConical, Stethoscope } from 'lucide-react';
+import { FilePlus2, FlaskConical, Stethoscope } from 'lucide-react';
 import RoleOperationalDashboard from './RoleOperationalDashboard';
 
 export default function PractitionerDashboard() {
@@ -7,10 +7,9 @@ export default function PractitionerDashboard() {
     title="Clinician Dashboard"
     subtitle="Your appointments, diagnostic results and inpatient work in one clinical overview."
     actions={[
-      { label: 'Start Encounter', href: '/encounters', icon: Stethoscope },
-      { label: 'Order Lab', href: '/encounters', icon: FlaskConical },
-      { label: 'Order Radiology', href: '/encounters', icon: FilePlus2 },
-      { label: 'Write Prescription', href: '/encounters', icon: ClipboardPlus },
+      { label: 'Start Encounter', href: '/appointments', icon: Stethoscope },
+      { label: 'Review Laboratory Results', href: '/lab-results', icon: FlaskConical },
+      { label: 'Review Radiology Results', href: '/clinical-results', icon: FilePlus2 },
     ]}
   />;
 }

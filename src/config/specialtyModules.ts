@@ -51,17 +51,17 @@ export const SPECIALTY_MODULES: Record<SpecialtyId, readonly SpecialtyModule[]> 
   ],
   dentist: [
     'dashboard', 'patients', 'appointments', 'encounters', 'clinical_operations', 'dental_chart',
-    'procedures', 'laboratory', 'laboratory_results', 'radiology_results', 'radiology', 'billing', 'finance',
+    'procedures', 'laboratory_results', 'radiology_results', 'billing', 'finance',
     'notifications',
   ],
   ophthalmologist: [
     'dashboard', 'patients', 'appointments', 'encounters', 'clinical_operations', 'ophthalmology',
-    'radiology', 'radiology_results', 'laboratory', 'laboratory_results', 'procedures', 'billing', 'finance',
+    'radiology_results', 'laboratory_results', 'procedures', 'billing', 'finance',
     'notifications',
   ],
   physiotherapist: [
     'dashboard', 'patients', 'appointments', 'encounters', 'clinical_operations', 'physio_assessment',
-    'procedures', 'billing', 'finance', 'notifications',
+    'procedures', 'laboratory_results', 'radiology_results', 'billing', 'finance', 'notifications',
   ],
   orthopaedic: [
     'dashboard', 'patients', 'appointments', 'encounters', 'clinical_operations', 'radiology',
@@ -69,7 +69,7 @@ export const SPECIALTY_MODULES: Record<SpecialtyId, readonly SpecialtyModule[]> 
   ],
   dietician: [
     'dashboard', 'patients', 'appointments', 'encounters', 'clinical_operations', 'dietary_assessment',
-    'dietary_plans', 'meal_orders', 'billing', 'finance', 'notifications',
+    'dietary_plans', 'meal_orders', 'laboratory_results', 'radiology_results', 'billing', 'finance', 'notifications',
   ],
 };
 

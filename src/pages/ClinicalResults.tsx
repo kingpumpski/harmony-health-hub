@@ -3,10 +3,10 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { playWorkflowSound } from '@/lib/workflowFeedback';
 import { useAuth } from '@/contexts/AuthContext';
-import { AlertTriangle, CheckCircle2, Image as ImageIcon, RefreshCw } from 'lucide-react';
+import { Image as ImageIcon, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import OperationalWorklistShell from '@/components/workflow/OperationalWorklistShell';
-import ClinicalDataTable, { ClinicalProgressBar, ClinicalStatusBadge, ClinicalTableAction } from '@/components/workflow/ClinicalDataTable';
+import ClinicalDataTable, { ClinicalStatusBadge, ClinicalTableAction } from '@/components/workflow/ClinicalDataTable';
 
 interface ResultRow {
   id: string;
@@ -109,25 +109,16 @@ export default function ClinicalResults() {
       )}
       counters={[
         { label: 'Results to review', value: pendingCount, tone: 'text-warning', surface: 'bg-warning/5' },
-        { label: 'Completed results', value: results.length, tone: 'text-success', surface: 'bg-success/5' },
         { label: 'Urgent / STAT', value: urgentCount, tone: 'text-critical', surface: 'bg-critical/5' },
       ]}
-      beforeList={pendingCount > 0 ? (
-        <div className="rounded-xl border border-warning/30 bg-warning/5 p-3 flex items-center gap-2 text-sm" role="status" aria-live="polite">
-          <AlertTriangle className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
-          <span>{pendingCount} diagnostic result{pendingCount === 1 ? '' : 's'} require{pendingCount === 1 ? 's' : ''} clinical acknowledgement.</span>
-        </div>
-      ) : undefined}
-      listTitle="Radiology results worklist"
-      listDescription="Completed reports remain visible with clinical status, workflow progress and auditable actions."
-      listMeta={`${visibleResults.length} shown · ${results.length} total${realtimeUpdatedAt ? ` · Updated ${realtimeUpdatedAt.toLocaleTimeString()}` : ''}`}
       loading={false}
       empty={false}
+      bareList
       listContent={(
         <ClinicalDataTable
           title="Diagnostic imaging results"
           description="Use clinical filters to narrow the review queue. Patient and study information remains specific to the medical workflow."
-          meta={`${visibleResults.length} result${visibleResults.length === 1 ? '' : 's'}`}
+          meta={`${visibleResults.length} result${visibleResults.length === 1 ? '' : 's'}${realtimeUpdatedAt ? ` · Updated ${realtimeUpdatedAt.toLocaleTimeString()}` : ''}`}
           filters={[
             { label: 'Review state', value: reviewFilter, onChange: setReviewFilter, options: [{ value: 'all', label: 'All review states' }, { value: 'pending', label: 'Needs acknowledgement' }, { value: 'acknowledged', label: 'Acknowledged' }] },
             { label: 'Priority', value: priorityFilter, onChange: setPriorityFilter, options: [{ value: 'all', label: 'All priorities' }, { value: 'routine', label: 'Routine' }, { value: 'urgent', label: 'Urgent' }, { value: 'stat', label: 'STAT' }] },
@@ -140,7 +131,7 @@ export default function ClinicalResults() {
         >
           <thead>
             <tr>
-              <th scope="col">S/N</th><th scope="col">Patient ID</th><th scope="col">Full Name</th><th scope="col">Service</th><th scope="col">Diagnoses</th><th scope="col">Prescriber</th><th scope="col">Priority</th><th scope="col">Report finalized</th><th scope="col">Audit timestamp</th>
+              <th scope="col">S/N</th><th scope="col">Patient ID</th><th scope="col">Full Name</th><th scope="col">Service</th><th scope="col">Diagnoses</th><th scope="col">Prescriber</th><th scope="col">Priority</th><th scope="col">Report finalized</th>
               <th scope="col" className="text-right">Action</th>
             </tr>
           </thead>
@@ -159,7 +150,6 @@ export default function ClinicalResults() {
                     <td className="text-sm">{result.prescriber_name ?? '—'}</td>
                     <td>{urgent ? <ClinicalStatusBadge status={result.priority} /> : <ClinicalStatusBadge status="started" label="Routine" />}</td>
                     <td className="whitespace-nowrap text-xs text-muted-foreground">{result.completed_at ? new Date(result.completed_at).toLocaleString() : new Date(result.updated_at).toLocaleString()}</td>
-                    <td className="whitespace-nowrap text-xs text-muted-foreground">{new Date(result.updated_at).toLocaleString()}</td>
                     <td>
                       <div className="flex min-w-[190px] justify-end gap-2">
                         <ClinicalTableAction label={expandedId === result.id ? 'Hide report' : 'View report'} onClick={() => setExpandedId(expandedId === result.id ? null : result.id)} />
@@ -169,7 +159,7 @@ export default function ClinicalResults() {
                   </tr>
                   {expandedId === result.id && (
                     <tr key={`${result.id}-details`} className="bg-muted/20">
-                      <td colSpan={10}>
+                      <td colSpan={9}>
                         <div className="grid gap-3 md:grid-cols-2">
                           <section className="rounded-xl border border-border bg-background p-4">
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Radiology report</p>

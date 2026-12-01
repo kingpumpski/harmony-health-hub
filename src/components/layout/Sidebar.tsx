@@ -16,15 +16,15 @@ const item = (icon: React.ElementType, label: string, href: string, permission: 
 const specialtyNavGroups: Record<Exclude<SpecialtyId, 'general_practitioner'>, NavGroup[]> = {
   dentist: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
-    { label: 'Dental Care', icon: Stethoscope, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Dental Clinic', '/dental', 'dental'), item(FileText, 'Procedures', '/procedures', 'procedures'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
+    { label: 'Dental Care', icon: Stethoscope, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Dental Clinic', '/dental', 'dental'), item(FileText, 'Procedures', '/procedures', 'procedures'), item(FlaskConical, 'Laboratory Results', '/lab-results', 'laboratory_results'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
   ],
   ophthalmologist: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
-    { label: 'Eye Care', icon: Eye, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Eye, 'Ophthalmology', '/ophthalmology', 'ophthalmology'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
+    { label: 'Eye Care', icon: Eye, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Eye, 'Ophthalmology', '/ophthalmology', 'ophthalmology'), item(FlaskConical, 'Laboratory Results', '/lab-results', 'laboratory_results'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
   ],
   physiotherapist: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
-    { label: 'Physiotherapy', icon: Activity, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Assessments', '/encounters?specialty=physiotherapy', 'encounters'), item(FileText, 'Procedures', '/procedures', 'procedures')] },
+    { label: 'Physiotherapy', icon: Activity, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Assessments', '/encounters?specialty=physiotherapy', 'encounters'), item(FileText, 'Procedures', '/procedures', 'procedures'), item(FlaskConical, 'Laboratory Results', '/lab-results', 'laboratory_results'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
   ],
   orthopaedic: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
@@ -32,7 +32,7 @@ const specialtyNavGroups: Record<Exclude<SpecialtyId, 'general_practitioner'>, N
   ],
   dietician: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
-    { label: 'Nutrition Care', icon: HeartPulse, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Dietary Assessment', '/encounters?specialty=dietetics', 'encounters'), item(FileText, 'Dietary Plans', '/dietary-plans', 'dietary_plans'), item(FileText, 'Meal Orders', '/orders', 'meal_orders')] },
+    { label: 'Nutrition Care', icon: HeartPulse, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(Stethoscope, 'Dietary Assessment', '/encounters?specialty=dietetics', 'encounters'), item(FileText, 'Dietary Plans', '/dietary-plans', 'dietary_plans'), item(FileText, 'Meal Orders', '/orders', 'meal_orders'), item(FlaskConical, 'Laboratory Results', '/lab-results', 'laboratory_results'), item(ScanLine, 'Radiology Results', '/clinical-results', 'radiology_results')] },
   ],
 };
 
@@ -40,7 +40,7 @@ const roleNavGroups: Record<string, NavGroup[]> = {
   admin: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
     { label: 'Patient Care', icon: Users, items: [item(Users, 'Patients', '/patients', 'patients'), item(Calendar, 'Appointments', '/appointments', 'appointments'), item(HeartPulse, 'Triage & Vitals', '/vitals', 'triage'), item(Stethoscope, 'Healthcare', '/clinical-operations', 'clinical_operations'), item(BedDouble, 'Inpatient', '/inpatient', 'inpatient')] },
-    { label: 'Diagnostics & Medicines', icon: FlaskConical, items: [item(FlaskConical, 'Laboratory', '/laboratory', 'laboratory'), item(FlaskConical, 'Laboratory Panels', '/laboratory?view=panels', 'laboratory'), item(ScanLine, 'Radiology', '/radiology', 'radiology'), item(Pill, 'Pharmacy', '/pharmacy', 'pharmacy')] },
+    { label: 'Diagnostics & Medicines', icon: FlaskConical, items: [item(FlaskConical, 'Laboratory', '/laboratory', 'laboratory'), item(ScanLine, 'Radiology', '/radiology', 'radiology'), item(Pill, 'Pharmacy', '/pharmacy', 'pharmacy')] },
     { label: 'Billing', icon: CreditCard, items: [item(CreditCard, 'Billing', '/billing', 'finance')] },
     { label: 'Administration', icon: Settings, items: [item(Settings, 'Administration', '/administration', 'administration'), item(BedDouble, 'Ward & Bed Management', '/ward-bed-board', 'ward'), item(ShieldCheck, 'Clinical References', '/admin/clinical-references', 'clinical_references'), item(Building2, 'Insurance Companies', '/admin/insurance-companies', 'insurance_companies'), item(ShieldCheck, 'Facility Attribution', '/admin/facility-attribution', 'facility_attribution'), item(ShieldCheck, 'IT Support', '/it-support', 'it_support'), item(Settings, 'System Settings', '/admin/settings', 'system_settings'), item(BriefcaseBusiness, 'Human Resources', '/hr', 'hr'), item(CalendarClock, 'Payroll', '/payroll', 'payroll')] },
   ],
@@ -76,7 +76,7 @@ const roleNavGroups: Record<string, NavGroup[]> = {
   ],
   lab_technician: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },
-    { label: 'Diagnostics', icon: FlaskConical, items: [item(FlaskConical, 'Laboratory', '/laboratory', 'laboratory'), item(FlaskConical, 'Laboratory Panels', '/laboratory?view=panels', 'laboratory'), item(FlaskConical, 'Outside Lab', '/outside-lab', 'outside_lab')] },
+    { label: 'Diagnostics', icon: FlaskConical, items: [item(FlaskConical, 'Laboratory', '/laboratory', 'laboratory'), item(FlaskConical, 'Outside Lab', '/outside-lab', 'outside_lab')] },
   ],
   accountant: [
     { label: 'Overview', icon: LayoutDashboard, items: [item(LayoutDashboard, 'Dashboard', '/dashboard', 'dashboard')] },

@@ -13,6 +13,7 @@ if (!sidebar.includes('const unsupportedRole = !roleGroups;')) throw new Error('
 if (!sidebar.includes('Navigation is intentionally restricted')) throw new Error('Unsupported-role navigation must fail closed with an explicit message');
 if (!sidebar.includes('const navigationRole = user.role;')) throw new Error('Sidebar must preserve the assigned role when resolving navigation');
 if (!sidebar.includes('roleNavGroups[navigationRole]')) throw new Error('Sidebar must resolve navigation from the assigned role');
+if (sidebar.includes("item(FlaskConical, 'Laboratory Panels'")) throw new Error('Laboratory panels must be accessed through the Laboratory module');
 
 const requiredLinks = [
   ["canteen", "/orders", "orders"],
@@ -85,6 +86,14 @@ const capabilityLinks = [
   ["it_admin", "/notifications", "notifications"],
   ["practitioner", "/lab-results", "laboratory_results"],
   ["practitioner", "/clinical-results", "radiology_results"],
+  ["physiotherapist", "/lab-results", "laboratory_results"],
+  ["physiotherapist", "/clinical-results", "radiology_results"],
+  ["ophthalmologist", "/lab-results", "laboratory_results"],
+  ["ophthalmologist", "/clinical-results", "radiology_results"],
+  ["dentist", "/lab-results", "laboratory_results"],
+  ["dentist", "/clinical-results", "radiology_results"],
+  ["dietician", "/lab-results", "laboratory_results"],
+  ["dietician", "/clinical-results", "radiology_results"],
   ["patient", "/telemedicine", "telemedicine"],
   ["patient", "/billing", "billing"],
 ];
@@ -139,7 +148,7 @@ const roleArrays = {
   canteenRoles: ['admin','canteen'],
   financialReportRoles: ['admin','accountant'],
   notificationRoles: ['admin','radiologist','radiology_technician','it_admin'],
-  resultReviewRoles: ['admin','practitioner','nurse','specialist_nurse','midwife'],
+  resultReviewRoles: ['admin','practitioner','nurse','specialist_nurse','midwife','physiotherapist','ophthalmologist','dentist','dietician'],
 };
 
 for (const [name, roles] of Object.entries(roleArrays)) {

@@ -1,7 +1,7 @@
 // @ts-nocheck -- generated database types are stale relative to applied migrations; regenerate types to remove.
 import RefreshButton from '@/components/ui/RefreshButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   BedDouble,
@@ -305,6 +305,8 @@ function QuickActionModal(props: any) {
 
 export default function Encounters() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { encounterId: routeEncounterId } = useParams<{ encounterId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [clinicians, setClinicians] = useState<Clinician[]>([]);
@@ -333,6 +335,9 @@ export default function Encounters() {
   const persistedDraftRef = useRef<string | null>(null);
   const attemptedDraftRef = useRef<string | null>(null);
   const savingDraftRef = useRef(false);
+  const treatmentDocumentationRef = useRef<HTMLElement | null>(null);
+  const treatmentPlanInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const treatmentPlanHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const [newDx, setNewDx] = useState("");
   const [med, setMed] = useState("");
   const [dose, setDose] = useState("");
@@ -376,6 +381,8 @@ export default function Encounters() {
   const [filterTo, setFilterTo] = useState("");
   const [appliedFilters, setAppliedFilters] = useState({ name: "", encounterId: "", practitioner: "", status: "all", from: "", to: "" });
   const activePatientId = selected?.patient_id || patientId;
+  const isStandaloneEncounter = Boolean(routeEncounterId);
+  const focusTreatment = searchParams.get("focus") === "treatment";
   const canUseQuickActions = Boolean(user?.roles?.some((role) => ["practitioner", "nurse", "midwife", "specialist_nurse"].includes(role)));
 
   const loadAll = useCallback(async () => {
@@ -444,17 +451,30 @@ export default function Encounters() {
     return () => { void supabase.removeChannel(channel); };
   }, [loadAll, user?.id]);
   useEffect(() => {
-    const id = searchParams.get("encounter");
+    const id = routeEncounterId || searchParams.get("encounter");
     const p = searchParams.get("patient");
     if (p) setPatientId(p);
     if (id) {
       const found = encounters.find((e) => e.id === id);
       if (found) {
         setSelected(found);
+        setPatientId(found.patient_id);
         setIsHistoryOpen(false);
       }
     }
-  }, [searchParams, encounters]);
+  }, [routeEncounterId, searchParams, encounters]);
+  useEffect(() => {
+    if (!selected || !focusTreatment) return;
+    const frame = window.requestAnimationFrame(() => {
+      treatmentDocumentationRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (selected.status !== "completed" && treatmentPlanInputRef.current) {
+        treatmentPlanInputRef.current.focus();
+      } else {
+        treatmentPlanHeadingRef.current?.focus();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selected, focusTreatment]);
   useEffect(() => {
     if (!selected) {
       hydratedEncounterRef.current = null;
@@ -751,7 +771,8 @@ export default function Encounters() {
 
   const closeSelectedEncounter = () => {
     setSelected(null);
-    setSearchParams({});
+    if (isStandaloneEncounter) navigate("/encounters", { replace: true });
+    else setSearchParams({});
   };
 
   const filteredPatients = useMemo(() => {
@@ -824,6 +845,7 @@ export default function Encounters() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {!isStandaloneEncounter && (
       <OperationalWorklistShell
         icon={Stethoscope}
         eyebrow="Patient Care · Clinical encounters"
@@ -912,8 +934,15 @@ export default function Encounters() {
           rowActions={(item) => <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={() => selectEncounter(item)}>{item.status === "completed" ? "View" : "Edit / View"}</button>}
         />
       </OperationalWorklistShell>
+      )}
 
-      {isHistoryOpen && (
+      {isStandaloneEncounter && !selected && (
+        <div role={loading ? "status" : "alert"} className="rounded-xl border border-border bg-card p-5">
+          {loading ? "Loading treatment documentation…" : "This encounter is not available in your authorized worklist."}
+        </div>
+      )}
+
+      {!isStandaloneEncounter && isHistoryOpen && (
         <div className="fixed inset-0 z-[70] bg-background/80 backdrop-blur-sm p-4 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="encounter-history-title">
           <div className="mx-auto flex h-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-border p-5">
@@ -944,8 +973,8 @@ export default function Encounters() {
           <div className="mx-auto flex h-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card p-4 sm:p-5">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-primary">Active clinical document</p>
-                <h2 id="active-encounter-title" className="mt-1 text-lg font-semibold truncate">Encounter · {patients.find((p) => p.id === selected.patient_id)?.first_name ?? "Patient"} {patients.find((p) => p.id === selected.patient_id)?.last_name ?? ""}</h2>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-primary">{focusTreatment ? "Treatment documentation" : "Active clinical document"}</p>
+                <h2 id="active-encounter-title" className="mt-1 text-lg font-semibold truncate">{focusTreatment ? "Treatment Documentation · " : "Encounter · "}{patients.find((p) => p.id === selected.patient_id)?.first_name ?? "Patient"} {patients.find((p) => p.id === selected.patient_id)?.last_name ?? ""}</h2>
                 <p className="text-xs text-muted-foreground">{patients.find((p) => p.id === selected.patient_id)?.patient_code ?? selected.patient_id} · {new Date(selected.created_at).toLocaleString()} · {encounterAge(selected.created_at)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -968,10 +997,10 @@ export default function Encounters() {
               <div className="grid gap-4 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)]">
                 <ClinicalSafetyContext patientId={activePatientId} encounterId={selected.id} />
                 <div className="min-w-0 space-y-4 pb-20">
-                  <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <section ref={treatmentDocumentationRef} id="treatment-documentation" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /> Clerking sheet</h3>
+                        <h3 tabIndex={-1} className="font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /> Clerking sheet</h3>
                         <p className="mt-1 text-xs text-muted-foreground">Keep the clinical narrative central. Orders and treatment actions are opened only when needed.</p>
                       </div>
                       {selected.status !== "completed" && (
@@ -1000,7 +1029,7 @@ export default function Encounters() {
                         <div className="grid gap-3 md:grid-cols-2">
                           <div><label className="mb-1 block text-xs font-semibold" htmlFor="draft-symptoms">Symptoms / presentation</label><textarea id="draft-symptoms" value={draftSymptoms} onChange={(e) => setDraftSymptoms(e.target.value)} className="input-medical w-full" rows={5} placeholder="Document the presenting concerns" /></div>
                           <div><label className="mb-1 block text-xs font-semibold" htmlFor="draft-clerking">Clerking / history</label><textarea id="draft-clerking" value={draftClerking} onChange={(e) => setDraftClerking(e.target.value)} className="input-medical w-full" rows={5} placeholder="Record relevant history, examination and clinical findings" /></div>
-                          <div className="md:col-span-2"><label className="mb-1 block text-xs font-semibold" htmlFor="draft-treatment-plan">Assessment / treatment plan</label><textarea id="draft-treatment-plan" value={draftTreatmentPlan} onChange={(e) => setDraftTreatmentPlan(e.target.value)} className="input-medical w-full" rows={4} placeholder="Document assessment, treatment plan and follow-up" /></div>
+                          <div className="md:col-span-2"><label className="mb-1 block text-xs font-semibold" htmlFor="draft-treatment-plan">Assessment / treatment plan</label><textarea ref={treatmentPlanInputRef} id="draft-treatment-plan" value={draftTreatmentPlan} onChange={(e) => setDraftTreatmentPlan(e.target.value)} className="input-medical w-full" rows={4} placeholder="Document assessment, treatment plan and follow-up" /></div>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <p aria-live="polite" className={`text-xs ${draftSaveState === "error" ? "text-critical" : "text-muted-foreground"}`}>
@@ -1013,7 +1042,7 @@ export default function Encounters() {
                       <div className="mt-4 grid gap-4 md:grid-cols-2">
                         <div><h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Symptoms / presentation</h4><p className="mt-2 text-sm whitespace-pre-wrap">{selected.symptoms || "—"}</p></div>
                         <div><h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Clerking / history</h4><p className="mt-2 text-sm whitespace-pre-wrap">{selected.clerking_notes || "—"}</p></div>
-                        <div className="md:col-span-2"><h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment / treatment plan</h4><p className="mt-2 text-sm whitespace-pre-wrap">{selected.treatment_plan || "Not yet documented"}</p></div>
+                        <div className="md:col-span-2"><h4 ref={treatmentPlanHeadingRef} tabIndex={-1} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assessment / treatment plan</h4><p className="mt-2 text-sm whitespace-pre-wrap">{selected.treatment_plan || "Not yet documented"}</p></div>
                       </div>
                     )}
                   </section>

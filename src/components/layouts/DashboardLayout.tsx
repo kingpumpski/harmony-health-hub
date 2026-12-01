@@ -55,6 +55,16 @@ export default function DashboardLayout({
   sideContent,
   bottomContent,
 }: DashboardLayoutProps) {
+  const seenLabels = new Set<string>();
+  const uniqueKpis = (cards: DashboardKpi[]) => cards.filter((card) => {
+    const key = card.label.trim().toLocaleLowerCase();
+    if (!key || seenLabels.has(key)) return false;
+    seenLabels.add(key);
+    return true;
+  });
+  const uniqueTopKpis = uniqueKpis(kpiCards);
+  const uniqueSecondaryKpis = uniqueKpis(secondaryKpiCards);
+
   return (
     <div className="space-y-5 animate-fade-in">
       <header>
@@ -62,15 +72,15 @@ export default function DashboardLayout({
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{headerSubtitle}</p>
       </header>
 
-      {kpiCards.length > 0 && (
+      {uniqueTopKpis.length > 0 && (
         <section aria-label="Dashboard counters" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {kpiCards.map((card) => <KpiCard key={card.label} card={card} />)}
+          {uniqueTopKpis.map((card) => <KpiCard key={card.label} card={card} />)}
         </section>
       )}
 
-      {secondaryKpiCards.length > 0 && (
+      {uniqueSecondaryKpis.length > 0 && (
         <section aria-label="Dashboard performance metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {secondaryKpiCards.map((card) => <KpiCard key={card.label} card={card} secondary />)}
+          {uniqueSecondaryKpis.map((card) => <KpiCard key={card.label} card={card} secondary />)}
         </section>
       )}
 

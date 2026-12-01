@@ -3,6 +3,8 @@ import fs from 'node:fs';
 const read = (path) => fs.readFileSync(path, 'utf8');
 const migrationPath = 'supabase/migrations/20261001152635_clinician_report_only_access.sql';
 const migration = read(migrationPath);
+const panelMigration = read('supabase/migrations/20261013180000_laboratory_test_panels.sql');
+const specialistReviewMigration = read('supabase/migrations/20261201090000_enable_specialist_clinical_result_review.sql');
 const pharmacyPermissionMigration = read('supabase/migrations/20261001152820_remove_practitioner_pharmacy_permission.sql');
 const app = read('src/App.tsx');
 const sidebar = read('src/components/layout/Sidebar.tsx');
@@ -10,9 +12,20 @@ const permissions = read('src/lib/permissions.ts');
 const labResultsPage = read('src/pages/LaboratoryResults.tsx');
 const radiologyResultsPage = read('src/pages/ClinicalResults.tsx');
 const workflowSummary = read('src/components/WorkflowSummary.tsx');
+const dashboardLayout = read('src/components/layouts/DashboardLayout.tsx');
+const roleDashboard = read('src/pages/dashboard/RoleOperationalDashboard.tsx');
+const practitionerDashboard = read('src/pages/dashboard/PractitionerDashboard.tsx');
+const laboratoryDashboard = read('src/pages/Laboratory.tsx');
 
 function assert(name, condition) {
   if (!condition) throw new Error(`Clinical report access contract failed: ${name}`);
+}
+
+function sidebarRoleBlock(role) {
+  const start = sidebar.indexOf(`  ${role}: [`);
+  const remainder = sidebar.slice(start + 3);
+  const nextRoleOffset = remainder.search(/\n  [a-z_]+: \[/);
+  return sidebar.slice(start, nextRoleOffset === -1 ? sidebar.length : start + 3 + nextRoleOffset);
 }
 
 const labWorkspace = migration.slice(
@@ -30,6 +43,18 @@ const labReportRpc = migration.slice(
 const imagingReportRpc = migration.slice(
   migration.indexOf('CREATE OR REPLACE FUNCTION public.get_clinician_imaging_results'),
   migration.indexOf('REVOKE ALL ON FUNCTION public.get_clinician_imaging_results')
+);
+const currentLabReportRpc = panelMigration.slice(
+  panelMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_clinician_lab_results'),
+  panelMigration.indexOf('REVOKE ALL ON FUNCTION public.get_clinician_lab_results')
+);
+const specialistLabReportRpc = specialistReviewMigration.slice(
+  specialistReviewMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_clinician_lab_results'),
+  specialistReviewMigration.indexOf('CREATE OR REPLACE FUNCTION public.acknowledge_imaging_result')
+);
+const specialistImagingReportRpc = specialistReviewMigration.slice(
+  specialistReviewMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_clinician_imaging_results'),
+  specialistReviewMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_clinician_lab_results')
 );
 
 assert('laboratory worklist excludes cancelled and payment-pending orders',
@@ -50,6 +75,32 @@ assert('clinician lab report RPC returns approved results only',
   labReportRpc.includes("o.status = 'approved'") &&
   labReportRpc.includes('public.current_user_has_facility_access') &&
   labReportRpc.includes('o.ordered_by = uid OR e.practitioner_id = uid'));
+assert('latest clinician lab report RPC remains approved-only and restricted to clinical reviewer roles',
+  currentLabReportRpc.includes("public.has_role(uid,'practitioner')") &&
+  currentLabReportRpc.includes("public.has_role(uid,'specialist_nurse')") &&
+  currentLabReportRpc.includes("r.status='approved'") &&
+  currentLabReportRpc.includes("o.status='approved'") &&
+  currentLabReportRpc.includes('public.current_user_has_facility_access') &&
+  !currentLabReportRpc.includes("public.has_role(uid,'lab_technician')"));
+assert('specialist result review is facility-scoped and returns completed/approved reports only',
+  ['physiotherapist', 'ophthalmologist', 'dentist', 'dietician'].every((role) =>
+    specialistLabReportRpc.includes(`public.has_role(uid,'${role}')`) &&
+    specialistImagingReportRpc.includes(`public.has_role(uid,'${role}')`)) &&
+  specialistLabReportRpc.includes("r.status='approved' AND o.status='approved'") &&
+  specialistImagingReportRpc.includes("WHERE io.status='completed'") &&
+  specialistLabReportRpc.includes('public.current_user_has_facility_access') &&
+  specialistImagingReportRpc.includes('public.current_user_has_facility_access') &&
+  !specialistLabReportRpc.includes("public.has_role(uid,'lab_technician')") &&
+  !specialistImagingReportRpc.includes("public.has_role(uid,'radiologist')"));
+assert('specialist acknowledgement remains restricted to approved/completed facility-scoped reports',
+  specialistReviewMigration.includes("r.status='approved' AND o.status='approved'") &&
+  specialistReviewMigration.includes("WHERE io.id=_result_id AND io.status='completed'") &&
+  specialistReviewMigration.includes('REVOKE ALL ON FUNCTION public.acknowledge_lab_result(uuid) FROM PUBLIC,anon') &&
+  specialistReviewMigration.includes('REVOKE ALL ON FUNCTION public.acknowledge_imaging_result(uuid) FROM PUBLIC,anon'));
+assert('specialist navigation permissions are seeded in the database role-permission catalog',
+  specialistReviewMigration.includes('INSERT INTO public.role_permissions(role,permission_key)') &&
+  specialistReviewMigration.includes("('physiotherapist','laboratory_results'),('physiotherapist','radiology_results')") &&
+  specialistReviewMigration.includes('ON CONFLICT(role,permission_key) DO NOTHING'));
 assert('clinician imaging report RPC returns completed reports only',
   imagingReportRpc.includes("io.status = 'completed'") &&
   imagingReportRpc.includes('public.current_user_has_facility_access') &&
@@ -124,5 +175,31 @@ assert('practitioner dashboard shortcuts do not link to diagnostic workspaces',
     .includes("'/laboratory'") &&
   !workflowSummary.slice(workflowSummary.indexOf("if (role === 'practitioner')"), workflowSummary.indexOf("if (role === 'nurse'"))
     .includes("'/radiology'"));
+assert('result review remains distinct from diagnostic operator permissions',
+  app.includes("const laboratoryWorkspaceRoles = ['admin', 'it_admin', 'lab_technician']") &&
+  app.includes("const radiologyWorkspaceRoles = ['admin', 'radiologist', 'radiology_technician']") &&
+  app.includes("'physiotherapist', 'ophthalmologist', 'dentist', 'dietician'] as const") &&
+  !permissions.slice(permissions.indexOf('  ophthalmologist:'), permissions.indexOf('  dentist:')).includes("'radiology'") &&
+  !permissions.slice(permissions.indexOf('  dentist:'), permissions.indexOf('  dietician:')).includes("'radiology'") &&
+  !permissions.slice(permissions.indexOf('  ophthalmologist:'), permissions.indexOf('  dentist:')).includes("'laboratory'") &&
+  !permissions.slice(permissions.indexOf('  dentist:'), permissions.indexOf('  dietician:')).includes("'laboratory'"));
+assert('dashboard metrics deduplicate labels across primary and secondary sections',
+  dashboardLayout.includes('const uniqueKpis') && dashboardLayout.includes('seenLabels.has(key)'));
+assert('empty dashboards do not render a generic system-alert panel or duplicate quick-action links',
+  !roleDashboard.includes('title="System Alerts"') &&
+  roleDashboard.includes('candidate.href === action.href && candidate.label === action.label'));
+assert('practitioner dashboard shortcuts lead to distinct operational destinations',
+  practitionerDashboard.includes("href: '/appointments'") &&
+  practitionerDashboard.includes("href: '/lab-results'") &&
+  practitionerDashboard.includes("href: '/clinical-results'") &&
+  !practitionerDashboard.includes("href: '/encounters'"));
+assert('specialist result review routes and navigation include all clinical specialist roles',
+  ['physiotherapist', 'ophthalmologist', 'dentist', 'dietician'].every((role) =>
+    app.includes(`'${role}'`) &&
+    sidebarRoleBlock(role).includes("'/lab-results'") &&
+    sidebarRoleBlock(role).includes("'/clinical-results'")));
+assert('laboratory panels are accessed within the laboratory module, not through a duplicate sidebar entry',
+  laboratoryDashboard.includes('Manage laboratory panels') &&
+  !sidebar.includes("item(FlaskConical, 'Laboratory Panels'"));
 
 console.log('Clinical report-only access contract passed');

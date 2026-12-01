@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import OperationalWorklistShell from '@/components/workflow/OperationalWorklistShell';
-import ClinicalDataTable, { ClinicalProgressBar, ClinicalStatusBadge, ClinicalTableAction } from '@/components/workflow/ClinicalDataTable';
+import ClinicalDataTable, { ClinicalStatusBadge, ClinicalTableAction } from '@/components/workflow/ClinicalDataTable';
 import {
   isMissingLabResultAttachmentsTable,
   isNetworkFetchError,
@@ -188,22 +188,19 @@ export default function LaboratoryResults() {
         </button>
       )}
       counters={[
-        { label: 'Approved reports', value: results.length, tone: 'text-success', surface: 'bg-success/5' },
         { label: 'Abnormal results', value: abnormalCount, tone: 'text-critical', surface: 'bg-critical/5' },
         { label: 'Urgent / STAT', value: urgentCount, tone: 'text-warning', surface: 'bg-warning/5' },
       ]}
-      listTitle="Approved laboratory reports"
-      listDescription="This is a read-only clinical results view. Pending orders and unapproved results are not included."
-      listMeta={`${visibleResults.length} shown · ${results.length} approved${realtimeUpdatedAt ? ` · Updated ${realtimeUpdatedAt.toLocaleTimeString()}` : ''}`}
-      loading={loading}
-      empty={visibleResults.length === 0}
+      loading={false}
+      empty={false}
+      bareList
       emptyTitle="No approved laboratory results"
       emptyDescription="Approved reports for your authorised patient/facility context will appear here."
       listContent={(
         <ClinicalDataTable
           title="Approved laboratory results"
           description="Review verified values, reference ranges and interpretation before continuing the patient's care plan."
-          meta={`${visibleResults.length} report${visibleResults.length === 1 ? '' : 's'}`}
+          meta={`${visibleResults.length} report${visibleResults.length === 1 ? '' : 's'}${realtimeUpdatedAt ? ` · Updated ${realtimeUpdatedAt.toLocaleTimeString()}` : ''}`}
           filters={[
             { label: 'Clinical priority', value: priorityFilter, onChange: setPriorityFilter, options: [{ value: 'all', label: 'All priorities' }, { value: 'routine', label: 'Routine' }, { value: 'urgent', label: 'Urgent' }, { value: 'stat', label: 'STAT' }] },
             { label: 'Result interpretation', value: interpretationFilter, onChange: setInterpretationFilter, options: [{ value: 'all', label: 'All results' }, { value: 'normal', label: 'No abnormal flag' }, { value: 'abnormal', label: 'Abnormal results' }] },
@@ -215,7 +212,7 @@ export default function LaboratoryResults() {
         >
           <thead>
             <tr>
-              <th scope="col">S/N</th><th scope="col">Patient ID</th><th scope="col">Full Name</th><th scope="col">Service</th><th scope="col">Diagnoses</th><th scope="col">Prescriber</th><th scope="col">Result</th><th scope="col">Status</th><th scope="col">Approved</th>
+              <th scope="col">S/N</th><th scope="col">Patient ID</th><th scope="col">Full Name</th><th scope="col">Service</th><th scope="col">Diagnoses</th><th scope="col">Prescriber</th><th scope="col">Priority</th><th scope="col">Result</th><th scope="col">Status</th><th scope="col">Approved at</th>
               <th scope="col" className="text-right">Action</th>
             </tr>
           </thead>
@@ -245,7 +242,7 @@ export default function LaboratoryResults() {
                   </tr>
                   {expandedId === result.id && (
                     <tr key={`${result.id}-details`} className="bg-muted/20">
-                      <td colSpan={10}>
+                      <td colSpan={11}>
                         <div className="grid gap-3 lg:grid-cols-2">
                           <section className="rounded-xl border border-border bg-background p-4">
                             <div className="flex items-center justify-between gap-2">

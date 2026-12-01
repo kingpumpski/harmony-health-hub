@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, CalendarDays, ClipboardList, RefreshCw, Users, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, RefreshCw, Users, ArrowRight, AlertTriangle, Stethoscope } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -166,6 +166,7 @@ export default function DashboardLayout({ specialty }: { specialty: SpecialistKi
         <div className="flex flex-wrap gap-2">
           <Link to={config.primaryHref} className="btn-primary inline-flex items-center gap-2">{config.primaryLabel}<ArrowRight className="h-4 w-4" /></Link>
           <Link to="/appointments" className="btn-secondary inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />Appointments</Link>
+          <Link to="/encounters" className="btn-secondary inline-flex items-center gap-2"><Stethoscope className="h-4 w-4" />Open encounters</Link>
           <RefreshButton onClick={() => void load()} loading={loading} label="Refresh specialist dashboard" />
         </div>
       </div>
@@ -178,19 +179,10 @@ export default function DashboardLayout({ specialty }: { specialty: SpecialistKi
         <p className="mt-1 text-[11px] text-muted-foreground">{description}</p>
       </Link>)}
     </section>
-    <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.6fr_1fr]">
+    <section className="grid grid-cols-1 gap-4">
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4"><div><h2 className="font-semibold">Active list</h2><p className="mt-1 text-xs text-muted-foreground">Recent specialty records within your authorized facility</p></div><div className="flex items-center gap-3"><Link to="/patients" className="text-sm font-medium text-primary">Patient directory</Link><Link to={config.primaryHref} className="btn-primary text-xs">{config.primaryLabel}</Link></div></div>
         {items.length ? <div className="overflow-x-auto"><table className="w-full min-w-[36rem] text-left text-sm"><thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Patient Name</th><th className="px-4 py-3 font-medium">{listColumnLabel}</th><th className="px-4 py-3 font-medium">{specialty === 'ophthalmology' ? 'Next appointment / review' : specialty === 'physiotherapy' ? 'Status' : 'Last updated'}</th></tr></thead><tbody className="divide-y divide-border">{items.map(item => <tr key={item.id} className="hover:bg-muted/20"><td className="px-4 py-3"><Link to={`/patients/${item.patient_id}`} className="font-medium hover:text-primary">{patientName(item)}</Link><p className="text-xs text-muted-foreground">{item.patients?.patient_code ?? item.patient_id}</p></td><td className="px-4 py-3">{recordSummary(item)}</td><td className="px-4 py-3 text-xs text-muted-foreground">{specialty === 'ophthalmology' ? item.post_op_review_due ?? '—' : new Date(item.updated_at ?? item.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <div className="p-8 text-center"><ClipboardList className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-2 text-sm font-medium">{loading ? 'Loading active list…' : 'No specialty records found'}</p><p className="mt-1 text-xs text-muted-foreground">New records will appear here after an assessment is saved.</p></div>}
-      </div>
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <h2 className="font-semibold">Quick actions</h2><p className="mt-1 text-xs text-muted-foreground">Continue work in connected clinical modules</p>
-        <div className="mt-4 space-y-2">
-          <Link to={config.primaryHref} className="flex items-center justify-between rounded-xl border border-border p-3 text-sm transition-colors hover:border-primary/40"><span>{config.primaryLabel}</span><ArrowRight className="h-4 w-4 text-primary" /></Link>
-          <Link to="/encounters" className="flex items-center justify-between rounded-xl border border-border p-3 text-sm transition-colors hover:border-primary/40"><span>Open encounters</span><ArrowRight className="h-4 w-4 text-primary" /></Link>
-          <Link to="/appointments" className="flex items-center justify-between rounded-xl border border-border p-3 text-sm transition-colors hover:border-primary/40"><span>Schedule next session</span><ArrowRight className="h-4 w-4 text-primary" /></Link>
-          <Link to={config.extraHref ?? '/patients'} className="flex items-center justify-between rounded-xl border border-border p-3 text-sm transition-colors hover:border-primary/40"><span>{config.extraLabel ?? 'Patient directory'}</span><ArrowRight className="h-4 w-4 text-primary" /></Link>
-        </div>
       </div>
     </section>
   </div>;

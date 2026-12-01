@@ -11,7 +11,7 @@ interface OperationalWorklistShellProps {
   actions?: ReactNode;
   counters?: Counter[];
   beforeList?: ReactNode;
-  listTitle: string;
+  listTitle?: string;
   listDescription?: string;
   listMeta?: ReactNode;
   loading?: boolean;
@@ -80,12 +80,12 @@ export default function OperationalWorklistShell({
             <p className="font-medium">{emptyTitle}</p>
             <p className="mt-1 text-sm text-muted-foreground">{emptyDescription}</p>
           </section>
-        ) : children
+        ) : listContent ?? children
       ) : (
         <section className="card-medical overflow-hidden p-0" aria-labelledby={`${title.toLowerCase().replace(/\\s+/g, '-')}-worklist-heading`}>
           <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 id={`${title.toLowerCase().replace(/\\s+/g, '-')}-worklist-heading`} className="font-semibold">{listTitle}</h2>
+              <h2 id={`${title.toLowerCase().replace(/\\s+/g, '-')}-worklist-heading`} className="font-semibold">{listTitle ?? title}</h2>
               {listDescription && <p className="text-xs text-muted-foreground">{listDescription}</p>}
             </div>
             {listMeta && <div className="text-xs text-muted-foreground">{listMeta}</div>}

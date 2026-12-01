@@ -75,7 +75,7 @@ export default function RoleOperationalDashboard({ role, title, subtitle, action
   </Panel>;
   const actionPanel = <Panel title="Quick Actions">
     <div className="grid gap-2">
-      {actions.map(({ label, href, icon: Icon }) => <Link key={href} to={href} className="btn-secondary inline-flex items-center justify-start gap-2">
+      {actions.filter((action, index) => actions.findIndex((candidate) => candidate.href === action.href && candidate.label === action.label) === index).map(({ label, href, icon: Icon }) => <Link key={`${label}:${href}`} to={href} className="btn-secondary inline-flex items-center justify-start gap-2">
         <Icon className="h-4 w-4" aria-hidden="true" />{label}
       </Link>)}
     </div>
@@ -93,7 +93,7 @@ export default function RoleOperationalDashboard({ role, title, subtitle, action
       <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${alert.severity === 'critical' ? 'text-critical' : 'text-warning'}`} aria-hidden="true" />
       <span><span className="block text-sm font-semibold">{alert.title}</span>{alert.detail && <span className="mt-1 block text-xs text-muted-foreground">{alert.detail}</span>}</span>
     </Link>)}
-  </div> : <Panel title="System Alerts"><p className="text-sm text-muted-foreground">No active alerts.</p></Panel>;
+  </div> : null;
 
   return <DashboardLayout
     headerTitle={title}

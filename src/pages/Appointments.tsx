@@ -241,7 +241,7 @@ function StaffAppointments() {
     setSelected(null);
     await load(true);
     const encounterId = typeof data === 'string' ? data : String(data ?? '');
-    navigate(encounterId ? `/encounters/${encodeURIComponent(encounterId)}` : `/encounters?patient=${encodeURIComponent(appointment.patient_id)}&appointment=${encodeURIComponent(appointment.id)}`);
+    navigate(encounterId ? `/encounters/${encodeURIComponent(encounterId)}?focus=treatment` : `/encounters?patient=${encodeURIComponent(appointment.patient_id)}&appointment=${encodeURIComponent(appointment.id)}`);
   };
 
   const clinicianName = (id?: string | null) => {
