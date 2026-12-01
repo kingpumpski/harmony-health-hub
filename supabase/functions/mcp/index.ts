@@ -2,23 +2,26 @@
 // To take ownership, delete this banner line; the plugin then leaves the file alone.
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
+// <define:import.meta.env>
+var define_import_meta_env_default = { MODE: "production", BASE_URL: "/harmony-health-hub/", DEV: false, PROD: true, SSR: false, VITE_SUPABASE_PROJECT_ID: "ygqoptvezotdqhtimdkr" };
+
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.1";
 
 // src/lib/mcp/tools/search-patients.ts
-import { defineTool, ToolError } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { defineTool, ToolError } from "npm:@lovable.dev/mcp-js@3.6.1";
 import { z } from "npm:zod@^3.25.76";
 
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@2.109.0";
 var denoEnv = (name) => globalThis.Deno?.env.get(name);
 function supabaseProjectUrl() {
-  const url = denoEnv("SUPABASE_URL") ?? "https://pmebpkcufyrbjhawsiyn.supabase.co";
+  const url = denoEnv("SUPABASE_URL") ?? define_import_meta_env_default?.VITE_SUPABASE_URL;
   if (!url) throw new Error("SUPABASE_URL is not configured");
   return url;
 }
 function supabasePublishableKey() {
-  const key = denoEnv("SUPABASE_ANON_KEY") ?? "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZWJwa2N1ZnlyYmpoYXdzaXluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1OTIxNjAsImV4cCI6MjA5MzE2ODE2MH0.mOY1zKxy6SKY3CQrzEq9v8GJrwVFQwj5q8PqJebNFx0";
+  const key = denoEnv("SUPABASE_ANON_KEY") ?? define_import_meta_env_default?.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!key) throw new Error("SUPABASE_ANON_KEY is not configured");
   return key;
 }
@@ -60,7 +63,7 @@ var search_patients_default = defineTool({
 });
 
 // src/lib/mcp/tools/list-appointments.ts
-import { defineTool as defineTool2, ToolError as ToolError2 } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { defineTool as defineTool2, ToolError as ToolError2 } from "npm:@lovable.dev/mcp-js@3.6.1";
 import { z as z2 } from "npm:zod@^3.25.76";
 var list_appointments_default = defineTool2({
   name: "list_upcoming_appointments",
@@ -90,7 +93,7 @@ var list_appointments_default = defineTool2({
 });
 
 // src/lib/mcp/index.ts
-var projectRef = "pmebpkcufyrbjhawsiyn";
+var projectRef = "ygqoptvezotdqhtimdkr";
 var mcp_default = defineMcp({
   name: "harmony-health-hub",
   title: "Harmony Health Hub",
@@ -104,5 +107,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.0/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.1/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

@@ -62,6 +62,9 @@ jobs:
       - name: Operational contract checks
         run: npm run test:contracts
 
+      - name: Clinical workflow readiness algorithm contract
+        run: npm run test:clinical-workflow-algorithm
+
       - name: HR/payroll query-to-schema contract
         run: npm run test:hr-payroll
 

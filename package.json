@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:contracts": "node scripts/validate-operational-contracts.mjs && node scripts/specialist-assessment-entry-contract.mjs && npm run test:test-mode-facility-isolation",
     "test:clinical-report-access": "node scripts/clinical-report-only-access-contract.mjs",
+    "test:clinical-workflow-algorithm": "node --experimental-strip-types scripts/clinical-workflow-algorithm-contract.mjs",
     "test:offline-replay": "node scripts/offline-replay-security-contract.mjs",
     "test:authorization-boundaries": "node scripts/authorization-boundary-regression.mjs",
     "test:security-best-practices": "node scripts/security-best-practices-audit.mjs",
