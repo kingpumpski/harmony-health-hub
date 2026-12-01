@@ -18,7 +18,7 @@
     {
       "version": "20260912010000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The same-version candidates are distinct anesthetic-assessment and AI-provenance tracks. The initial AI UPDATE reviewer-precedence defect is corrected by 20260912010500 and direct client updates are further constrained by 20260912012000; 20260924232338 revokes direct DML on anesthetic assessments and AI sessions while retaining authenticated reads. AI session creation is later facility-checked through an empty-search_path SECURITY DEFINER RPC, and the operational AI workspace is facility-lineage scoped by 20261201120000. Anesthetic foundation/hardening overlap is idempotent; later broad RLS policies do not restore table DML after the RPC-only privilege revokes. Preserve both historical files; source regression and 10-assertion catalog contracts added. Hosted identity and PostgreSQL clean/upgrade replay remain unverified."
     },
     {
       "version": "20260912021000",
