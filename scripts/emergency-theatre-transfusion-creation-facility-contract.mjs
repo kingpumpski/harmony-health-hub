@@ -38,4 +38,4 @@ assert.match(repair, /arrival_mode, triage_priority, chief_complaint/);
 assert.match(repair, /INSERT INTO public\.emergency_cases\(\s*patient_id,\s*facility_id,\s*arrival_mode,\s*triage_priority,/);
 console.log('Emergency, theatre and transfusion creation facility contract passed.');
 
-assert.doesNotMatch(repair, /INSERT INTO public\\.emergency_cases\\([^)]*\\bacuity\\b/);
+assert.doesNotMatch(repair, /INSERT INTO public\.emergency_cases\([^)]*\bacuity\b/);
