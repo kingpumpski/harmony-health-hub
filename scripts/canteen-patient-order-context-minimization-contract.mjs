@@ -6,6 +6,7 @@ const migration = read('supabase/migrations/20261201130000_minimize_canteen_pati
 const facilityRepair = read('supabase/migrations/20261127101000_fix_canteen_patient_order_facility_scope.sql');
 const historical = read('supabase/migrations/20260929150000_canteen_dietary_operational_workspace.sql');
 const ui = read('src/pages/CanteenMeals.tsx');
+const databaseContract = read('supabase/tests/database/canteen_patient_order_context_minimization_contract.sql');
 
 assert.match(migration, /DROP FUNCTION IF EXISTS public\.get_canteen_active_patient_orders\(\)/);
 assert.match(migration, /RETURNS TABLE\s*\([\s\S]*?dietary_restrictions TEXT\s*\)/);
@@ -30,5 +31,9 @@ assert.doesNotMatch(ui, /underlying_conditions|current_diagnoses|Underlying cond
   'canteen UI must not render diagnoses or chronic-condition context');
 assert.match(ui, /dietary_restrictions/);
 assert.match(ui, /Dietary plan/);
+assert.match(databaseContract, /SELECT\\s+plan\\(8\\)/i);
+assert.match(databaseContract, /pg_get_function_result/);
+assert.match(databaseContract, /has_function_privilege\\('anon'/);
+assert.match(databaseContract, /mo\\.facility_id = v_facility/);
 
 console.log('Canteen patient-order minimization contract passed: facility lineage and meal-only disclosure are pinned.');
