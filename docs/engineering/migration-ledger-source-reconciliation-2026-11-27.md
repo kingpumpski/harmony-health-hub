@@ -55,3 +55,31 @@ Quality workflow [#46023170576](https://github.com/kingpumpski/harmony-health-hu
 ## Forward-only inventory handling (2026-12-01)
 
 The source reconciliation contract now distinguishes the captured 666-file inventory (through version `20261127104000`) from migrations added strictly after that snapshot. New forward-only migrations are allowed and are not counted as historical source candidates. The contract still verifies every recorded same-version and same-name candidate path and Git blob SHA, and it fails if the captured snapshot count drifts. This avoids treating a legitimate new forward migration as historical-source corruption while retaining the original provenance evidence.
+
+
+## First SQL-body comparison pass — 2026-12-01
+
+The user-supplied hosted-ledger JSON was retrieved from the Library for a read-only comparison. It contains 417 unique ledger records, covers versions `20260916002251` through `20261026141054`, and has SHA-256 `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`. The report was not copied into the repository.
+
+A first pass fetched and compared all 78 active SQL files whose version exactly matches a hosted ledger version. It used the comparator's SQL lexical normalization approach (comments removed; whitespace collapsed outside quoted strings; quoted literals and dollar-quoted bodies retained).
+
+| Result among 78 same-version candidates | Count |
+|---|---:|
+| Exact version and normalized filename identity | 68 |
+| Same version, different filename suffix | 10 |
+| Normalized SQL body matches | 38 |
+| Normalized SQL body differs | 39 |
+| Could not be normalized by the comparison pass | 1 |
+
+The 39 body differences are important: a same-version/same-name filename match does not guarantee that the repository file contains the SQL represented by the hosted ledger. They must be treated as source discrepancies, not silently accepted as historical equivalents. The one unparsed candidate is `20260924232338_inpatient_transfer_movement_integrity.sql`; the lexical scanner ended inside a dollar-quoted state at the final function delimiter. Its body result is unresolved, not a match or a mismatch.
+
+This pass is deliberately limited to the 78 same-version candidates. It does not yet compare the 182 same-name/different-version candidates or the remaining 157 entries with no filename candidate. The 417-entry report is parsed SQL-statement output, not a verified original migration archive; even normalized equality does not prove exact deployment provenance or PostgreSQL semantic equivalence.
+
+### Next comparison work
+
+1. Diagnose the dollar-quote parsing edge case for `20260924232338` without weakening malformed-SQL rejection.
+2. Compare all same-name/different-version candidates against their corresponding ledger bodies.
+3. Preserve per-entry identity and body results separately, including all mismatches and candidate multiplicity.
+4. Only after this comparison, correlate exact matches and discrepancies with trusted release artifacts and authoritative catalog evidence.
+
+No SQL migration file, hosted ledger, or database was modified during this comparison.
