@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(11);
 
 SELECT ok(
   EXISTS (
@@ -88,6 +88,19 @@ SELECT ok(
 SELECT ok(
   position('Independent verification has already been recorded and cannot be overwritten' IN pg_get_functiondef('public.verify_transfusion_record(uuid,uuid)'::regprocedure)) > 0,
   'an existing independent verification cannot be silently replaced while the record remains issued'
+);
+
+
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.guard_transfusion_record_integrity()', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'public.guard_transfusion_record_integrity()', 'EXECUTE')
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.guard_transfusion_record_integrity()'::regprocedure
+      AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+  ),
+  'the internal transfusion trigger function is not client-callable by authenticated, anon or PUBLIC'
 );
 
 SELECT * FROM finish();
