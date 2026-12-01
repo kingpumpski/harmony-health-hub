@@ -24,6 +24,12 @@ function normalizeSql(source) {
   let out = '', i = 0, state = 'normal', dollarTag = '';
   while (i < s.length) {
     const c = s[i], n = s[i + 1];
+    if (state === 'escape-single') {
+      out += c;
+      if (c === '\\\\' && i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
+      if (c === "'") state = 'normal';
+      i++; continue;
+    }
     if (state === 'single') {
       out += c;
       if (c === "'" && n === "'") { out += n; i += 2; continue; }
@@ -41,7 +47,14 @@ function normalizeSql(source) {
       else { out += c; i++; }
       continue;
     }
-    if (c === "'" ) { out += c; state = 'single'; i++; continue; }
+    if (c === "'") {
+      const escapeString = /[eE]$/.test(s.slice(0, i)) &&
+        (i < 2 || !/[A-Za-z0-9_$]/.test(s[i - 2]));
+      out += c;
+      state = escapeString ? 'escape-single' : 'single';
+      i++;
+      continue;
+    }
     if (c === '"') { out += c; state = 'double'; i++; continue; }
     if (c === '$') {
       const match = s.slice(i).match(/^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/);
