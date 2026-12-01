@@ -27,7 +27,7 @@ assert.match(migration, /realtime:can\w+:operations/);
 assert.match(ui, /get_canteen_active_patient_orders/);
 assert.doesNotMatch(ui, /current_diagnoses|underlying_conditions|Underlying conditions|Current diagnoses/);
 assert.match(minimizationFix, /dietary_restrictions TEXT/);
-assert.doesNotMatch(minimizationFix, /chronic_conditions|public\\.diagnoses|meal_notes/i);
+assert.doesNotMatch(minimizationFix, /chronic_conditions|public\.diagnoses|meal_notes/i);
 assert.match(ui, /Create or update a menu/);
 assert.match(ui, /save_canteen_menu/);
 assert.match(ui, /canteen_context_changed/);
