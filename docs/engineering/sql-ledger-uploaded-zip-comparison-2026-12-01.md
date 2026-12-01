@@ -3,7 +3,7 @@
 ## Evidence
 
 - Hosted SQL ledger report: 417 records, SHA-256 `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`.
-- User-uploaded project archive: `harmony-health-hub.zip`, SHA-256 `7d... ` (archive SHA is recorded in the generated local audit package; see attached audit evidence).
+- User-uploaded project archive: `harmony-health-hub.zip`, SHA-256 `fe5e4075e93e137f15f8c3094055617f33dedd92f4b5119b2d15c7600d7bdefa`.
 - ZIP snapshot timestamps: 2026-10-29.
 - Uploaded ZIP migration directory: 651 versioned SQL files, 21 duplicate timestamp groups containing 44 files, and one unversioned `$(path)` artifact.
 - Latest version in the ZIP: `20261024070000`.
