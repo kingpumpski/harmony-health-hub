@@ -32,8 +32,8 @@
     },
     {
       "version": "20260912162000",
-      "status": "blocked_service_order_state_model",
-      "reason": "Conflicting service_orders state models: canonical status lifecycle versus payment_status/fulfillment_status; downstream trigger/index dependencies require explicit mapping."
+      "status": "blocked_historical_identity_and_divergent_schema",
+      "reason": "Application consumers and the documented live production shape use the canonical service_orders.status lifecycle; the unused dual-state TypeScript helper has been removed. However, the duplicate 20260912162000 identity still collides with the clinical audit migration, and the divergent HIMS source plus 20260912162001 follow-up still assume payment_status/fulfillment_status. Keep clean replay blocked until exact historical provenance and a safe source treatment are established."
     },
     {
       "version": "20260912200000",
