@@ -29,12 +29,14 @@ Later source evolution adds important safeguards:
 - `20261004255500_correct_transfusion_event_facility_context.sql` replaces the transfusion event RPC with patient/facility-context checks, facility attribution and audit.
 - `20261004260500_correct_theatre_transition_facility_context.sql` replaces the theatre transition RPC with patient/facility-context checks, facility attribution and audit.
 
-Remaining high-priority verification:
-1. The reviewed later chain does not establish equivalent facility-context hardening for the original `create_theatre_case` and `create_emergency_case` entrypoints. Inspect current final definitions, UI call paths, test-mode rules and facility triggers before deciding whether a new forward repair is needed.
-2. The theatre and emergency transition functions must be checked for final facility scope; the explicit corrective migration reviewed here addresses theatre transition and transfusion event, not every emergency lifecycle RPC.
-3. The transfusion create path needs final facility attribution/authorization verification in addition to the later event path.
-4. Confirm the final `search_path`, SECURITY DEFINER status, EXECUTE ACL, RLS and direct-DML grants for every create/transition function and table.
-5. Verify the source migration's clinical schema assumptions against the unresolved `20260912024500` schema collision before any replay.
+Follow-up source review (2026-12-01) resolved the first three source-level questions:
+- `20261001095700_harden_acute_clinical_facility_lineage.sql` installs `enforce_clinical_facility_lineage()` on emergency_cases, theatre_cases and transfusion_records. The trigger rejects missing patient attribution, derives facility_id from the patient when absent, rejects mismatched facility IDs, and requires the active facility for non-admin/non-IT-admin callers.
+- `20261004184500_harden_clinical_creation_facility_context.sql` replaces `create_emergency_case` with an empty search_path, `assert_patient_facility_context`, explicit facility_id insertion and authenticated-only EXECUTE.
+- `20261004223000_harden_direct_clinical_documentation_facility_context.sql` replaces `create_theatre_case` and `create_transfusion_record`; both assert patient facility context, persist facility_id and use an empty search_path with PUBLIC/anon revoked and authenticated EXECUTE granted.
+- `20261003120000_harden_patient_emergency_imaging_facility_context.sql` replaces `transition_emergency_case` with patient facility assertion and case/patient facility equality checks, plus empty search_path and authenticated-only EXECUTE.
+- The later theatre transition and transfusion event corrections (`20261004260500` and `20261004255500`) enforce patient/facility lineage, persist missing facility attribution and pin search_path/ACL.
+
+No additional source-level forward repair is justified for these six create/transition entrypoints based on the reviewed chain. Remaining gates are final hosted catalog/ACL/RLS verification, test-mode behavior across privileged roles, trigger/function replay against the unresolved clinical schema collision, and disposable clean-install/upgrade tests. Do not infer runtime correctness from source inspection alone.
 
 Theatre/transfusion lifecycle RPCs are clinical operations; regression tests should prove valid state transitions and authorization boundaries without weakening consent, identity, independent verification or audit requirements.
 
