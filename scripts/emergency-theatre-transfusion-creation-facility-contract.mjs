@@ -33,7 +33,9 @@ assert.match(repair, /COALESCE\(status,'active'\)<>'inactive'/);
 assert.match(repair, /_consent_confirmed IS NOT TRUE/);
 assert.match(repair, /public\.has_role\(uid,'it_admin'\)/);
 assert.match(repair, /public\.has_role\(uid,'midwife'\)/);
-assert.match(repair, /WHEN 'resuscitation' THEN 'critical'[\\s\\S]*WHEN 'less_urgent' THEN 'moderate'/);
+assert.match(repair, /WHEN 'resuscitation' THEN 'critical'[\s\S]*WHEN 'less_urgent' THEN 'moderate'/);
 assert.match(repair, /arrival_mode, triage_priority, chief_complaint/);
-assert.doesNotMatch(repair, /INSERT INTO public\.emergency_cases\([\\s\\S]*?acuity/);
+assert.match(repair, /INSERT INTO public\.emergency_cases\(\s*patient_id,\s*facility_id,\s*arrival_mode,\s*triage_priority,/);
 console.log('Emergency, theatre and transfusion creation facility contract passed.');
+
+assert.doesNotMatch(repair, /INSERT INTO public\\.emergency_cases\\([^)]*\\bacuity\\b/);
