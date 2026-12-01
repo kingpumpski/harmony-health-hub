@@ -46,6 +46,13 @@ try {
   assert.equal(actual.entries[3].identity_status, 'no-filename-candidate');
   assert.equal(fs.existsSync(output.replace(/\.json$/i, '.md')), true);
 
+  const collisionOutput = path.join(root, 'existing-report.json');
+  fs.writeFileSync(collisionOutput, 'preserve');
+  result = run(report, collisionOutput);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Refusing to overwrite an existing comparison report/);
+  assert.equal(fs.readFileSync(collisionOutput, 'utf8'), 'preserve');
+
   const duplicate = reportFile('duplicate.json', [rows[0], rows[0]]);
   result = run(duplicate, path.join(root, 'duplicate-output.json'));
   assert.notEqual(result.status, 0);
