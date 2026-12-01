@@ -49,3 +49,27 @@ The user has confirmed that current database contents are test data and data los
 ## Migration gate
 
 The 21 duplicate-version groups remain unresolved. The migration identity preflight must continue to fail before database services start. Do not renumber, delete, combine, or reorder historical migrations; do not synthesize migration-ledger rows; do not weaken the gate. A disposable clean database can validate a separately authored canonical fresh-install sequence only after the sequence and target are explicitly established.
+
+
+## Application consumer evidence — 2026-12-01
+
+A targeted read-only inspection of the current application pages adds a useful consumer signal for the canonical-model decision:
+
+- `src/pages/NursingHandover.tsx` reads through the operational workspace and creates/acknowledges handovers through `create_nursing_shift_handover` and `acknowledge_nursing_handover`. Its displayed contract uses `shift_label`, `pending_tasks`, and `safety_concerns`.
+- `src/pages/EmergencyBoard.tsx` uses `get_emergency_workspace`, `create_emergency_case`, and `transition_emergency_case`; its row contract uses `arrival_time` and `acuity`, with the global candidate's emergency status vocabulary.
+- `src/pages/TheatreBoard.tsx` uses the theatre RPC workflow and displays `theatre_name` and `scheduled_start`.
+- `src/pages/TransfusionBoard.tsx` uses transfusion RPCs and displays `blood_product`, `unit_identifier`, and `reaction_observed`.
+- `src/pages/ClinicalOperations.tsx` uses the same RPC parameter vocabulary for care plans, emergency, theatre, transfusion and insurance claim creation; notably it sends `_acuity`, `_scheduled_start`, and `_blood_product`.
+- `src/pages/InsuranceClaims.tsx` uses the canonical claim lifecycle RPCs and a claim shape with `member_number`, `amount_claimed`, `amount_approved`, `amount_paid`, and statuses including `acknowledged` and `resubmission_required`.
+- `src/pages/AdmissionManagement.tsx` uses secured workspace RPCs for admissions, wards and beds rather than direct table writes.
+
+This is evidence that the **current UI/RPC contract is oriented toward the global-candidate vocabulary** for these workflows. It is not proof that the global migration file was the deployed source, that every RPC currently maps to those exact base tables, or that the enterprise-family objects are unused by other consumers. In particular, the application reads and writes through RPCs, so the RPC definitions and their underlying table references remain a required part of the inventory before any schema migration is designed.
+
+### Updated next evidence gate
+
+1. Trace the seven named RPCs/workspace functions above to their live/repository definitions and record each underlying table, column, lifecycle mapping and facility predicate.
+2. Search all repository callers (including Edge Functions, reports, exports and background jobs) for both table families: `wards`/`beds` versus `ward_units`/`ward_beds`, and `insurance_cases` versus `insurance_claims`.
+3. Compare that complete dependency graph with the authoritative catalog and per-environment ledger before selecting a canonical model.
+4. Only then prepare a separately reviewed forward migration or fresh-install sequence; preserve both historical source files unchanged.
+
+No SQL was changed, no migration was applied, and no hosted database was modified during this consumer review.
