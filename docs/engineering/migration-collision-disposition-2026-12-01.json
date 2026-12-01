@@ -108,7 +108,7 @@
     {
       "version": "20261002130000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The two same-version sources are distinct: global medication catalogue/facility-owned pharmacy stock and active-facility appointment readers/creation workflows. The initial pharmacy workspace definition let facility admins bypass facility filters for patient, prescription and dispensing-plan reads; later forward repair 20261127100300 corrects that and has a source contract preventing regression. Appointment readers and both creation overloads require active facility and patient/appointment facility lineage. Preserve both originals and all ordered follow-ups; hosted identity, effective RLS/ACL state and clean/upgrade replay remain unverified."
     },
     {
       "version": "20261002132500",
