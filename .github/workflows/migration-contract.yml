@@ -34,6 +34,8 @@ on:
   push:
     branches: [main, 'feature/**', 'fix/**', 'ci/**', 'chore/**']
     paths:
+      - 'docs/engineering/migration-*.md'
+      - 'docs/engineering/migration-collision-disposition-2026-12-01.json'
       - 'supabase/migrations/**'
       - 'scripts/compare-sql-ledger-sources.mjs'
       - 'scripts/compare-sql-ledger-sources-contract.mjs'
