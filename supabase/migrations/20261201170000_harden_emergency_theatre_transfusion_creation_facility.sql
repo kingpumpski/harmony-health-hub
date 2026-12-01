@@ -162,6 +162,7 @@ DECLARE
   v_patient uuid;
   v_status text;
   v_patient_facility uuid;
+  v_encounter_facility uuid;
 BEGIN
   IF uid IS NULL OR NOT (
     public.has_role(uid,'admin')
@@ -186,7 +187,7 @@ BEGIN
   END IF;
   IF _encounter_id IS NOT NULL THEN
     SELECT patient_id,status,facility_id
-    INTO v_patient,v_status,v_status
+    INTO v_patient,v_status,v_encounter_facility
     FROM public.encounters
     WHERE id=_encounter_id AND facility_id=v_patient_facility
     FOR UPDATE;
