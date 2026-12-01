@@ -12,6 +12,10 @@ const input = path.resolve(valueAfter('--input', 'sql-ledger-report.json'));
 const migrationsDir = path.resolve(valueAfter('--migrations', 'supabase/migrations'));
 const output = path.resolve(valueAfter('--output', 'docs/engineering/sql-ledger-source-comparison.json'));
 const markdownOutput = output.replace(/\.json$/i, '.md');
+if (!/\.json$/i.test(output)) throw new Error('Output path must end in .json so the paired Markdown report path is unambiguous.');
+if (fs.existsSync(output) || fs.existsSync(markdownOutput)) {
+  throw new Error('Refusing to overwrite an existing comparison report or Markdown summary.');
+}
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const normalizeName = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
