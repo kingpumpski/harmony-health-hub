@@ -67,13 +67,13 @@
     },
     {
       "version": "20260915170000",
-      "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "status": "ordered_review_with_validation_blockers",
+      "reason": "The two sources are distinct: one reasserts that trigger/scheduler-only SECURITY DEFINER medication/audit functions are not directly executable by PUBLIC/anon/authenticated; the other drops two named insurance_claims indexes. The privilege revokes are consistent with the existing security contract and do not revoke application workflow RPCs. The index migration asserts these are duplicates but the repository evidence reviewed here does not include both index definitions or a live pg_indexes/pg_constraint snapshot proving equivalence and non-constraint ownership; do not replay the DROP INDEX statements until that evidence is captured. Preserve both files; verify effective ACLs, index definitions/dependencies and clean/upgrade replay."
     },
     {
       "version": "20260925200000",
-      "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "status": "ordered_review_with_validation_blockers",
+      "reason": "The sources are distinct and cumulative: notification advisor finalization replaces the audit-immutability trigger function with a pinned search_path and replaces facility notification config/provider policies; inbound email storage creates a service-side Resend inbox table with RLS enabled and no client grants. A historical Phase 10 reconciliation document records a live-ledger mapping for notification_advisor_finalization and notification_inbound_email_store, but this must be reconciled against the current 417-entry export before treating it as authoritative identity evidence. The webhook uses the service-role client, but previously acknowledged webhook events even when inbound-email upsert or delivery-log update failed; a forward-only code repair now leaves failed events unprocessed and retries incomplete events, with source assertions added. The webhook does not set facility_id on inbound email rows, so facility attribution/processing remains unresolved; do not expose inbox contents to browser roles. Preserve both migrations and validate RLS, service-role path, webhook retry/idempotency and clean/upgrade replay."
     },
     {
       "version": "20260929100000",
