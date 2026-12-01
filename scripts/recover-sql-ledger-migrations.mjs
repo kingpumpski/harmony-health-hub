@@ -27,7 +27,7 @@ if (!Array.isArray(rows) || rows.length === 0) throw new Error('Ledger report mu
 
 const seen = new Set();
 for (const row of rows) {
-  if (!row || !/^\\d{14}$/.test(row.version) || typeof row.name !== 'string' ||
+  if (!row || !/^\d{14}$/.test(row.version) || typeof row.name !== 'string' ||
       !row.name.trim() || !Array.isArray(row.statements) || row.statements.length === 0 ||
       row.statements.some(s => typeof s !== 'string' || !s.trim())) {
     throw new Error('Invalid ledger row or missing SQL statements; no files written.');
