@@ -28,7 +28,7 @@
     {
       "version": "20260912024500",
       "status": "blocked_schema_and_rls_conflict",
-      "reason": "Five shared clinical tables have incompatible columns, nullability, foreign keys, lifecycle vocabularies and permissive RLS policy pairs; canonical table and access model required."
+      "reason": "Five shared clinical tables have incompatible columns, nullability, foreign keys and lifecycle vocabularies; separate wards/beds and insurance models also diverge. Later operational workspace code requires the ward_units/ward_beds, acuity, scheduled_start, blood_product, shift_label and insurance_claims contract. CREATE TABLE IF NOT EXISTS makes the effective schema order-dependent. Preserve both sources and block replay pending hosted provenance, canonical schema evidence and a tested reconciliation plan."
     },
     {
       "version": "20260912162000",
