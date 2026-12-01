@@ -95,49 +95,48 @@ BEGIN
     public.has_role(uid,'admin')
     OR public.has_role(uid,'practitioner')
     OR public.has_role(uid,'nurse')
-    OR public.has_role(uid,'midwife')
+    OR public.has_role(uid,'specialist_nurse')
   ) THEN
-    RAISE EXCEPTION 'Not authorized to create theatre cases';
+    RAISE EXCEPTION 'Theatre clinical role required';
   END IF;
-  IF _patient_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM public.patients
-    WHERE id=_patient_id AND COALESCE(status,'active')<>'inactive'
-  ) THEN
-    RAISE EXCEPTION 'Patient not found or inactive';
+  IF _patient_id IS NULL OR NULLIF(pg_catalog.btrim(_procedure_name),'') IS NULL THEN
+    RAISE EXCEPTION 'Patient and procedure are required';
   END IF;
-  PERFORM public.assert_patient_facility_context(_patient_id);
-  SELECT facility_id INTO v_patient_facility
-  FROM public.patients WHERE id=_patient_id;
+  v_patient_facility := public.assert_patient_facility_context(_patient_id);
   IF v_patient_facility IS NULL THEN
     RAISE EXCEPTION 'Patient facility attribution is unresolved';
-  END IF;
-  IF NULLIF(pg_catalog.btrim(_procedure_name),'') IS NULL THEN
-    RAISE EXCEPTION 'Patient and procedure are required';
   END IF;
   IF _encounter_id IS NOT NULL THEN
     SELECT patient_id,status,facility_id
     INTO v_patient,v_status,v_encounter_facility
-    FROM public.encounters WHERE id=_encounter_id;
+    FROM public.encounters
+    WHERE id=_encounter_id AND facility_id=v_patient_facility;
     IF NOT FOUND OR v_patient<>_patient_id THEN
-      RAISE EXCEPTION 'Encounter does not belong to the selected patient';
+      RAISE EXCEPTION 'Encounter does not belong to patient facility';
     END IF;
     IF v_encounter_facility IS DISTINCT FROM v_patient_facility THEN
       RAISE EXCEPTION 'Encounter facility does not match patient facility';
     END IF;
     IF v_status IN ('completed','cancelled') THEN
-      RAISE EXCEPTION 'Cannot create a theatre case for a completed or cancelled encounter';
+      RAISE EXCEPTION 'Cannot create theatre case for a closed encounter';
     END IF;
   END IF;
+  IF _surgeon_id IS NOT NULL AND NOT public.has_role(_surgeon_id,'practitioner') THEN
+    RAISE EXCEPTION 'Assigned surgeon must be a practitioner';
+  END IF;
+  IF _anesthetist_id IS NOT NULL AND NOT public.has_role(_anesthetist_id,'practitioner') THEN
+    RAISE EXCEPTION 'Assigned anesthetist must be a practitioner';
+  END IF;
   INSERT INTO public.theatre_cases(
-    patient_id,facility_id,procedure_name,surgeon_id,anaesthetist_id,
-    scheduled_at,theatre,status,created_by,encounter_id
+    facility_id,patient_id,encounter_id,procedure_name,surgeon_id,anesthetist_id,
+    scheduled_start,theatre_name,urgency,status,created_by
   )
   VALUES(
-    _patient_id,v_patient_facility,pg_catalog.btrim(_procedure_name),
+    v_patient_facility,_patient_id,_encounter_id,pg_catalog.btrim(_procedure_name),
     _surgeon_id,_anesthetist_id,_scheduled_start,
-    NULLIF(pg_catalog.btrim(COALESCE(_theatre_name,'')),''),
+    NULLIF(pg_catalog.btrim(_theatre_name),''),
     COALESCE(NULLIF(pg_catalog.btrim(_urgency),''),'elective'),
-    uid,_encounter_id
+    'requested',uid
   )
   RETURNING id INTO v_id;
   RETURN v_id;
@@ -163,57 +162,56 @@ DECLARE
   v_patient uuid;
   v_status text;
   v_patient_facility uuid;
-  v_encounter_facility uuid;
 BEGIN
   IF uid IS NULL OR NOT (
     public.has_role(uid,'admin')
     OR public.has_role(uid,'practitioner')
     OR public.has_role(uid,'nurse')
     OR public.has_role(uid,'midwife')
+    OR public.has_role(uid,'specialist_nurse')
   ) THEN
-    RAISE EXCEPTION 'Not authorized to create transfusion records';
+    RAISE EXCEPTION 'Clinical role required';
   END IF;
-  IF _patient_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM public.patients
-    WHERE id=_patient_id AND COALESCE(status,'active')<>'inactive'
-  ) THEN
-    RAISE EXCEPTION 'Patient not found or inactive';
+  IF _patient_id IS NULL
+     OR NULLIF(pg_catalog.btrim(_blood_product),'') IS NULL
+     OR NULLIF(pg_catalog.btrim(_unit_identifier),'') IS NULL THEN
+    RAISE EXCEPTION 'Patient, blood product and unit identifier are required';
   END IF;
-  PERFORM public.assert_patient_facility_context(_patient_id);
-  SELECT facility_id INTO v_patient_facility
-  FROM public.patients WHERE id=_patient_id;
+  v_patient_facility := public.assert_patient_facility_context(_patient_id);
   IF v_patient_facility IS NULL THEN
     RAISE EXCEPTION 'Patient facility attribution is unresolved';
-  END IF;
-  IF NULLIF(pg_catalog.btrim(_blood_product),'') IS NULL THEN
-    RAISE EXCEPTION 'Patient and blood product are required';
   END IF;
   IF _consent_confirmed IS NOT TRUE THEN
     RAISE EXCEPTION 'Documented transfusion consent must be confirmed before scheduling';
   END IF;
   IF _encounter_id IS NOT NULL THEN
     SELECT patient_id,status,facility_id
-    INTO v_patient,v_status,v_encounter_facility
-    FROM public.encounters WHERE id=_encounter_id;
+    INTO v_patient,v_status,v_status
+    FROM public.encounters
+    WHERE id=_encounter_id AND facility_id=v_patient_facility
+    FOR UPDATE;
     IF NOT FOUND OR v_patient<>_patient_id THEN
-      RAISE EXCEPTION 'Encounter does not belong to the selected patient';
-    END IF;
-    IF v_encounter_facility IS DISTINCT FROM v_patient_facility THEN
-      RAISE EXCEPTION 'Encounter facility does not match patient facility';
+      RAISE EXCEPTION 'Encounter does not belong to the selected patient facility';
     END IF;
     IF v_status IN ('completed','cancelled') THEN
       RAISE EXCEPTION 'Cannot schedule transfusion for a completed or cancelled encounter';
     END IF;
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.transfusion_records
+    WHERE unit_identifier=pg_catalog.btrim(_unit_identifier)
+      AND status NOT IN ('cancelled')
+  ) THEN
+    RAISE EXCEPTION 'Blood unit is already assigned to an active transfusion record';
+  END IF;
   INSERT INTO public.transfusion_records(
-    patient_id,facility_id,blood_group,component,unit_identifier,
+    facility_id,patient_id,blood_group,component,unit_identifier,
     consent_confirmed,status,encounter_id
   )
   VALUES(
-    _patient_id,v_patient_facility,
+    v_patient_facility,_patient_id,
     NULLIF(pg_catalog.btrim(COALESCE(_blood_group,'')),''),
-    pg_catalog.btrim(_blood_product),
-    NULLIF(pg_catalog.btrim(COALESCE(_unit_identifier,'')),''),
+    pg_catalog.btrim(_blood_product),pg_catalog.btrim(_unit_identifier),
     true,'issued',_encounter_id
   )
   RETURNING id INTO v_id;
