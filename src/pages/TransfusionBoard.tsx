@@ -8,9 +8,9 @@ import { toast } from '@/hooks/use-toast';
 import { searchPatientDirectory } from '@/lib/patientDirectory';
 import OperationalWorklistShell from '@/components/workflow/OperationalWorklistShell';
 
-type Row = { id: string; patient_id: string; blood_product: string; unit_identifier: string; blood_group: string | null; status: string; reaction_observed: boolean; reaction_notes: string | null };
+type Row = { id: string; patient_id: string; blood_product: string; unit_identifier: string; blood_group: string | null; status: string; compatibility_checked: boolean; reaction_observed: boolean; reaction_notes: string | null };
 type Patient = { id: string; patient_code: string; first_name: string; last_name: string };
-const statuses = ['planned', 'issued', 'running', 'completed', 'stopped', 'cancelled'];
+const nextStatuses: Record<string, string[]> = { issued: ['running', 'cancelled'], running: ['completed', 'stopped', 'cancelled'], completed: [], stopped: [], cancelled: [] };
 
 export default function TransfusionBoard() {
   const [rows, setRows] = useState<Row[]>([]); const [patients, setPatients] = useState<Patient[]>([]); const [busy, setBusy] = useState(false);
@@ -49,10 +49,10 @@ export default function TransfusionBoard() {
       eyebrow="Transfusion services"
       title="Transfusion"
       description="Consent-gated transfusion intake, documented lifecycle and reaction reporting. Compatibility is never inferred."
-      actions={<RefreshButton onClick={() => void load()} loading={loading} />}
+      actions={<RefreshButton onClick={() => void load()} loading={busy} />}
       counters={[
-        { label: "Active records", value: rows.filter((r) => !["completed","cancelled"].includes(r.status)).length, tone: "text-primary", surface: "bg-primary/5" },
-        { label: "Planned", value: rows.filter((r) => r.status === "planned").length, tone: "text-info", surface: "bg-info/5" },
+        { label: "Active records", value: rows.filter((r) => !["completed","stopped","cancelled"].includes(r.status)).length, tone: "text-primary", surface: "bg-primary/5" },
+        { label: "Issued", value: rows.filter((r) => r.status === "issued").length, tone: "text-info", surface: "bg-info/5" },
         { label: "Running", value: rows.filter((r) => r.status === "running").length, tone: "text-success", surface: "bg-success/5" },
         { label: "Reactions", value: rows.filter((r) => r.reaction_observed).length, tone: "text-critical", surface: "bg-critical/5" },
       ]}
@@ -84,7 +84,7 @@ export default function TransfusionBoard() {
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <select aria-label={`Change status for ${patient(r.patient_id)}`} disabled={busy || ["completed","cancelled"].includes(r.status)} value="" onChange={(e) => { if (e.target.value) void transition(r.id, e.target.value); }} className="input-medical text-sm sm:w-48"><option value="">Change status…</option>{statuses.filter((s) => s !== r.status).map((s) => <option key={s}>{s}</option>)}</select>
+              <select aria-label={`Change status for ${patient(r.patient_id)}`} disabled={busy || (nextStatuses[r.status] ?? []).length === 0} value="" onChange={(e) => { if (e.target.value) void transition(r.id, e.target.value); }} className="input-medical text-sm sm:w-48"><option value="">Change status…</option>{(nextStatuses[r.status] ?? []).filter((status) => !['running', 'completed'].includes(status) || r.compatibility_checked === true).map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>
               <button type="button" disabled={busy} onClick={() => void reaction(r.id)} className="btn-secondary inline-flex items-center gap-1 text-sm"><AlertTriangle className="h-3 w-3" />Reaction</button>
             </div>
           </div>
