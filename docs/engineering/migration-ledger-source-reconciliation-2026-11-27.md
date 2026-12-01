@@ -2,7 +2,7 @@
 
 ## Snapshot
 
-Read-only comparison of the saved 417-entry hosted ledger baseline for project `ygqoptvezotdqhtimdkr` against the active repository `supabase/migrations` directory at commit `ad2cfecf44b88b3b92f7ebdfe46f288bf09e8011`.
+Read-only comparison of the saved 417-entry hosted ledger baseline for project `ygqoptvezotdqhtimdkr` against the repository `supabase/migrations` directory snapshot at commit `ad2cfecf44b88b3b92f7ebdfe46f288bf09e8011` (latest migration version `20261127104000`). The 666-file count is the immutable source-snapshot scope, not a cap on later forward-only additions.
 
 | Measure | Count |
 |---|---:|
@@ -27,7 +27,7 @@ The 417 hosted migration identities are internally consistent with the saved led
 - 157 hosted entries have neither an exact version file nor a same-name file candidate in the active migration directory.
 - The ledger stores version/name identities only. It contains no SQL body or checksum, so it cannot prove that a same-name candidate is the original applied source.
 
-This is a broader migration-provenance blocker than duplicate filenames alone. A clean replay of the 665-file directory cannot be treated as a replay of the 417-entry hosted history. The missing `20260916002251_canonical_remote_schema.sql` remains the most important baseline gap.
+This is a broader migration-provenance blocker than duplicate filenames alone. A clean replay of the 666-file snapshot cannot be treated as a replay of the 417-entry hosted history. The missing `20260916002251_canonical_remote_schema.sql` remains the most important baseline gap.
 
 ## Required resolution
 
@@ -50,3 +50,8 @@ No database writes, migration application, reset, or branch creation occurred du
 On commit `cd526b314459a43ed4c39837de35e4a71f28757c`, the new source-reconciliation contract passed in the Migration contract workflow and printed: 68 exact source identities, 10 same-version/name mismatches, 339 absent hosted versions. It verified all candidate file Git blob SHAs against the repository snapshot and did not promote candidates to authoritative sources.
 
 Quality workflow [#46023170576](https://github.com/kingpumpski/harmony-health-hub/actions/runs/46023170576) passed. Migration contract workflow [#46023170630](https://github.com/kingpumpski/harmony-health-hub/actions/runs/46023170630) passed the full migration-parity source contracts, then failed at the existing duplicate migration identity preflight. PostgreSQL startup and clean replay were skipped.
+
+
+## Forward-only inventory handling (2026-12-01)
+
+The source reconciliation contract now distinguishes the captured 666-file inventory (through version `20261127104000`) from migrations added strictly after that snapshot. New forward-only migrations are allowed and are not counted as historical source candidates. The contract still verifies every recorded same-version and same-name candidate path and Git blob SHA, and it fails if the captured snapshot count drifts. This avoids treating a legitimate new forward migration as historical-source corruption while retaining the original provenance evidence.
