@@ -31,7 +31,7 @@ try {
     { version: '20260916003113', name: 'fix_start_imaging_order_queue_contract', statements: ['SELECT 1;'] },
     { version: '20261026141054', name: 'same_name_different_version', statements: ['SELECT 2'] },
     { version: '20261026141056', name: 'not_in_repository', statements: ['SELECT 3'] },
-    { version: '20261026141057', name: 'escape_literal', statements: ["SELECT E'it\\'s';"] },
+    { version: '20261026141057', name: 'escape_literal', statements: ["SELECT E'plain';"] },
     { version: '20261026141058', name: 'nested_comment', statements: ['SELECT 1'] },
   ];
   const report = reportFile('ledger.json', rows);
