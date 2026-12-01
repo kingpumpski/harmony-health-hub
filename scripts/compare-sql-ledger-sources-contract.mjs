@@ -29,6 +29,8 @@ try {
     { version: '20260916003113', name: 'fix_start_imaging_order_queue_contract', statements: ['SELECT 1;'] },
     { version: '20261026141054', name: 'same_name_different_version', statements: ['SELECT 2'] },
     { version: '20261026141056', name: 'not_in_repository', statements: ['SELECT 3'] },
+    { version: '20261026141057', name: 'escape_literal', statements: ["SELECT E'it\\\\'s';"] },
+    { version: '20261026141058', name: 'nested_comment', statements: ['SELECT 1'] },
   ];
   const report = reportFile('ledger.json', rows);
   const output = path.join(root, 'comparison.json');
@@ -44,6 +46,8 @@ try {
   assert.equal(actual.entries[2].identity_status, 'same-name-different-version');
   assert.equal(actual.entries[2].body_status, 'candidate-sql-differs');
   assert.equal(actual.entries[3].identity_status, 'no-filename-candidate');
+  assert.equal(actual.entries[4].body_status, 'normalized-sql-match');
+  assert.equal(actual.entries[5].body_status, 'normalized-sql-match');
   assert.equal(fs.existsSync(output.replace(/\.json$/i, '.md')), true);
 
   const collisionOutput = path.join(root, 'existing-report.json');
@@ -58,12 +62,19 @@ try {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Duplicate ledger version/);
 
+  put('20261026141059_unterminated_literal.sql', "SELECT E'not\\\\'closed;\\n");
+  const unterminatedOutput = path.join(root, 'unterminated-output.json');
+  result = run(report, unterminatedOutput);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Unterminated SQL quoted token/);
+  assert.equal(fs.existsSync(unterminatedOutput), false);
+
   const malformed = reportFile('malformed.json', [{ ...rows[0], statements: [] }]);
   result = run(malformed, path.join(root, 'malformed-output.json'));
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Malformed ledger row/);
 
-  console.log('SQL ledger comparison contract passed: exact identity, same-version alternate name, same-name alternate version, normalized body match, differing body, missing candidate, and malformed-input rejection.');
+  console.log('SQL ledger comparison contract passed: identity classifications, normalized body matches, escaped E-string literals, nested comments, unterminated-token rejection, output collision, and malformed ledger input.');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
