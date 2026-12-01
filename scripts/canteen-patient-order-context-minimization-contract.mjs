@@ -31,9 +31,9 @@ assert.doesNotMatch(ui, /underlying_conditions|current_diagnoses|Underlying cond
   'canteen UI must not render diagnoses or chronic-condition context');
 assert.match(ui, /dietary_restrictions/);
 assert.match(ui, /Dietary plan/);
-assert.match(databaseContract, /SELECT\\s+plan\\(8\\)/i);
+assert.match(databaseContract, /SELECT\s+plan\(8\)/i);
 assert.match(databaseContract, /pg_get_function_result/);
-assert.match(databaseContract, /has_function_privilege\\('anon'/);
-assert.match(databaseContract, /mo\\.facility_id = v_facility/);
+assert.match(databaseContract, /has_function_privilege\('anon'/);
+assert.match(databaseContract, /mo\.facility_id = v_facility/);
 
 console.log('Canteen patient-order minimization contract passed: facility lineage and meal-only disclosure are pinned.');
