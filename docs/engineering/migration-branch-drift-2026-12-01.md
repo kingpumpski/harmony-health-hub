@@ -63,3 +63,19 @@ The saved hosted ledger snapshot contains 417 unique versions, with latest versi
 ## Safety
 
 This inventory changed no migration SQL, did not rename or delete any migration, and did not modify any database or hosted migration ledger. It is not an approval to execute any of the listed files.
+
+
+## Static source-surface inventory of the branch delta
+
+A read-only lexical scan of the 16 branch-only SQL files and the one main-only SQL file found:
+
+- No `CREATE TABLE` statements in these 17 files.
+- 15 `ALTER TABLE` statements across three branch-only files (nursing ward linkage, clinical-module foreign keys, and patient-audit privacy).
+- Nine branch-only files contain SECURITY DEFINER function definitions or alterations.
+- Thirteen branch-only files contain GRANT/REVOKE statements.
+- The branch-only files include facility-scope RPC changes for pharmacy, department queue, canteen patient orders and admissions; privilege restrictions for nursing, laboratory panels and public-table defaults; and a transfusion verification/witness integrity change.
+- The main-only specialist clinical result review migration also defines SECURITY DEFINER functions and changes function grants.
+
+This scan is a lexical inventory only. It does not parse PL/pgSQL, prove that every function is facility-safe, validate function ownership/ACLs, or execute any SQL. The 15 ALTER TABLE operations and the SECURITY DEFINER/grant changes require object-by-object review against the target schema and actual caller paths. The two 20261201090000 migrations must be evaluated as distinct features; do not drop either simply to make the timestamp unique.
+
+No migration SQL was modified or applied.
