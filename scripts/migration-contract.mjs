@@ -14,6 +14,7 @@ for (const file of [
   'supabase/tests/database/patient_audit_access_contract.sql',
   'supabase/tests/database/nursing_direct_write_access_contract.sql',
   'supabase/tests/database/transfusion_same_facility_witness_contract.sql',
+  'supabase/tests/database/acute_clinical_lifecycle_facility_contract.sql',
   'supabase/tests/database/emergency_theatre_transfusion_creation_facility_contract.sql',
 ]) {
   if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').trim()) errors.push(`Required database contract missing or empty: ${file}`);
