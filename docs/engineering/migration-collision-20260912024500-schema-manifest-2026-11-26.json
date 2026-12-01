@@ -227,8 +227,8 @@
       {
         "path": "scripts/inpatient-bed-transfer-facility-contract.mjs",
         "required_tokens": [
-          "public.ward_beds",
-          "public.ward_units"
+          "ward_beds",
+          "ward_units"
         ]
       }
     ]
