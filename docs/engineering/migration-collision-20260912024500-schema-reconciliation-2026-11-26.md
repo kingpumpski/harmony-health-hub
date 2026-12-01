@@ -96,3 +96,31 @@ The schema manifest now records exact downstream consumer files and required SQL
 ### Updated reconciliation decision
 
 The insurance eligibility case and insurance claim ledger should be modelled as related but separate entities, not merged. The ward/bed families need a staged compatibility/retirement analysis, not automatic deletion. The five shared clinical table collisions and their OR-combined permissive RLS policies remain unresolved. Historical files remain untouched, and clean replay remains blocked by the duplicate-version preflight.
+
+
+## Effective RPC-to-storage mapping and RLS boundary — 2026-12-01
+
+A deeper pass through the latest forward RPC definitions narrows the earlier UI-vocabulary finding: **the current UI vocabulary is not a one-to-one copy of either duplicate table definition**. The latest secured RPCs deliberately translate between UI parameters and the selected storage columns. The effective source-level mapping found in the latest repository definitions is:
+
+| Workflow | UI/RPC input vocabulary | Latest SQL storage mapping |
+|---|---|---|
+| Emergency | `_acuity` values such as `resuscitation`, `less_urgent` | Maps to enterprise-style `triage_priority` values (`critical`, `moderate`, etc.); writes facility attribution |
+| Theatre | `_scheduled_start`, `_theatre_name`, `_anesthetist_id` | Writes `scheduled_start`, `theatre_name`, `anesthetist_id` and `facility_id` |
+| Transfusion | `_blood_product` | Writes enterprise-style `component`; also enforces consent, unit uniqueness check, and facility attribution |
+| Nursing care plan | Patient/encounter/admission and clinical text inputs | Writes `facility_id`, `interventions`, and the shared care-plan columns |
+| Nursing handover | `_shift_label`, `_pending_tasks`, `_safety_concerns`, `_ward_id` | Writes `facility_id` and `ward_id` after confirming the ward belongs to the patient's facility |
+
+This is an intentionally mixed compatibility contract: the application may use the global-candidate vocabulary while the final database RPC stores selected fields using enterprise-candidate names. Therefore, selecting the global duplicate file as a wholesale canonical schema would be unsafe. The final forward RPC definitions and the actual deployed catalog must be considered together.
+
+### Authorization findings
+
+- The latest creation RPCs inspected call `assert_patient_facility_context(_patient_id)` and pin `search_path` to an empty path where applicable.
+- The handover RPC checks that the selected `ward_units` row belongs to the patient's facility.
+- The historical direct-write lockdown and reconciliation-finalization SQL revoke authenticated INSERT/UPDATE/DELETE on all five shared clinical tables. The latest source contract now pins these revocations alongside the final RPC storage mappings.
+- The five pairs of earlier permissive role-based policies remain a separate concern. PostgreSQL OR-combines permissive policies, and the source review does not establish the effective live SELECT policy set, table-level SELECT grants, or the full catalog state. Server-side RPC facility checks do not, by themselves, prove that direct table reads are facility-scoped.
+
+### New regression protection
+
+Added `scripts/migration-20260912024500-effective-rpc-contract.mjs` and wired it into `test:migration-parity`. It checks the latest SQL function bodies for the mappings above, patient-facility context checks, fixed search paths, ward/facility consistency, transfusion consent/unit checks, and authenticated direct-write revocations.
+
+This is a source contract only. It does not run the SQL functions, prove live grants/policies, establish the deployed table definitions, or authorize replay. The duplicate migration identity and clinical schema/RLS collision remain blocked pending exact ledger provenance, authoritative catalog evidence, and a disposable PostgreSQL replay.
