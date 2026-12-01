@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(9);
+SELECT plan(10);
 
 SELECT ok(
   EXISTS (
@@ -82,6 +82,12 @@ SELECT ok(
   AND position('NEW.administered_by' IN pg_get_functiondef('public.guard_transfusion_record_integrity()'::regprocedure)) > 0
   AND position('facility_memberships' IN pg_get_functiondef('public.guard_transfusion_record_integrity()'::regprocedure)) > 0,
   'active transfusion lifecycle rechecks same-facility witness membership and prohibits the administering staff member from witnessing'
+);
+
+
+SELECT ok(
+  position('Independent verification has already been recorded and cannot be overwritten' IN pg_get_functiondef('public.verify_transfusion_record(uuid,uuid)'::regprocedure)) > 0,
+  'an existing independent verification cannot be silently replaced while the record remains issued'
 );
 
 SELECT * FROM finish();
