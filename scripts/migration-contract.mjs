@@ -16,6 +16,7 @@ for (const file of [
   'supabase/tests/database/transfusion_same_facility_witness_contract.sql',
   'supabase/tests/database/acute_clinical_lifecycle_facility_contract.sql',
   'supabase/tests/database/ai_clinical_anesthetic_collision_contract.sql',
+  'supabase/tests/database/global_hims_attending_history_collision_contract.sql',
   'supabase/tests/database/emergency_theatre_transfusion_creation_facility_contract.sql',
 ]) {
   if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').trim()) errors.push(`Required database contract missing or empty: ${file}`);
@@ -27,6 +28,7 @@ for (const script of [
   'scripts/emergency-theatre-transfusion-creation-facility-contract.mjs',
   'scripts/acute-clinical-lifecycle-facility-contract.mjs',
   'scripts/ai-clinical-anesthetic-collision-contract.mjs',
+  'scripts/global-hims-attending-history-collision-contract.mjs',
 ]) {
   if (!fs.existsSync(script) || !fs.readFileSync(script, 'utf8').trim()) {
     errors.push(`Required migration/security contract script missing or empty: ${script}`);
