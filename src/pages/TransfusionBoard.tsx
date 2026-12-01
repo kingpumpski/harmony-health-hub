@@ -55,7 +55,13 @@ export default function TransfusionBoard() {
     if (!witnessId) { toast({ title: 'Select an eligible independent witness', variant: 'destructive' }); return; }
     setBusy(true);
     const { error } = await (supabase as any).rpc('verify_transfusion_record', { _record_id: id, _witnessed_by: witnessId });
-    if (error) { setBusy(false); toast({ title: 'Independent verification was not recorded', description: error.message, variant: 'destructive' }); return; }
+    if (error) {
+      const { data: latestContext } = await (supabase as any).rpc('get_transfusion_verification_context', { _record_id: id });
+      if (latestContext) setVerificationContexts((current) => ({ ...current, [id]: latestContext as VerificationContext }));
+      setBusy(false);
+      toast({ title: 'Independent verification was not recorded', description: error.message, variant: 'destructive' });
+      return;
+    }
     const { data: context, error: contextError } = await (supabase as any).rpc('get_transfusion_verification_context', { _record_id: id });
     setBusy(false);
     if (contextError) {
