@@ -73,7 +73,7 @@ for (const [label, source, table] of [
 }
 assert.match(clinicalAssist, /from\('nursing_shift_handovers'\)\.select\(/, 'clinical-assist only reads handover context');
 
-assert.match(nursingPrivilegeContract, /SELECT\\s+plan\\(15\\)/i,
+assert.match(nursingPrivilegeContract, /SELECT\s+plan\\(15\\)/i,
   'the database privilege contract must retain its complete pgTAP assertion plan');
 for (const assertion of [
   "has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'SELECT')",
@@ -85,9 +85,9 @@ for (const assertion of [
   "nursing_shift_handovers_ward_id_fkey",
 ]) assert.ok(nursingPrivilegeContract.includes(assertion),
   'database privilege contract must assert: ' + assertion);
-assert.match(nursingPrivilegeContract, /NOT has_table_privilege\\('authenticated',[\\s\\S]*?'INSERT'/i,
+assert.match(nursingPrivilegeContract, /NOT has_table_privilege\('authenticated',[\s\S]*?'INSERT'/i,
   'database contract must assert direct authenticated write denial');
-assert.match(nursingPrivilegeContract, /NOT has_table_privilege\\('anon',[\\s\\S]*?'DELETE'/i,
+assert.match(nursingPrivilegeContract, /NOT has_table_privilege\('anon',[\s\S]*?'DELETE'/i,
   'database contract must assert anonymous table privilege denial');
 
 console.log('[migration-20260912250000-acl] compatibility grants are superseded by sequential revocations; forward nursing ACL repair, ward-link prerequisite, RPC path and caller inventory are pinned; runtime ACL proof awaits disposable PostgreSQL replay.');
