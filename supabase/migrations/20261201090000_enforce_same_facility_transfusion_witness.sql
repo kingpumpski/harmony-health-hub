@@ -1,4 +1,81 @@
 -- Forward-only transfusion witness authorization repair.
+-- Revalidate the witness at the moment administration begins and throughout
+-- the active lifecycle; an old verification must not survive membership removal.
+CREATE OR REPLACE FUNCTION public.guard_transfusion_record_integrity()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+DECLARE
+  v_patient_facility uuid;
+  v_facility uuid;
+BEGIN
+  IF NEW.status IN ('issued', 'running', 'completed', 'stopped')
+    AND NEW.consent_confirmed IS NOT TRUE THEN
+    RAISE EXCEPTION 'Transfusion consent must remain confirmed for an active or completed transfusion';
+  END IF;
+
+  IF NEW.status IN ('running', 'completed', 'stopped')
+    AND NULLIF(trim(COALESCE(NEW.unit_identifier, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'A blood-unit identifier is required before transfusion can run';
+  END IF;
+
+  IF NEW.status IN ('running', 'completed', 'stopped')
+    AND NEW.compatibility_checked IS NOT TRUE THEN
+    RAISE EXCEPTION 'Blood compatibility must be independently verified before transfusion can run';
+  END IF;
+
+  IF NEW.status IN ('running', 'completed', 'stopped') THEN
+    IF NEW.witnessed_by IS NULL THEN
+      RAISE EXCEPTION 'An independent transfusion witness is required before administration';
+    END IF;
+    IF NEW.administered_by IS NOT NULL AND NEW.witnessed_by = NEW.administered_by THEN
+      RAISE EXCEPTION 'The administering staff member cannot be the independent witness';
+    END IF;
+
+    SELECT p.facility_id INTO v_patient_facility
+    FROM public.patients p
+    WHERE p.id = NEW.patient_id;
+
+    v_facility := COALESCE(NEW.facility_id, v_patient_facility);
+    IF v_facility IS NULL OR v_patient_facility IS NULL OR v_facility <> v_patient_facility THEN
+      RAISE EXCEPTION 'Transfusion and patient facility attribution must match before administration';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.facility_memberships fm
+      JOIN public.user_roles ur ON ur.user_id = fm.user_id
+      WHERE fm.user_id = NEW.witnessed_by
+        AND fm.facility_id = v_facility
+        AND fm.is_active IS TRUE
+        AND ur.role IN (
+          'admin'::public.app_role,
+          'practitioner'::public.app_role,
+          'nurse'::public.app_role,
+          'midwife'::public.app_role,
+          'specialist_nurse'::public.app_role
+        )
+    ) THEN
+      RAISE EXCEPTION 'Independent witness must remain eligible clinical staff with active membership at the patient facility';
+    END IF;
+  END IF;
+
+  IF NEW.reaction_observed IS TRUE
+    AND NULLIF(trim(COALESCE(NEW.reaction_notes, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'A transfusion reaction requires clinical documentation';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS t_transfusion_integrity_guard ON public.transfusion_records;
+CREATE TRIGGER t_transfusion_integrity_guard
+BEFORE INSERT OR UPDATE ON public.transfusion_records
+FOR EACH ROW EXECUTE FUNCTION public.guard_transfusion_record_integrity();
+
+
 -- A witness must be a different authenticated clinical user with an active
 -- membership in the same facility as the transfusion's patient and record.
 
