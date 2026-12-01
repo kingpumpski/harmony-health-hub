@@ -39,3 +39,11 @@ assert.match(repair, /INSERT INTO public\.emergency_cases\(\s*patient_id,\s*faci
 console.log('Emergency, theatre and transfusion creation facility contract passed.');
 
 assert.doesNotMatch(repair, /INSERT INTO public\.emergency_cases\([^)]*\bacuity\b/);
+assert.match(repair, /scheduled_start,theatre_name,urgency,status,created_by/);
+assert.match(repair, /_surgeon_id IS NOT NULL AND NOT public\.has_role\(_surgeon_id,'practitioner'\)/);
+assert.match(repair, /_anesthetist_id IS NOT NULL AND NOT public\.has_role\(_anesthetist_id,'practitioner'\)/);
+assert.match(repair, /'requested',uid/);
+assert.match(repair, /public\.has_role\(uid,'specialist_nurse'\)/);
+assert.match(repair, /unit identifier are required/);
+assert.match(repair, /Blood unit is already assigned to an active transfusion record/);
+assert.match(repair, /unit_identifier,consent_confirmed,status,encounter_id/);
