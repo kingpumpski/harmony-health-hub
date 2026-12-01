@@ -162,3 +162,16 @@ The later RPC and direct-write hardening work narrows application write paths, b
 The source contract now pins the default-permissive `FOR ALL` shape and verifies that the enterprise role-only `WITH CHECK` is OR-combined with the global row-ownership/assignment conditions if both candidates are present. It fails if the policy definitions silently change to restrictive policies or lose the row-level condition tokens. This remains a source contract; it does not inspect or modify a hosted database.
 
 No historical migration was edited, no forward migration was applied, and no hosted database was changed during this analysis.
+
+
+### Later ACL hardening does not resolve the SELECT-policy collision
+
+The subsequent source history narrows direct mutation privileges, but does not remove the read-side RLS concern:
+
+- `20260914140000_theatre_emergency_transfusion_lifecycle_hardening.sql` revokes authenticated INSERT/UPDATE/DELETE on `theatre_cases`, `emergency_cases`, and `transfusion_records`, routing mutations through lifecycle RPCs.
+- `20261127103000_lock_nursing_lifecycle_table_writes.sql` revokes all direct table privileges from PUBLIC, anon and authenticated on `nursing_shift_handovers` and `nursing_care_plans`, then explicitly restores authenticated SELECT. That SELECT remains governed by the permissive role-only policies unless later policy/catalog evidence proves otherwise.
+- `20260914150000_clinical_claim_nursing_direct_mutation_hardening.sql` revokes INSERT on `nursing_care_plans` and other selected clinical tables, but the later nursing lock is the stronger complete direct-DML boundary for the two nursing tables.
+
+Therefore, the write path and read path must be assessed separately. The RPC write path has later facility-aware protections, while direct SELECT on nursing tables is still granted by the staged ACL and the original policies do not encode a facility predicate. For emergency, theatre and transfusion, the direct DML revocation is explicit, but SELECT remains granted unless an independently verified ACL says otherwise.
+
+Before any forward SQL is proposed, complete the full call-site scan for direct reads of these five tables and compare it with a read-only live catalog export. Only then decide whether to revoke direct SELECT in favor of secured workspace RPCs, or replace the permissive role policies with facility-scoped SELECT policies. No assumption about live grants is made from the migration source alone.
