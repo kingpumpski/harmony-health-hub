@@ -65,3 +65,21 @@ The live project has 417 unique migration ledger rows, and its version/name iden
 The live `patient_audit` table stores `old_record` and `new_record` JSONB. Its `audit_patient_changes()` trigger function is SECURITY DEFINER with `search_path=pg_catalog, public`. The live advisor also flags `ensure_updated_at()` for mutable search_path. Treat these as privacy and function-hardening items for exact-signature forward review, not as justification for a blanket function rewrite.
 
 Full read-only findings are recorded in `docs/engineering/live-supabase-catalog-security-audit-2026-11-27.md`.
+
+
+## Application consumer reconciliation — 2026-12-01
+
+A targeted repository code search confirmed the application workflow uses the canonical single-column lifecycle:
+
+- `src/lib/workflow.ts` models `ServiceOrderStatus` and delegates release, in-progress, and completion to the server RPCs.
+- `src/pages/AccountsApprovals.tsx` reads and filters `service_orders.status`.
+- `src/pages/DepartmentQueue.tsx` consumes the `get_department_queue` projection's `service_order_status` and uses the canonical lifecycle helpers.
+- The production baseline document records that the hosted service-order reconciliation intentionally did not introduce `payment_status` or `fulfillment_status`.
+
+The search also found `src/lib/himsWorkflow.ts` contained an unused TypeScript helper state machine with `paymentStatus` and `fulfillmentStatus`. Repository-wide code search found no imports or callers of `canReleaseServiceOrder`, `applyServiceOrderPayment`, or the associated dual-state types. That dead alternate state machine has now been removed; the unrelated BMI and vital-priority helpers remain.
+
+The service-order collision source contract now pins the UI/RPC consumers to the canonical `status` lifecycle and asserts that the unused dual-state types and fields do not reappear in application helpers. This is an application-source correction only: it does not remove or rewrite either historical SQL migration.
+
+### Updated disposition
+
+The application-level model conflict is now contained: current UI and workflow clients use the canonical `status` field, and the unused dual-state helper is gone. The historical clean-replay conflict remains unresolved because both `20260912162000` files still share one migration identity, and the divergent SQL has a `20260912162001` follow-up that continues to assume the alternate fields. Do not mark this collision resolved or replay-authorized until exact original source/ledger provenance and a safe treatment of the historical SQL are established.
