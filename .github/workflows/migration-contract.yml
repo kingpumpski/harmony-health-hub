@@ -9,6 +9,8 @@ on:
       - 'docs/engineering/migration-collision-*-2026-11-27.md'
       - 'docs/engineering/active-role-dashboard-search-path-hardening-2026-11-27.md'
       - 'scripts/migration-contract.mjs'
+      - 'scripts/migration-identity-report.mjs'
+      - 'scripts/migration-identity-report-contract.mjs'
       - 'scripts/migration-*.mjs'
       - 'scripts/*facility-repair-contract.mjs'
       - 'scripts/*forward-repair-contract.mjs'
@@ -72,8 +74,19 @@ jobs:
       - run: npm ci
       - name: Verify migration validation failure semantics
         run: npm run test:migration-parity
+      - name: Generate non-destructive migration identity diagnostic
+        if: always()
+        run: node scripts/migration-identity-report.mjs supabase/migrations artifacts/migration-identity
       - name: Validate migration identities and required contract assets
         run: npm run test:migration-contract
+      - name: Upload migration identity diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-identity-diagnostic-${{ github.run_id }}
+          path: artifacts/migration-identity/
+          if-no-files-found: warn
+          retention-days: 14
 
   database-contract:
     name: Clean database migration replay
