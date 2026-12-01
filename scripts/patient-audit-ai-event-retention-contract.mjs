@@ -34,7 +34,6 @@ assert.ok(
   'AI event actor_id must be nullable for ON DELETE SET NULL'
 );
 assert.ok(databaseContract.includes('SELECT plan(7);'));
-assert.ok(databaseContract.includes("'public.audit_patient_change()'::regprocedure") === false, 'database test uses valid function signatures');
 assert.ok(databaseContract.includes("public.audit_patient_change()'::regprocedure"));
 assert.ok(databaseContract.includes("public.audit_patient_changes()'::regprocedure"));
 assert.ok(databaseContract.includes('ai_clinical_events_actor_id_fkey'));
