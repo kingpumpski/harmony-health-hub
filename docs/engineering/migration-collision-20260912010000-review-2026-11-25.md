@@ -67,3 +67,20 @@ The current `anesthetic_assessments` policy set includes patient-owned read, sta
 The role-table-grant inspection also surfaced inherited client grants on these tables, including anon privileges on some operations. No anon policy was observed, so the result does not establish anon row access; RLS remains the row barrier. Nevertheless, inherited PUBLIC/anon table grants are broader than a least-privilege RPC-only model and should be reduced after callsite confirmation. This should be tracked as a separate forward-only ACL repair, not conflated with the historical collision.
 
 The exact migration version `20260912010000` remains absent from the hosted ledger. No row data was queried, and no database changes were made.
+
+
+## Forward-chain source reconciliation — 2026-12-01
+
+A repository-only review of the complete branch chain refines the earlier candidate-level concerns:
+
+- The original AI provenance policy in `20260912010000_phase8_ai_clinical_provenance.sql` has the documented AND/OR precedence defect. It is corrected in `20260912010500_phase8_ai_provenance_reconciliation.sql`, which explicitly groups reviewer attribution beneath creator/admin authorization.
+- `20260912012000_phase8_ai_session_integrity.sql` further limits direct session updates to draft/request states, requires the row to remain unreviewed, and moves provider output persistence to `complete_ai_clinical_session`.
+- `20260924232338_inpatient_transfer_movement_integrity.sql` revokes authenticated/anon direct DML on AI sessions and anesthetic assessments, retaining authenticated SELECT. `20261001102331_harden_patient_clinical_ai_billing_context.sql` defines the AI session creation RPC with an empty search_path, patient-facility assertion, facility attribution, and authenticated-only EXECUTE.
+- `20261201120000_scope_maternity_and_ai_workspaces_by_facility.sql` adds patient/session facility-lineage checks to the operational AI workspace.
+- The anesthetic chain has overlapping idempotent foundation/hardening steps. Later role-based RLS policies (including a permissive DELETE policy) do not themselves grant table privileges; the later direct-DML revocations and read-only grant are the effective client boundary. The UI page currently reads through the table and uses the protected assessment workflow rather than a client-side DELETE operation.
+
+## Updated disposition
+
+No new SQL repair is justified by this source review. The AI policy precedence defect is already repaired in the historical follow-up; AI writes are routed through the facility-checked RPC; and anesthetic/AI client DML is revoked by the later RPC-only migration. A new source regression contract and a 10-assertion pgTAP catalog contract now pin those cumulative controls. These are source and expected-catalog checks only; neither proves hosted migration identity or successful PostgreSQL replay.
+
+The two same-version files remain distinct feature sources. Preserve both originals and all subsequent migrations. Do not infer their deployed order from filenames or this source review.
