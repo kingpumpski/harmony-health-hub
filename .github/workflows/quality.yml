@@ -55,6 +55,8 @@ jobs:
 
       - name: React hook import runtime guard
         run: npm run test:react-hook-imports
+      - name: OAuth return-path security contract
+        run: npm run test:oauth-return-path
 
       - name: Lint
         run: npm run lint
