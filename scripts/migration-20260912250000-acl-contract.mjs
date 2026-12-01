@@ -73,7 +73,7 @@ for (const [label, source, table] of [
 }
 assert.match(clinicalAssist, /from\('nursing_shift_handovers'\)\.select\(/, 'clinical-assist only reads handover context');
 
-assert.match(nursingPrivilegeContract, /SELECT\s+plan\\(15\\)/i,
+assert.match(nursingPrivilegeContract, /SELECT\s+plan\(15\)/i,
   'the database privilege contract must retain its complete pgTAP assertion plan');
 for (const assertion of [
   "has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'SELECT')",
