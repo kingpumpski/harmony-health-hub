@@ -1,73 +1,72 @@
-# AI provenance and attending-history source review — 2026-12-01
+# AI provenance and attending-history source review — corrected 2026-12-01
 
 ## Scope
 
-Read-only review of these current-main migration sources involved in duplicate timestamp groups:
+This is a corrected, ordered-source review of:
 
 - `20260912010000_phase8_ai_clinical_provenance.sql`
-- `20260912021000_attending_patient_history_summary.sql`
+- `20260912011500_phase8_ai_review_security_hardening.sql`
+- `20260912012000_phase8_ai_session_integrity.sql`
+- `20260921100000_clinical_read_context_linkage_hardening_clean.sql`
+- `20261001102331_harden_patient_clinical_ai_billing_context.sql`
+- `20261002053306_patient_history_readonly_facility_context.sql`
+- `20260930143000_harden_remaining_public_security_definer_execution_boundaries.sql`
 
-The review inspects SQL source only. It does not establish deployed schema state, execute migrations, or substitute for authenticated multi-facility tests.
+The earlier version of this report treated initial definitions as if they were the final effective definitions. That was incorrect. Later migrations materially replace both the AI session update policy and the attending-history RPC. The findings below reflect the ordered source lineage, not a live database inspection.
 
-## Finding A — AI session UPDATE policy has an OR-precedence authorization bypass
+## Finding A — AI session UPDATE policy: initial defect superseded by a later correction
 
-The policy `AI session owners update drafts` has this WITH CHECK expression:
+The original `AI session owners update drafts` policy in `20260912010000` contained an AND/OR precedence defect. However, `20260912012000_phase8_ai_session_integrity.sql` drops that policy and replaces it with `AI session owners update request state`.
 
-```sql
-(created_by = auth.uid() OR public.has_role(auth.uid(), 'admin'::public.app_role))
-AND reviewed_by IS NULL OR reviewed_by = auth.uid()
-```
+The replacement policy requires creator/admin authorization in both USING and WITH CHECK, limits the old and new row state to `draft` or `analysis_requested`, requires `review_status = 'not_reviewed'`, and requires `reviewed_by IS NULL`. The migration also adds a trigger validating completed output/provenance and directs completion through a controlled RPC.
 
-PostgreSQL evaluates AND before OR. The expression therefore means:
+**Corrected disposition:** the original precedence finding is **superseded in the source lineage**, not a current confirmed defect. Keep regression tests for the effective final policy and test it under authenticated roles after full ordered replay.
 
-```sql
-((created_by = auth.uid() OR is_admin) AND reviewed_by IS NULL)
-OR reviewed_by = auth.uid()
-```
+## Finding B — AI event actor FK: confirmed schema defect and forward correction added
 
-It does **not** mean that ownership/admin authorization is always required. An authenticated user can satisfy the final `reviewed_by = auth.uid()` branch without being the session creator or an administrator. Since this is an UPDATE policy, that branch can permit updating the row, not merely attaching a review. The policy name's "update drafts" intent is also not enforced: there is no condition requiring the old and new rows to remain in draft/unreviewed state.
+The original `ai_clinical_events.actor_id` is declared NOT NULL with `ON DELETE SET NULL`. That combination can block deletion of a referenced auth user.
 
-The `touch_ai_clinical_session()` trigger does not close this gap. It requires a non-null reviewer for reviewed statuses, but does not require `reviewed_by = auth.uid()`, enforce reviewer role, preserve immutable creator/patient/input provenance, or constrain which columns a creator may change after analysis.
+**Correction added:** `20261201110000_preserve_patient_audit_and_ai_event_retention.sql` drops NOT NULL from `actor_id`, preserving the existing SET NULL retention behavior. The migration is forward-only and does not rewrite historical event rows.
 
-**Disposition: blocking security defect.** The policy needs explicit parentheses and a state/column-level authorization design. Separate draft-owner edits from clinician review transitions. Review transitions should use a narrowly scoped RPC that checks authenticated reviewer role, facility access to the patient/session, allowed status transitions, and actor identity. The database should prevent changes to immutable provenance fields after creation. Add tests proving an unrelated user cannot update a session by setting `reviewed_by` to their own UUID, cannot rewrite input/output/provenance, and cannot approve their own work unless policy explicitly permits it.
+A database contract now verifies actor nullability and FK delete behavior. The clean-bootstrap and existing-install replay must still be run in disposable databases before this correction is considered validated.
 
-## Finding B — AI event actor FK conflicts with ON DELETE SET NULL
+## Finding C — attending history facility isolation: later migration closes the previously reported gap
 
-The `ai_clinical_events.actor_id` column is declared:
+The initial `get_attending_patient_history` definition did not enforce patient facility context. Later migrations change that:
 
-```sql
-actor_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE SET NULL
-```
+- `20261001102331_harden_patient_clinical_ai_billing_context.sql` installs a version that calls `assert_patient_facility_context(_patient_id)`.
+- `20261002053306_patient_history_readonly_facility_context.sql` replaces the locking helper call with `assert_patient_facility_read_context(_patient_id)` for STABLE read functions. The read helper checks authentication, patient active state, resolved facility attribution, and active facility context; admin/IT-admin bypass is explicit.
 
-Deleting an auth user causes the FK action to set referencing actor IDs to NULL, which violates the column's NOT NULL constraint. This can prevent user deletion. Choose a consistent retention contract: make actor_id nullable if preserving events without an active account is intended, or use a deliberate immutable actor identifier/snapshot strategy. Do not combine NOT NULL with ON DELETE SET NULL. Add a user-deletion regression test in a disposable database.
+**Corrected disposition:** the earlier claim that the final attending-history RPC lacks facility checks is **superseded by later source**. The RPC must still be tested under real facility A/B authenticated contexts, including all aggregated sections, after clean replay and upgrade.
 
-**Disposition: blocking schema defect** for the current migration definition.
+## Additional AI review RPC note
 
-## Finding C — attending history RPC lacks facility-level authorization
+`review_ai_clinical_session` was introduced as a SECURITY DEFINER workflow in the early AI review migration. The later `20260930143000` hardening migration revokes EXECUTE from PUBLIC, anon, and authenticated. Do not treat the early GRANT as the final client execution surface. Any future server-side caller must be reviewed separately for patient facility context and actor authorization.
 
-`get_attending_patient_history(UUID, UUID)` is SECURITY DEFINER and grants authenticated EXECUTE. It checks that the caller has one of five broad clinical roles, then fetches a patient by ID and aggregates encounters, diagnoses, abnormal lab results, prescriptions, vital signs, and admissions. It does not verify that the caller has active membership/access to the facility that owns the patient, nor scope the underlying records to an authorized facility.
+## Forward correction: patient audit DELETE retention
 
-Because SECURITY DEFINER executes with the function owner's privileges, callers must not rely on underlying table RLS to enforce tenant isolation. A clinician with one of the allowed roles may be able to request another facility's patient UUID and receive sensitive history.
+The same additive migration `20261201110000_preserve_patient_audit_and_ai_event_retention.sql` corrects both patient audit trigger functions. For DELETE events, the newly inserted audit record uses a NULL patient foreign key while retaining the operation, actor, timestamp, and changed-field marker. Both audit foreign keys are explicitly nullable with `ON DELETE SET NULL`.
 
-**Disposition: blocking tenant-isolation concern.** Add an explicit active-facility/authorized-patient check using the canonical facility-membership model, and scope every underlying dataset consistently. Test cross-facility denial for every returned section, not only the patient header.
+The database contract `supabase/tests/database/patient_audit_ai_event_retention_contract.sql` and Node source contract `scripts/patient-audit-ai-event-retention-contract.mjs` cover the intended constraints and function definitions. The Node contract is wired into `npm run test:migration-parity`.
 
 ## Related duplicate-timestamp implications
 
-The two files above share timestamp `20260912010000` with the anaesthetic assessment foundation migration. The attending-history RPC shares `20260912021000` with the global HIMS operations migration. These are separate feature definitions, not interchangeable versions. Do not resolve the duplicate identities by deleting one migration or arbitrarily changing timestamps. First repair and test the SQL/security defects, then establish canonical order and assign unique forward-only identities through a reviewed migration plan.
+The duplicate timestamp groups remain a separate migration identity blocker. Do not resolve them by deleting historical files or arbitrarily renumbering them. The new correction is additive, but it does not authorize replay while the historical identity gate remains red.
 
-## Required test matrix
+## Required validation
 
-1. AI session: owner can edit an allowed draft; unrelated clinician cannot update it by setting `reviewed_by`; admin and authorized reviewer behavior is explicit.
-2. AI review: reviewer role and facility membership are checked; invalid transitions and self-approval policy are enforced; immutable provenance cannot be rewritten.
-3. AI events: deleting an auth user follows the intended actor-retention contract without FK/NOT NULL failure.
-4. Attending history: authorized clinician in facility A can access facility A patient; same role in facility B is denied access to facility A patient and all aggregated datasets.
-5. Execute tests under real authenticated roles with RLS enabled; SECURITY DEFINER functions must be tested as callers, not only as database owner.
-6. Run clean bootstrap and existing-install upgrade independently in disposable databases.
+1. Run `node scripts/patient-audit-ai-event-retention-contract.mjs`.
+2. Run the database contract after clean bootstrap and after an existing-install upgrade in disposable databases.
+3. Perform an authenticated patient DELETE test and verify both audit event stores retain the event with NULL patient linkage.
+4. Verify auth-user deletion retains AI events with NULL actor linkage.
+5. Re-test AI draft/request state transitions and ensure unrelated users cannot update sessions or manufacture review state.
+6. Test attending-history reads for same-facility allow and cross-facility deny, including all aggregate result sets.
+7. Verify the final effective SECURITY DEFINER privileges and search paths after the complete migration replay.
 
 ## Safety and disposition
 
-- AI session UPDATE policy: **blocking authorization defect**.
-- AI event actor FK: **blocking schema defect**.
-- Attending history RPC: **blocking facility-isolation concern**.
-- No SQL was modified or executed in this review.
-- No production data, schema, or hosted migration ledger was changed.
+- Initial AI session UPDATE policy defect: **superseded by 20260912012000 in source lineage**.
+- AI event actor nullability: **forward correction added; runtime validation pending**.
+- Initial attending-history facility gap: **superseded by 20261001102331 and 20261002053306 in source lineage**.
+- Patient audit DELETE FK defect: **forward correction added; runtime validation pending**.
+- No production data, schema, or hosted migration ledger was modified.
