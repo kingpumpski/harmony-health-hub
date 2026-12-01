@@ -9,6 +9,7 @@ const theatreAndTransfusion = read('20261004223000_harden_direct_clinical_docume
 const handover = read('20261004225000_harden_care_transition_handover_lab_approval.sql');
 const lockdown = read('20260912042000_global_hims_direct_write_lockdown.sql');
 const finalization = read('20260912250000_reconciliation_finalization.sql');
+const workspaceMigration = read('20261013133000_reconcile_operational_workspace_role_resolution.sql');
 
 function functionBody(source, name) {
   const start = source.indexOf('CREATE OR REPLACE FUNCTION public.' + name + '(');
@@ -51,6 +52,14 @@ assert.ok(handoverBody.includes('assert_patient_facility_context(_patient_id)'))
 assert.ok(handoverBody.includes('public.ward_units WHERE id=_ward_id AND facility_id=pf'));
 assert.ok(handoverBody.includes('patient_id,facility_id,ward_id,outgoing_officer'));
 assert.ok(handover.includes("SET search_path TO ''") || handover.includes("SET search_path = ''"));
+
+const workspaceBody = functionBody(workspaceMigration, 'get_operational_workspace');
+const patientFacilityPredicate = "p.status <> 'inactive' AND (v_platform_admin AND v_facility IS NULL OR p.facility_id=v_facility)";
+assert.ok(workspaceMigration.includes("SET search_path TO ''"));
+assert.ok((workspaceBody.match(new RegExp(patientFacilityPredicate.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\for (const table of ['nursing_care_plans','nursing_shift_handovers','emergency_cases','theatre_cases','transfusion_records']) {'), 'g')) ?? []).length >= 5,
+  'Nursing care, emergency, handover, theatre and transfusion read branches must all constrain patient facility');
+assert.ok(workspaceBody.includes("WHEN public.has_role(auth.uid(), 'system_superuser'::public.app_role) THEN 'system_superuser'"));
+assert.ok(workspaceBody.includes("v_platform_admin := v_role IN ('admin','it_admin','system_superuser')"));
 
 for (const table of ['nursing_care_plans','nursing_shift_handovers','emergency_cases','theatre_cases','transfusion_records']) {
   const statement = 'REVOKE INSERT, UPDATE, DELETE ON public.' + table + ' FROM authenticated';
