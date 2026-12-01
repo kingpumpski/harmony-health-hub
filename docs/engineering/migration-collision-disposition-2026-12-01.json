@@ -63,7 +63,7 @@
     {
       "version": "20260914170000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The sources separately lock down insurance-case writes and triage/medication-administration writes. Later insurance-case replacement narrows the role to admin/accountant but retains SECURITY DEFINER search_path=public and does not visibly scope the target case by facility; verify later replacements or plan a targeted forward repair. Later triage migrations add validation, priority authority, table lockdown and offline idempotency/race handling; verify final facility scope, medication safety, ACLs and UI callers. Preserve both; hosted execution identity remains unverified."
     },
     {
       "version": "20260915170000",
