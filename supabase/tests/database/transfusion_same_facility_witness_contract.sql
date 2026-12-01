@@ -15,7 +15,12 @@ SELECT ok(
 SELECT ok(
   has_function_privilege('authenticated', 'public.verify_transfusion_record(uuid,uuid)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'public.verify_transfusion_record(uuid,uuid)', 'EXECUTE')
-  AND NOT has_function_privilege('public', 'public.verify_transfusion_record(uuid,uuid)', 'EXECUTE'),
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.verify_transfusion_record(uuid,uuid)'::regprocedure
+      AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+  ),
   'only authenticated users can execute the verification RPC'
 );
 
@@ -50,7 +55,12 @@ SELECT ok(
 SELECT ok(
   has_function_privilege('authenticated', 'public.get_transfusion_verification_context(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('anon', 'public.get_transfusion_verification_context(uuid)', 'EXECUTE')
-  AND NOT has_function_privilege('public', 'public.get_transfusion_verification_context(uuid)', 'EXECUTE'),
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.get_transfusion_verification_context(uuid)'::regprocedure
+      AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+  ),
   'only authenticated users can execute the facility-scoped witness context RPC'
 );
 
