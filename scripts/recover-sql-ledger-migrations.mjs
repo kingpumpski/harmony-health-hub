@@ -42,6 +42,7 @@ if (selected.size && !includeAll) {
 }
 
 const chosen = rows.filter(row => includeAll || selected.has(row.version));
+const NL = String.fromCharCode(10);
 fs.mkdirSync(output, { recursive: true });
 const manifest = {
   schema_version: 1,
@@ -57,7 +58,7 @@ for (const row of chosen) {
   const sql = row.statements.map(statement => {
     const trimmed = statement.trim();
     return trimmed.endsWith(';') ? trimmed : trimmed + ';';
-  }).join('\\n\\n') + '\\n';
+  }).join(NL + NL) + NL;
   const safeName = row.name.replace(/[^a-zA-Z0-9_-]+/g, '_');
   const filename = `${row.version}_${safeName}.sql`;
   fs.writeFileSync(path.join(output, filename), sql, { flag: 'wx' });
@@ -69,5 +70,5 @@ for (const row of chosen) {
     sql_sha256: createHash('sha256').update(sql).digest('hex'),
   });
 }
-fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\\n', { flag: 'wx' });
+fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + NL, { flag: 'wx' });
 console.log(`Recovered ${chosen.length} SQL source(s) into ${output}; active migration directory was not modified.`);
