@@ -15,7 +15,10 @@ const atomicTransfer = fs.readFileSync(
 );
 
 assert.match(original, /CREATE OR REPLACE FUNCTION public\.transfer_patient_ward_bed_workflow/);
-assert.match(original, /v_admission\.facility_id/);
+assert.doesNotMatch(original, /v_admission\.facility_id/,
+  'The legacy RPC must demonstrate the original missing admission-facility guard');
+assert.match(hardening, /v_admission\.facility_id/,
+  'The forward repair must add admission-facility validation');
 assert.match(original, /v_destination_facility := v_destination\.facility_id/);
 assert.match(original, /v_source_facility IS DISTINCT FROM v_destination_facility/);
 assert.match(hardening, /public\.pg_get_functiondef\(v_signature\)/);
