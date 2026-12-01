@@ -97,7 +97,7 @@ The repository's `scripts/recover-sql-ledger-migrations.mjs` was executed agains
 - Input SHA-256: `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`.
 - Input validation: 417 records, 417 unique migration versions; all rows contained a non-empty SQL statement array.
 - `20260916002251_canonical_remote_schema.sql`: 2,071 statements; extracted SQL SHA-256 `80e615342752bbbdb0bf154b779dc511fa74e0cff2d731635571a5944572b5aa`.
-- `20260916003113_fix_start_imaging_order_queue_contract.sql`: 1 statement; extracted SQL SHA-256 `b83b4100d3a3383d6644f3d2a0c3ff0a79b8ceb4c7a95ea7da3503b1e9c5b5be`.
+- `20260916003113_fix_start_imaging_order_queue_contract.sql`: 1 statement; extracted SQL SHA-256 `b83b4100d3a3383d6644f3d2a0c3ff0a79b8ceb4c7a95ea7da3503b1e9c4b5be`.
 - A recovery manifest was generated with the source and output hashes. The two SQL files were packaged as a local evidence archive for review; they were not added to the active migration directory or applied to any database.
 
 This verifies extraction integrity against the uploaded report, not byte identity with the original deployed migration files or semantic equivalence to a historical Git source. The complete 417-record comparison against all repository migration candidates remains outstanding. The recovered September baseline must remain a separately reviewed bootstrap candidate until chronology, provenance, Supabase-managed dependencies, grants, RLS, and disposable replay are verified.
