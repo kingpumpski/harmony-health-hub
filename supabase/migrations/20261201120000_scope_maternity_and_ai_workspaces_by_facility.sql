@@ -135,10 +135,10 @@ BEGIN
     RAISE EXCEPTION 'Expected AI workspace query anchor was not found; refusing partial facility repair';
   END IF;
 
-  IF pg_catalog.strpos(
-    v_definition,
-    pg_catalog.replace(v_anchor, 'SELECT id,specialist', 'SELECT id,specialist')
-  ) <> pg_catalog.strpos(v_definition, v_anchor) THEN
+  IF (
+    pg_catalog.length(v_definition)
+    - pg_catalog.length(pg_catalog.replace(v_definition, v_anchor, ''))
+  ) <> pg_catalog.length(v_anchor) THEN
     RAISE EXCEPTION 'AI workspace query anchor is ambiguous; refusing partial facility repair';
   END IF;
 
