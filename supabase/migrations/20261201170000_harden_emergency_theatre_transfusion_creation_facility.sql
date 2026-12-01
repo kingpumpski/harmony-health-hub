@@ -194,6 +194,9 @@ BEGIN
     IF NOT FOUND OR v_patient<>_patient_id THEN
       RAISE EXCEPTION 'Encounter does not belong to the selected patient facility';
     END IF;
+    IF v_encounter_facility IS DISTINCT FROM v_patient_facility THEN
+      RAISE EXCEPTION 'Encounter facility does not match patient facility';
+    END IF;
     IF v_status IN ('completed','cancelled') THEN
       RAISE EXCEPTION 'Cannot schedule transfusion for a completed or cancelled encounter';
     END IF;
