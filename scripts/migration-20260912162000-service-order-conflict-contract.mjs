@@ -63,8 +63,8 @@ assert.doesNotMatch(workflowClient + accountsPage + departmentQueue, /payment_st
   'Application service-order clients must not depend on the divergent dual-state columns');
 
 
-const legacyCatalog = canonical.match(/CREATE TABLE public\\.lab_test_catalog\\s*\\(([\\s\\S]*?)\\n\\);/i)?.[1];
-const legacyParameters = canonical.match(/CREATE TABLE public\\.lab_test_parameters\\s*\\(([\\s\\S]*?)\\n\\);/i)?.[1];
+const legacyCatalog = canonical.match(/CREATE TABLE public\.lab_test_catalog\s*\(([\s\S]*?)\n\);/i)?.[1];
+const legacyParameters = canonical.match(/CREATE TABLE public\.lab_test_parameters\s*\(([\s\S]*?)\n\);/i)?.[1];
 assert.ok(legacyCatalog, 'The original laboratory catalogue definition must remain inspectable');
 assert.ok(legacyParameters, 'The original laboratory parameter definition must remain inspectable');
 assert.match(legacyCatalog, /specimen TEXT/i);
@@ -72,27 +72,27 @@ assert.match(legacyCatalog, /method TEXT/i);
 assert.match(legacyCatalog, /price NUMERIC/i);
 assert.doesNotMatch(legacyCatalog, /specimen_type|interpretation_notes/i);
 assert.match(legacyParameters, /display_order INTEGER/i);
-assert.doesNotMatch(legacyParameters, /\\bcode TEXT|value_type|reference_low|reference_high|reference_text|sort_order/i);
-assert.doesNotMatch(compatibility, /ALTER TABLE public\\.lab_test_catalog/i,
+assert.doesNotMatch(legacyParameters, /\bcode TEXT|value_type|reference_low|reference_high|reference_text|sort_order/i);
+assert.doesNotMatch(compatibility, /ALTER TABLE public\.lab_test_catalog/i,
   'The follow-up must not be treated as a complete reconciliation of the legacy lab catalogue');
 assert.match(compatibility, /ADD COLUMN IF NOT EXISTS sort_order INTEGER/i);
 assert.doesNotMatch(compatibility, /ADD COLUMN IF NOT EXISTS code TEXT|ADD COLUMN IF NOT EXISTS value_type|ADD COLUMN IF NOT EXISTS reference_low|ADD COLUMN IF NOT EXISTS reference_high|ADD COLUMN IF NOT EXISTS reference_text/i,
   'The follow-up only adds sort_order; it does not reconcile the full legacy parameter contract');
 
 assert.match(lifecycle, /DROP POLICY IF EXISTS "staff update service orders"/i);
-assert.match(divergent, /CREATE POLICY service_orders_release\\s+ON public\\.service_orders FOR UPDATE TO authenticated/i,
+assert.match(divergent, /CREATE POLICY service_orders_release\s+ON public\.service_orders FOR UPDATE TO authenticated/i,
   'The HIMS migration creates a direct authenticated UPDATE policy after the RPC-only lifecycle migration removed the old policy');
-assert.match(divergent, /NEW\\.fulfillment_status/i);
-assert.doesNotMatch(divergent, /NEW\\.status|OLD\\.status/i,
+assert.match(divergent, /NEW\.fulfillment_status/i);
+assert.doesNotMatch(divergent, /NEW\.status|OLD\.status/i,
   'The dual-state trigger does not validate the canonical status column');
-assert.doesNotMatch(finalization, /REVOKE\\s+(?:ALL|INSERT\\s*,\\s*UPDATE|UPDATE)\\s+ON public\\.service_orders/i,
+assert.doesNotMatch(finalization, /REVOKE\s+(?:ALL|INSERT\s*,\s*UPDATE|UPDATE)\s+ON public\.service_orders/i,
   'The finalization ACL migration does not revoke authenticated service-order writes');
-assert.match(hardening, /v_order\\.status/i);
-assert.match(auditCollision, /CREATE OR REPLACE FUNCTION public\\.audit_clinical_record_change/i);
-assert.match(auditCollision, /public\\.record_system_audit/i);
-assert.match(auditCollision, /'encounters',[\\s\\S]*?'insurance_claims'/i);
-assert.match(divergent, /CREATE TABLE IF NOT EXISTS public\\.patient_audit/i);
-assert.match(divergent, /CREATE OR REPLACE FUNCTION public\\.audit_patient_changes/i);
+assert.match(hardening, /v_order\.status/i);
+assert.match(auditCollision, /CREATE OR REPLACE FUNCTION public\.audit_clinical_record_change/i);
+assert.match(auditCollision, /public\.record_system_audit/i);
+assert.match(auditCollision, /'encounters',[\s\S]*?'insurance_claims'/i);
+assert.match(divergent, /CREATE TABLE IF NOT EXISTS public\.patient_audit/i);
+assert.match(divergent, /CREATE OR REPLACE FUNCTION public\.audit_patient_changes/i);
 assert.match(divergent, /CREATE TRIGGER trg_patient_audit/i);
 
 console.log('[migration-20260912162000-service-order-conflict] PASS: canonical status model, divergent state fields, compatibility follow-up, downstream dependencies, public search_path, and full-row patient audit risks are pinned; historical migrations remain blocked pending forward reconciliation.');
