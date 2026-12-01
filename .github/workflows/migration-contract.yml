@@ -9,6 +9,8 @@ on:
       - 'docs/engineering/migration-collision-*-2026-11-27.md'
       - 'docs/engineering/active-role-dashboard-search-path-hardening-2026-11-27.md'
       - 'scripts/migration-contract.mjs'
+      - 'docs/engineering/migration-collision-disposition-2026-12-01.json'
+      - 'scripts/migration-collision-disposition-contract.mjs'
       - 'scripts/migration-identity-report.mjs'
       - 'scripts/migration-identity-report-contract.mjs'
       - 'scripts/migration-*.mjs'
