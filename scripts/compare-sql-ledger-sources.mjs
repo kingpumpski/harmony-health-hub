@@ -104,7 +104,7 @@ for (const file of local) {
 }
 
 const entries = ledger.map(row => {
-  const source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\\s*$/, '')).join(';\\n') + ';');
+  const source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\s*$/, '')).join(';\n') + ';');
   const sourceHash = sha256(source);
   const normalizedName = normalizeName(row.name);
   const versionCandidates = byVersion.get(row.version) || [];
