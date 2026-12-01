@@ -108,3 +108,21 @@ The separate `record_maternity_observation_workflow` is materially stronger: it 
 6. Review `maternity_observations` policies as defense in depth. Their role-only policies do not constrain access through the parent episode; add parent facility authorization or revoke direct table access in favor of reviewed RPCs, after checking UI callsites.
 
 No maternity or patient row contents were queried. No schema, policy, grant, or data changes were made.
+
+
+## Forward-chain source reconciliation — 2026-12-01
+
+The two same-version candidates define independent concerns: the attending-history read RPC and the global HIMS configuration/audit/maternity schema. The source chain reviewed after the candidates provides the following controls:
+
+- `20260913005500_maternity_workflow_security.sql` routes maternity episode and observation writes through dedicated RPCs and revokes authenticated direct INSERT/UPDATE/DELETE while retaining SELECT.
+- `20260914161000_audit_log_direct_mutation_hardening.sql` makes `system_audit_log` append-only to browser roles by revoking direct DML.
+- `20260924232338_inpatient_transfer_movement_integrity.sql` revokes direct mutation of `facility_configuration`, retains authenticated SELECT, and provides `update_facility_configuration_workflow`; the Settings UI uses that RPC.
+- `20260930017000_complete_remaining_facility_attribution.sql` adds facility lineage to maternity records and a restrictive facility-aware DELETE policy.
+- `20261001102331_harden_patient_clinical_ai_billing_context.sql` redefines attending-history reads with a pinned empty search_path and patient-facility assertion; `20261002053306_patient_history_readonly_facility_context.sql` replaces the mutating row-lock assertion with a read-only facility helper; `20261002132500_patient_hub_read_rpc_get_compatibility.sql` marks the read RPC STABLE.
+- `20261201120000_scope_maternity_and_ai_workspaces_by_facility.sql` requires patient/episode facility lineage and active-facility scope for the maternity workspace.
+
+The `facility_configuration` table is explicitly modeled as a singleton by `ux_facility_configuration_singleton`; the admin Settings UI reads one row and updates it through a protected RPC. This review treats it as a global system configuration surface, not a per-facility settings table. If the product requires branch-specific routing/currency/timezone/clinical policy, that needs a deliberate schema/product decision rather than removal of the singleton index during migration cleanup.
+
+## Updated disposition
+
+No additional SQL repair is justified by this source review. Added a source regression contract and a 10-assertion pgTAP catalog contract for the cumulative maternity, audit, configuration, attending-history and facility-context boundaries. These validate repository source and expected catalog state only; hosted execution identity and clean/upgrade PostgreSQL replay remain unverified. Preserve both historical candidates and do not infer their deployed order from filenames.
