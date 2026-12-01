@@ -26,7 +26,7 @@ for (const fn of ['audit_patient_change', 'audit_patient_changes']) {
     fn + ' must not insert a dangling patient FK on DELETE'
   );
   assert.ok(body.includes('old_record, new_record'), fn + ' must preserve audit column contract');
-  assert.ok(body.includes('    NULL,\n    NULL,'), fn + ' must not persist full patient row snapshots');
+  assert.ok(body.includes('\n    NULL,\n    NULL'), fn + ' must not persist full patient row snapshots');
 }
 
 assert.ok(
