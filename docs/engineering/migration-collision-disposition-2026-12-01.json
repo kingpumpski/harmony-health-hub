@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-01",
+  "basis": "Repository migration inventory and existing collision reviews; hosted ledger absence is not proof of non-execution.",
+  "policy": {
+    "historical_files_immutable": true,
+    "automatic_renumbering": "prohibited",
+    "automatic_deletion": "prohibited",
+    "replay_authorized": false,
+    "gate_must_reject_duplicates": true
+  },
+  "dispositions": [
+    {
+      "version": "20260912003000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260912010000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260912021000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260912024500",
+      "status": "blocked_schema_and_rls_conflict",
+      "reason": "Five shared clinical tables have incompatible columns, nullability, foreign keys, lifecycle vocabularies and permissive RLS policy pairs; canonical table and access model required."
+    },
+    {
+      "version": "20260912162000",
+      "status": "blocked_service_order_state_model",
+      "reason": "Conflicting service_orders state models: canonical status lifecycle versus payment_status/fulfillment_status; downstream trigger/index dependencies require explicit mapping."
+    },
+    {
+      "version": "20260912200000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260912250000",
+      "status": "ordered_acl_review",
+      "reason": "Ordering evidence exists; ACL/grant and effective privilege review required before disposition."
+    },
+    {
+      "version": "20260913180000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260914140000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260914150000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260914170000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260915170000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260925200000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260929100000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260929103000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260929150000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve all three sources and verify dependency order against canonical bootstrap."
+    },
+    {
+      "version": "20260929200000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve all three sources and verify dependency order against canonical bootstrap."
+    },
+    {
+      "version": "20260929203000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20260930012000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20261002130000",
+      "status": "ordered_partial_order_review",
+      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+    },
+    {
+      "version": "20261002132500",
+      "status": "ordered_partial_order_review",
+      "reason": "Shared commit partial-order evidence exists; preserve both sources and verify dependency order against canonical bootstrap."
+    }
+  ]
+}
