@@ -70,3 +70,27 @@ Each candidate has a corresponding database contract in `supabase/tests/database
 ## Gate
 
 Migration reconciliation remains **blocked**. The production ledger is unchanged. This report is evidence of the live state at the observation time, not approval to deploy the staged migrations or to alter production configuration.
+
+## SECURITY DEFINER catalog clarification — 2026-12-02 13:12 UTC
+
+A follow-up read-only catalog query separated function search-path configuration from the advisor's authenticated-execution warning:
+
+| Catalog measure | Live result |
+|---|---:|
+| Public SECURITY DEFINER functions | 313 |
+| Distinct function names (overloads included) | 310 |
+| Executable by authenticated | 279 |
+| Executable by anon | 0 |
+| SECURITY DEFINER functions with no function-level configuration | 0 |
+
+All 313 SECURITY DEFINER functions have an explicit function-level search_path setting. Configuration distribution:
+
+| Function search_path | Functions | Authenticated executable |
+|---|---:|---:|
+| Empty search_path (`search_path=""`) | 208 | 195 |
+| `pg_catalog, public` (unquoted setting) | 89 | 69 |
+| Quoted `pg_catalog, public` setting | 16 | 15 |
+
+Therefore the advisor's 279 warning count is specifically an authenticated EXECUTE exposure inventory, **not** 279 functions with mutable search_path. None of the 313 SECURITY DEFINER functions is executable by anon according to the role privilege checks. The separate mutable-search-path warning remains the single non-SECURITY-DEFINER trigger function `public.ensure_updated_at()`.
+
+This does not establish that the 279 authenticated RPC grants are all safe: each function still needs review of its body, caller authorization, facility/tenant boundary, object ownership checks, and intended application caller. Do not revoke these grants in bulk. The 89 + 16 functions using `pg_catalog, public` are explicitly configured but should be reviewed for object qualification and shadowing risk; this is not equivalent to an unset search_path.
