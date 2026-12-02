@@ -46,3 +46,8 @@ The original RPC uses SECURITY DEFINER with `search_path=public`, but the later 
 ## Disposition
 
 `ordered_partial_order_review`: preserve both sources as distinct historical migrations. The same timestamp remains unresolved for hosted identity/provenance. The principal follow-up is a targeted audit of `update_appointment_workflow` and final Reports Center function catalog state. Run separate clean-bootstrap and existing-install upgrade tests before replay authorization. No hosted Supabase change or database test is claimed.
+
+
+## Additional forward-only hardening (2026-12-02)
+
+A further review tightened the Reports Center submission RPC from its later `search_path=pg_catalog, public` pin to an empty search path. The new migration `20261202120000_harden_reports_center_submission_rpc.sql` preserves the existing signature, authenticated role allow-list, pending/overdue transition, facility predicate and submitted-by/timestamp behavior. It explicitly revokes EXECUTE from PUBLIC, anon and authenticated before granting it back only to authenticated. This is defense-in-depth; the earlier source review had already identified later path and ACL hardening. The new source contract and six-assertion pgTAP catalog contract are registered in migration parity/asset validation. No PostgreSQL replay or hosted apply has occurred.
