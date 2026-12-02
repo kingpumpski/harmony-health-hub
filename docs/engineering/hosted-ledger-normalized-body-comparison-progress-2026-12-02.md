@@ -5,7 +5,7 @@
 - Hosted SQL ledger export: 417 records, 2,571,885 bytes.
 - Export SHA-256 recorded at intake: `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`.
 - Governance-branch filename-candidate set: 258 distinct SQL files.
-- This progress checkpoint compares the first 48 candidate files in deterministic version/path order against ledger records sharing the candidate's version or normalized filename. Those 48 files produced 50 candidate-to-ledger comparisons because two repository files each mapped to two hosted rows with the same normalized name.
+- This progress checkpoint covers the first 60 candidate files in deterministic version/path order against ledger records sharing the candidate's version or normalized filename. Those 60 files produced 62 candidate-to-ledger comparisons because two repository files each mapped to two hosted rows with the same normalized name.
 - Normalization removes SQL line/block comments and collapses whitespace outside quoted tokens; quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. This is textual normalized equality, not PostgreSQL semantic equivalence.
 - Comparison code: `scripts/compare-sql-ledger-sources.mjs`. The comparison here was run against the uploaded statement-array export, not merely `migration-ledger-baseline.json`.
 
@@ -55,13 +55,14 @@ All rows below had a same-name or same-version filename candidate but did **not*
 | `20260925141721_harden_clinical_order_linkage_and_result_notifications.sql` | `20260925141721` | Yes | 5879 / 6195 |
 | `20260925145941_lab_result_attention_deeplink.sql` | `20260925145941` | Yes | 2690 / 2947 |
 
-Note: the mismatch register contains 27 rows because some local candidate files were compared with more than one matching hosted ledger row; the batch result counts 19 mismatch comparison pairs. For final reconciliation, retain each comparison pair as a distinct row and never collapse them solely by filename.
+**Audit warning:** the mismatch register contains 27 rows, while the summary table reports 26 mismatches; the register's earlier explanatory note also incorrectly stated 19 mismatch pairs. These figures are internally inconsistent. Treat the aggregate match/mismatch counts and this register as provisional until the first 60 files are re-run and reconciled pair-by-pair. Preserve each candidate-to-ledger comparison as a distinct row; do not collapse by filename.
 
 ## Required disposition
 
 1. Do not overwrite repository SQL from the hosted export or promote any reconstructed SQL into `supabase/migrations/`.
 2. For every mismatch, inspect statement-level diffs and recover the original applied source from Git history/deployment artifacts where possible.
 3. Where same-name content appears under multiple hosted versions, establish whether the records are intentional repeated applications, corrected copies, or later renumbering before assigning any canonical identity.
+4. Re-run the first 60 candidate files and reconcile the mismatch register before publishing cumulative match/mismatch totals. Batch 02 is recorded separately in `hosted-ledger-normalized-body-comparison-batch-02-2026-12-02.md` (12 files, 12 comparisons, 11 textual matches, 1 textual mismatch).
 4. Treat same-version/body-mismatch rows as higher-priority provenance investigations; the timestamp alone is not reliable evidence of content identity.
 5. Continue through the remaining 210 candidates, then produce the complete machine-readable comparison artifact and review the 21 duplicate timestamp groups against the resulting provenance evidence.
 
