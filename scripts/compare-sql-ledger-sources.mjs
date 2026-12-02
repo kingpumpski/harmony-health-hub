@@ -42,6 +42,22 @@ function normalizeSql(source) {
       if (c === '"') state = 'normal';
       i++; continue;
     }
+    // Consume quoted identifiers as opaque tokens before applying unquoted
+    // SQL case folding. This keeps PostgreSQL's case-sensitive identifier
+    // semantics explicit and prevents quoted text from entering the fold path.
+    if (c === '"') {
+      out += c; i++;
+      let closed = false;
+      while (i < s.length) {
+        const quoted = s[i], next = s[i + 1];
+        out += quoted;
+        if (quoted === '"' && next === '"') { out += next; i += 2; continue; }
+        i++;
+        if (quoted === '"') { closed = true; break; }
+      }
+      if (!closed) throw new Error('Unterminated SQL quoted identifier.');
+      continue;
+    }
     if (state === 'dollar') {
       if (s.startsWith(dollarTag, i)) { out += dollarTag; i += dollarTag.length; state = 'normal'; }
       else { out += c; i++; }
