@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
+const writeBoundaryRepair = await readFile(path.join(root, 'supabase', 'migrations', '20261202110000_restore_service_order_rpc_only_write_boundary.sql'), 'utf8');
 const migration = (name) => readFile(path.join(root, 'supabase', 'migrations', name), 'utf8');
 const [canonical, lifecycle, divergent, compatibility, dashboard, hardening, auditCollision, finalization] = await Promise.all([
   migration('20260911004959_e283cf8c-f6e8-4347-b4c0-689d591d33e4.sql'),
@@ -108,4 +109,5 @@ assert.match(divergent, /CREATE TABLE IF NOT EXISTS public\.patient_audit/i);
 assert.match(divergent, /CREATE OR REPLACE FUNCTION public\.audit_patient_changes/i);
 assert.match(divergent, /CREATE TRIGGER trg_patient_audit/i);
 
+assert.match(writeBoundaryRepair, /DROP POLICY IF EXISTS service_orders_release ON public[.]service_orders/i, 'The forward repair must remove the reintroduced direct UPDATE policy');
 console.log('[migration-20260912162000-service-order-conflict] PASS: canonical status model, divergent state fields, compatibility follow-up, downstream dependencies, public search_path, and full-row patient audit risks are pinned; historical migrations remain blocked pending forward reconciliation.');
