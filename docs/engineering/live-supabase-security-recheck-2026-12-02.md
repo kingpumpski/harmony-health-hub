@@ -149,3 +149,32 @@ For commit `835d83b5e41b5d01e65e7a87f62c2828daaf4c29`, the GitHub commit-workflo
 2. Verify catalogue create permissions are deliberately global for the shared laboratory catalogue.
 3. Continue the remaining 275-function semantic review by risk-ranked groups, checking authorization order, tenant predicates, caller expectations, helper ACLs and object ownership—not token counts alone.
 4. Recover exact historical migration source and hosted execution evidence for the two blocked duplicate-version groups; no renumbering or fabricated baseline is authorized by this review.
+
+
+## Follow-up: facility-context checks on selected clinical RPCs — read-only, 2026-12-02
+
+A second risk-ranked pass examined SECURITY DEFINER write functions that did not contain a direct facility marker. Absence of a literal marker is not itself a defect: several paths are protected by delegated helpers or row triggers. The following live definitions and trigger behavior were checked in detail.
+
+### Confirmed protection through existing helper/trigger chains
+
+- `create_discharge_insurance_claim(...)` delegates claim creation to `create_insurance_claim_draft(...)`, which calls `assert_patient_facility_context(_patient_id)` and verifies the invoice belongs to the same patient facility. The outer function performs billing reconciliation before that call, but a failed claim-draft call aborts the transaction; no persistent side effect from that failed transaction was established in this read-only review.
+- `transition_fertility_cycle_workflow(...)` has a BEFORE INSERT OR UPDATE trigger `enforce_extended_facility_lineage()`. That trigger checks patient facility lineage and rejects a mismatch when an active facility is present. It does not reject a missing active facility for a non-admin caller, so this is not equivalent to the stricter `assert_patient_facility_context` contract.
+- `schedule_video_session(...)` has a BEFORE INSERT OR UPDATE trigger `enforce_remaining_facility_lineage()`, which derives facility from appointment/service order/patient and rejects an active-facility mismatch when an active facility exists. It likewise does not itself reject a null active facility.
+- `create_ai_report_request(...)` has a BEFORE INSERT OR UPDATE trigger `enforce_extended_facility_lineage()`, which derives facility from the patient and checks mismatch when an active facility exists. The RPC permits multiple clinical staff roles without explicitly asserting their active facility; patient-owned self-service requests are also supported and should not be broken by a staff-only hardening change.
+- `set_patient_insurance_company(...)` and `update_encounter_draft_workflow(...)` explicitly call `assert_patient_facility_context`; these are examples of the stronger caller-context contract.
+
+### High-priority candidate: imaging completion
+
+The live `complete_imaging_order(uuid,text,text)` SECURITY DEFINER RPC authorizes admin/radiologist roles, locks the imaging order, validates lifecycle and linked service-order state, then updates the imaging order and linked service-order/queue status. Its current body does not call `assert_patient_facility_context(o.patient_id)`.
+
+The imaging table's `trg_enforce_imaging_facility_lineage` fires only on INSERT or UPDATE OF `patient_id, facility_id`; `imaging_orders_sync_facility` fires only on INSERT or UPDATE OF `facility_id`. The completion RPC updates report/status fields, so neither trigger supplies a caller active-facility assertion for this status transition. The current service-order triggers likewise do not establish the caller's active facility for this completion path. This is a concrete gap against the intended facility-bound imaging lifecycle and requires a forward-only correction after source/replay review.
+
+### Recommended forward-only hardening scope
+
+1. Add `assert_patient_facility_context(o.patient_id)` to imaging completion after the order is loaded and before linked workflow mutations.
+2. Add explicit patient facility assertion for staff-initiated AI report requests while preserving the separately authorized patient-self request path.
+3. Require facility context in video-session scheduling and fertility-cycle transitions for non-global clinical roles; preserve the explicit test-facility isolation and documented global admin/IT-admin behavior.
+4. Add source contracts and pgTAP tests for missing active facility, mismatched active facility, matching facility, global administrator behavior, and test-user isolation.
+5. Verify all corresponding UI callers set active facility before enabling these actions.
+
+These are **candidate source repairs**, not deployed changes. Do not apply them directly to production. The 63-function lexical subset also includes global catalogue/configuration, import administration, notification/device ownership and helper-mediated clinical workflows; it must not be blanket-hardened with one generic facility predicate.
