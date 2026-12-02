@@ -145,5 +145,13 @@
     "No matching hosted ledger version is not proof that a local migration was never applied.",
     "The ledger export may reflect renamed/recovered migration identities or incomplete deployment history.",
     "No migration was renamed, deleted, reordered, replayed, or applied."
-  ]
+  ],
+  "body_comparison": {
+    "report_markdown": "docs/engineering/hosted-ledger-duplicate-version-body-comparison-2026-12-02.md",
+    "report_json": "docs/engineering/hosted-ledger-duplicate-version-body-comparison-2026-12-02.json",
+    "strict_normalized_body_matches": 11,
+    "formatting_only_token_matches": 3,
+    "material_token_differences": 2,
+    "raw_sha256_and_deployment_provenance": "outstanding"
+  }
 }
