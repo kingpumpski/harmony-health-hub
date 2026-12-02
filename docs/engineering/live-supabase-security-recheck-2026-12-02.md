@@ -178,3 +178,19 @@ The imaging table's `trg_enforce_imaging_facility_lineage` fires only on INSERT 
 5. Verify all corresponding UI callers set active facility before enabling these actions.
 
 These are **candidate source repairs**, not deployed changes. Do not apply them directly to production. The 63-function lexical subset also includes global catalogue/configuration, import administration, notification/device ownership and helper-mediated clinical workflows; it must not be blanket-hardened with one generic facility predicate.
+
+
+## Forward-only source repair candidate: imaging completion facility context — 2026-12-02
+
+Added two source files to the governance branch:
+
+- `supabase/migrations/20261202130000_enforce_imaging_completion_patient_facility_context.sql`
+- `supabase/tests/database/imaging_completion_facility_context_contract.sql`
+
+The migration preserves the existing `complete_imaging_order(uuid,text,text)` contract, role gate, lifecycle validation, linked service-order/queue updates, result notification, SECURITY DEFINER mode and empty search_path. It adds `public.assert_patient_facility_context(o.patient_id)` immediately after locking/finding the imaging order and before any lifecycle write. This reuses the existing helper, including its test-user facility isolation and admin/IT-admin behavior, rather than duplicating facility policy inside the RPC.
+
+The migration explicitly restores the observed live ACL intent: EXECUTE for `authenticated` and `service_role`, none for `anon` or PUBLIC. The pgTAP contract checks the signature, assertion-before-write ordering, SECURITY DEFINER/search_path settings and effective execution grants.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration and pgTAP contract have been committed to the branch, but have not been applied to any database and have not yet been executed against a disposable PostgreSQL/Supabase instance. The contract is not considered passed until the database test runner executes it. No production changes were made.
+
+Next in the same risk-ranked group: preserve patient-self AI report requests while requiring staff active-facility context; then harden video-session and fertility workflow transitions for non-global clinical roles. Each change needs caller review and a separate regression contract before it is considered ready.
