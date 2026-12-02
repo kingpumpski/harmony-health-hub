@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(8);
 
 SELECT ok(
   (SELECT relrowsecurity FROM pg_class WHERE oid='public.ai_report_requests'::regclass)
@@ -89,10 +89,18 @@ SELECT ok(
 );
 
 SELECT ok(
-  NOT has_table_privilege('PUBLIC','public.ai_report_requests','SELECT')
-  AND NOT has_table_privilege('PUBLIC','public.fertility_cycles','SELECT')
-  AND NOT has_table_privilege('PUBLIC','public.video_sessions','SELECT'),
-  'PUBLIC receives no direct read privilege on the protected clinical tables'
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_class c
+    CROSS JOIN LATERAL aclexplode(c.relacl) acl
+    WHERE c.oid IN (
+      'public.ai_report_requests'::regclass,
+      'public.fertility_cycles'::regclass,
+      'public.video_sessions'::regclass
+    )
+      AND acl.grantee = 0
+  ),
+  'PUBLIC receives no direct table privileges on the protected clinical tables'
 );
 
 SELECT * FROM finish();
