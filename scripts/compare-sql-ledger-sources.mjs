@@ -173,7 +173,7 @@ const result = {
   input_sha256: sha256(fs.readFileSync(input)),
   migration_directory: path.relative(process.cwd(), migrationsDir),
   counts,
-  interpretation: 'Filename identity and normalized SQL equality are separate signals. Normalized SQL equality removes SQL comments and collapses whitespace outside quoted literals; it is not a PostgreSQL semantic-equivalence proof or proof of deployment provenance.',
+  interpretation: 'Filename identity and normalized SQL equality are separate signals. Normalized SQL equality removes SQL comments, collapses whitespace, and folds ASCII case in unquoted SQL text; quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. This is not a PostgreSQL semantic-equivalence proof or proof of deployment provenance.',
   entries,
 };
 fs.mkdirSync(path.dirname(output), { recursive: true });
