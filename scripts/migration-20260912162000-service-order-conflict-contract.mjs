@@ -4,6 +4,12 @@ import path from 'node:path';
 
 const root = process.cwd();
 const writeBoundaryRepair = await readFile(path.join(root, 'supabase', 'migrations', '20261202110000_restore_service_order_rpc_only_write_boundary.sql'), 'utf8');
+const [labWorkspace, labCatalogueCreate, labPage, labPanelManager] = await Promise.all([
+  readFile(path.join(root, 'supabase', 'migrations', '20261012160000_scope_laboratory_workspace_to_active_facility.sql'), 'utf8'),
+  readFile(path.join(root, 'supabase', 'migrations', '20261012161000_create_laboratory_catalogue_parameters.sql'), 'utf8'),
+  readFile(path.join(root, 'src', 'pages', 'Laboratory.tsx'), 'utf8'),
+  readFile(path.join(root, 'src', 'components', 'laboratory', 'LabTestGroupsManager.tsx'), 'utf8'),
+]);
 const migration = (name) => readFile(path.join(root, 'supabase', 'migrations', name), 'utf8');
 const [canonical, lifecycle, divergent, compatibility, dashboard, hardening, auditCollision, finalization] = await Promise.all([
   migration('20260911004959_e283cf8c-f6e8-4347-b4c0-689d591d33e4.sql'),
@@ -92,6 +98,25 @@ assert.doesNotMatch(compatibility, /ALTER TABLE public\.lab_test_catalog\s+(?:AD
 assert.match(compatibility, /ADD COLUMN IF NOT EXISTS sort_order INTEGER/i);
 assert.doesNotMatch(compatibility, /ADD COLUMN IF NOT EXISTS code TEXT|ADD COLUMN IF NOT EXISTS value_type|ADD COLUMN IF NOT EXISTS reference_low|ADD COLUMN IF NOT EXISTS reference_high|ADD COLUMN IF NOT EXISTS reference_text/i,
   'The follow-up only adds sort_order; it does not reconcile the full legacy parameter contract');
+
+// The current laboratory workspace is deliberately served from the newer
+// lab_test_catalogue contract. The older relational lab_test_catalog and
+// lab_test_parameters tables remain a separate legacy schema and are not
+// silently interchangeable with the JSONB-parameter catalogue.
+assert.match(labWorkspace, /FROM public\.lab_test_catalogue[\s\S]*?active,\s*parameters/i,
+  'The active-facility laboratory workspace must return the current catalogue and structured JSON parameters');
+assert.doesNotMatch(labWorkspace, /FROM public\.lab_test_catalog\b/i,
+  'The current workspace must not silently switch to the legacy catalogue');
+assert.match(labCatalogueCreate, /INSERT INTO public\.lab_test_catalogue\([\s\S]*?active,parameters/i,
+  'Current catalogue creation must persist the structured JSON parameter contract');
+assert.match(labPage, /rpc\('get_laboratory_workspace'/i,
+  'The Laboratory page must use the facility-scoped workspace RPC');
+assert.match(labPage, /lab_test_catalogue_id/i,
+  'Laboratory orders must retain their explicit link to the current catalogue');
+assert.match(labPanelManager, /rpc\('get_laboratory_test_groups'/i,
+  'Panel management must continue to use the current catalogue-linked panel RPC');
+assert.doesNotMatch(labPage + labPanelManager, /from\(['"]lab_test_catalog['"]\)|from\(['"]lab_test_parameters['"]\)/i,
+  'Current laboratory UI must not query the legacy relational catalogue directly');
 
 assert.match(lifecycle, /DROP POLICY IF EXISTS "staff update service orders"/i);
 assert.match(divergent, /CREATE POLICY service_orders_release\s+ON public\.service_orders FOR UPDATE TO authenticated/i,
