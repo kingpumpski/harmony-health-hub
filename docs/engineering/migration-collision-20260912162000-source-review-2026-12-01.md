@@ -98,3 +98,12 @@ A follow-up review confirmed that `20260912162000_clinical_change_audit_hardenin
 Added forward-only migration `20261202100000_minimize_clinical_change_audit_payloads.sql`. It preserves the six triggers, event name, entity/table identity, actor attribution, operation and changed-field names, but no longer stores the clinical row values. It also pins an empty search_path and revokes direct execution from PUBLIC, anon and authenticated. The source regression and 8-assertion pgTAP contracts are registered.
 
 This repair is additive and has not been applied to hosted Supabase. The historical audit payloads are not rewritten or deleted. Runtime trigger behavior, catalog ACLs and clean/upgrade replay remain unverified until the migration identity gate is resolved and disposable PostgreSQL tests run.
+
+
+## Forward-only service-order write-boundary restoration (2026-12-02)
+
+The canonical service-order payment-gating migration removes the prior broad authenticated UPDATE policy and documents lifecycle writes as RPC-controlled. The HIMS compatibility migration later adds `service_orders_release` as an authenticated UPDATE policy. This reopens direct table updates, contrary to the canonical application workflow, which uses the release, in-progress and completion RPCs.
+
+Added forward-only migration `20261202110000_restore_service_order_rpc_only_write_boundary.sql` to remove only the reintroduced `service_orders_release` policy. It does not modify service-order rows, status values, payment data, dual-state compatibility columns or historical migrations. A source contract and four-assertion pgTAP contract verify the policy removal and continued presence of the authoritative lifecycle RPCs.
+
+This source-level repair has not been applied to hosted Supabase or exercised against PostgreSQL. The pgTAP contract will run only after migration identity reconciliation permits a clean database replay.
