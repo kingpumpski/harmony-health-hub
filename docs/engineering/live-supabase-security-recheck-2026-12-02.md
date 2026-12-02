@@ -367,3 +367,17 @@ Added:
 The migration revokes all direct privileges from PUBLIC and anon on the three tables. It additionally resets authenticated privileges on dispensing plans and POS to SELECT only, while preserving the authenticated pharmacist/admin DML grants on goods receipts. It does not alter RLS policies, triggers, table ownership or service_role ACLs. The pgTAP contract checks anonymous privilege removal, authenticated table-level boundaries, RLS/policy retention and service_role workflow privileges.
 
 **Verification state: SOURCE CANDIDATE ONLY.** The migration and test contract are committed to the governance branch but have not been applied to any database. The pgTAP contract has not been executed. No hosted ACL, policy, trigger or pharmacy data was changed. The historical migration identity gate and clean PostgreSQL 17/Supabase replay remain required before deployment consideration.
+
+
+## Patient audit append-only boundary — read-only review and forward-only candidate — 2026-12-02
+
+A targeted audit-history review found that the live `patient_audit_log` table had accumulated administrator INSERT/UPDATE/DELETE policies and authenticated table privileges, despite earlier repository migrations explicitly describing patient audit history as append-only and revoking application-level writes. The Patient Audit page only reads audit entries. Patient changes are captured by the `patients` table trigger `t_patient_audit_changes`, which invokes the SECURITY DEFINER function `audit_patient_changes()` to write the audit row.
+
+Added:
+
+- `supabase/migrations/20261202210000_restore_patient_audit_append_only_boundary.sql`
+- `supabase/tests/database/patient_audit_append_only_contract.sql`
+
+The migration removes the three administrator DML policies, revokes direct client privileges from PUBLIC, anon and authenticated, then restores authenticated SELECT only. It preserves the staff/admin read policy, the patient audit trigger and its SECURITY DEFINER write path, table ownership and service_role privileges. It does not alter the existing audit payload shape or historical records.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration and pgTAP contract are committed to the governance branch but have not been applied to any database. The contract has not been executed. No hosted ACL, policy, trigger, audit row or patient data was changed. Clean PostgreSQL 17/Supabase replay and migration identity reconciliation remain mandatory.
