@@ -79,7 +79,7 @@ function normalizeSql(source) {
       if (out && !out.endsWith(' ')) out += ' ';
       i++; continue;
     }
-    out += c; i++;
+    out += c >= 'A' && c <= 'Z' ? c.toLowerCase() : c; i++;
   }
   if (state !== 'normal') throw new Error(`Unterminated SQL quoted token (state: ${state}).`);
   return out.trim().replace(/\s*;\s*$/, '').trim();
