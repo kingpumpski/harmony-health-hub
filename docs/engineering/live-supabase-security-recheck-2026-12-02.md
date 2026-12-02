@@ -347,3 +347,23 @@ The migration revokes direct table privileges from PUBLIC, anon and authenticate
 The following pharmacy tables were deliberately excluded because their policies explicitly support broader staff workflows: `pharmacy_dispensing_plans`, `pharmacy_pos_sales` and `pharmacy_goods_receipts`. Medication catalogue data and role-scoped lab/pharmacy reference tables also remain separate.
 
 **Verification state: SOURCE CANDIDATE ONLY.** No migration was applied and no database contract was executed. No hosted ACL, policy, trigger or medication data was changed. The migration identity gate and clean PostgreSQL 17/Supabase replay remain blockers to deployment.
+
+
+## Pharmacy workflow ACL tranche — read-only review and forward-only candidate — 2026-12-02
+
+A follow-up catalog review separated three pharmacy workflows rather than applying a blanket revoke:
+
+- `pharmacy_dispensing_plans`: authenticated users have read access and an ALL RLS policy for the intended staff roles, but direct authenticated table ACLs do not grant INSERT/UPDATE/DELETE. Pharmacy dispensing is performed by SECURITY DEFINER lifecycle RPCs, which write the plan and linked service order.
+- `pharmacy_pos_sales`: the same observed ACL shape applies: authenticated read access, role-gated ALL policy, but no authenticated direct DML grant. The table's non-DML privileges are not needed for ordinary application workflows.
+- `pharmacy_goods_receipts`: authenticated pharmacist/admin INSERT, UPDATE and DELETE grants match explicit pharmacist/admin RLS policies and the approval workflow. These authenticated writes are intentionally preserved.
+
+All three tables had broad effective anonymous privileges despite having no anonymous policy. No anonymous application path was identified for these workflow tables.
+
+Added:
+
+- `supabase/migrations/20261202200000_restrict_pharmacy_workflow_client_privileges.sql`
+- `supabase/tests/database/pharmacy_workflow_privilege_contract.sql`
+
+The migration revokes all direct privileges from PUBLIC and anon on the three tables. It additionally resets authenticated privileges on dispensing plans and POS to SELECT only, while preserving the authenticated pharmacist/admin DML grants on goods receipts. It does not alter RLS policies, triggers, table ownership or service_role ACLs. The pgTAP contract checks anonymous privilege removal, authenticated table-level boundaries, RLS/policy retention and service_role workflow privileges.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration and test contract are committed to the governance branch but have not been applied to any database. The pgTAP contract has not been executed. No hosted ACL, policy, trigger or pharmacy data was changed. The historical migration identity gate and clean PostgreSQL 17/Supabase replay remain required before deployment consideration.
