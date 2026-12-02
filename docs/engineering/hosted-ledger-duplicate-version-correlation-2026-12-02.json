@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-02",
+  "repository_ref": "b70149b5e73eaed0748a73c8ca268133ec30c65f",
+  "diagnostic_artifact_run_id": 46875214067,
+  "diagnostic_generated_at": "2026-12-02T11:51:19.899Z",
+  "ledger_record_count": 417,
+  "ledger_sha256": "e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69",
+  "local_migration_file_count": 677,
+  "duplicate_version_count": 21,
+  "duplicate_file_count": 44,
+  "duplicate_versions_present_in_hosted_ledger": 0,
+  "same_normalized_name_candidates_at_alternate_hosted_versions": 16,
+  "duplicate_candidates_without_same_normalized_name_hosted_record": 28,
+  "same_name_leads": [
+    {
+      "duplicate_version": "20260925200000",
+      "candidate_file": "20260925200000_notification_advisor_finalization.sql",
+      "hosted_ledger_version": "20260925163034",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929100000",
+      "candidate_file": "20260929100000_harden_ward_table_data_api_boundary.sql",
+      "hosted_ledger_version": "20260929062847",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929100000",
+      "candidate_file": "20260929100000_insurance_company_master_data.sql",
+      "hosted_ledger_version": "20260929063756",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929103000",
+      "candidate_file": "20260929103000_harden_operational_workspace_search_path.sql",
+      "hosted_ledger_version": "20260929063050",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929103000",
+      "candidate_file": "20260929103000_service_catalogue_department_control.sql",
+      "hosted_ledger_version": "20260929063454",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929150000",
+      "candidate_file": "20260929150000_canteen_dietary_operational_workspace.sql",
+      "hosted_ledger_version": "20260929094721",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929150000",
+      "candidate_file": "20260929150000_patient_canonical_insurer_linkage.sql",
+      "hosted_ledger_version": "20260929081044",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929200000",
+      "candidate_file": "20260929200000_fix_canteen_menu_rbac_realtime.sql",
+      "hosted_ledger_version": "20260929143037",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929200000",
+      "candidate_file": "20260929200000_role_dashboard_kpi_cleanup.sql",
+      "hosted_ledger_version": "20260929141826",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929203000",
+      "candidate_file": "20260929203000_active_dashboard_role_context.sql",
+      "hosted_ledger_version": "20260929142436",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260929203000",
+      "candidate_file": "20260929203000_harden_security_definer_read_workspace_paths_batch6.sql",
+      "hosted_ledger_version": "20260929143830",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20260930012000",
+      "candidate_file": "20260930012000_harden_department_queue_multirole.sql",
+      "hosted_ledger_version": "20260930011120",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20261002130000",
+      "candidate_file": "20261002130000_pharmacy_global_catalogue_facility_stock_and_safety.sql",
+      "hosted_ledger_version": "20261002131200",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20261002130000",
+      "candidate_file": "20261002130000_scope_appointment_workflows_to_active_facility.sql",
+      "hosted_ledger_version": "20261002052916",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20261002132500",
+      "candidate_file": "20261002132500_patient_hub_read_rpc_get_compatibility.sql",
+      "hosted_ledger_version": "20261002134652",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    },
+    {
+      "duplicate_version": "20261002132500",
+      "candidate_file": "20261002132500_pharmacy_global_category_edit.sql",
+      "hosted_ledger_version": "20261002132256",
+      "correlation": "same normalized name only; SQL body equality not yet checked"
+    }
+  ],
+  "unmatched_duplicate_candidates": [
+    "20260912003000_phase2_pharmacy_procedure_imaging_gates.sql",
+    "20260912003000_phase4_triage.sql",
+    "20260912010000_phase6_anesthetic_assessment_foundation.sql",
+    "20260912010000_phase8_ai_clinical_provenance.sql",
+    "20260912021000_attending_patient_history_summary.sql",
+    "20260912021000_global_hims_operations.sql",
+    "20260912024500_global_hims_enterprise_operations.sql",
+    "20260912024500_global_hims_inpatient_emergency_theatre_insurance.sql",
+    "20260912162000_clinical_change_audit_hardening.sql",
+    "20260912162000_hims_workflow_completion.sql",
+    "20260912200000_phase5_lab_catalogue_and_audit.sql",
+    "20260912200000_prescription_payment_lifecycle_reconciliation.sql",
+    "20260912250000_lab_direct_write_lockdown.sql",
+    "20260912250000_reconciliation_finalization.sql",
+    "20260913180000_reconcile_appointments_operational_workflow.sql",
+    "20260913180000_reports_center_submission_rbac.sql",
+    "20260914140000_clinical_direct_mutation_surface_hardening.sql",
+    "20260914140000_theatre_emergency_transfusion_lifecycle_hardening.sql",
+    "20260914150000_admission_bed_direct_mutation_reconciliation.sql",
+    "20260914150000_clinical_claim_nursing_direct_mutation_hardening.sql",
+    "20260914170000_clinical_insurance_case_direct_mutation_hardening.sql",
+    "20260914170000_clinical_triage_medication_mutation_hardening.sql",
+    "20260915170000_reassert_internal_security_definer_execute_hardening.sql",
+    "20260915170000_remove_duplicate_insurance_claim_indexes.sql",
+    "20260925200000_notification_inbound_email_store.sql",
+    "20260929150000_operational_workspace_scope_hardening.sql",
+    "20260929200000_secure_default_function_execute_privileges.sql",
+    "20260930012000_harden_high_risk_rpc_execution_boundaries.sql"
+  ],
+  "limitations": [
+    "Same normalized filename stem is not SQL body equality.",
+    "No matching hosted ledger version is not proof that a local migration was never applied.",
+    "The ledger export may reflect renamed/recovered migration identities or incomplete deployment history.",
+    "No migration was renamed, deleted, reordered, replayed, or applied."
+  ]
+}
