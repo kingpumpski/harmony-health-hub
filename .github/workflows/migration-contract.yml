@@ -30,6 +30,7 @@ on:
       - 'scripts/imaging-triage-collision-contract.mjs'
       - 'scripts/ai-clinical-anesthetic-collision-contract.mjs'
       - 'scripts/global-hims-attending-history-collision-contract.mjs'
+      - 'scripts/reports-center-submission-rpc-contract.mjs'
       - 'src/pages/TransfusionBoard.tsx'
       - '.github/workflows/migration-contract.yml'
       - '.github/workflows/supabase-migrations.yml'
