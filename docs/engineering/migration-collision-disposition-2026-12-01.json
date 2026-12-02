@@ -98,7 +98,7 @@
     {
       "version": "20260929203000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The same-version sources are independent: active_dashboard_role_context derives a requested-role dashboard RPC and checks the requested role against user_roles, while batch6 only pins search_path on 14 existing read/workspace functions. The function sets do not overlap. Later 20261127100800 verifies the active-role RPC remains SECURITY INVOKER/jsonb with the membership predicate, then pins search_path and reasserts authenticated-only EXECUTE. A source regression contract now guards this separation and the 14-function inventory. The exact function signatures at migration time, hosted execution identity, final catalog ACL/search_path and clean/upgrade replay remain unverified; preserve both files."
     },
     {
       "version": "20260930012000",
