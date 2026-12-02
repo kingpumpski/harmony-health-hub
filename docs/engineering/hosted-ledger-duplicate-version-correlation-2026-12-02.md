@@ -74,15 +74,19 @@ The 16 name correlations are candidate identity leads, not body matches. They mu
 | 20261002130000 | `pharmacy_global_catalogue_facility_stock_and_safety`; `scope_appointment_workflows_to_active_facility` |
 | 20261002132500 | `patient_hub_read_rpc_get_compatibility`; `pharmacy_global_category_edit` |
 
+## Hosted SQL body comparison update — 2026-12-02
+
+The 16 same-name candidates have now been compared with the ordered hosted `statements[]` bodies. The detailed candidate-by-candidate results are in [the body comparison report](hosted-ledger-duplicate-version-body-comparison-2026-12-02.md) and its [machine-readable JSON](hosted-ledger-duplicate-version-body-comparison-2026-12-02.json).
+
+- 11 candidates match under the repository's strict normalizer.
+- 3 additional candidates have matching diagnostic lexical-token streams but formatting differences.
+- 2 candidates have material token differences: the department-queue function `search_path` and pharmacy inventory RPC overload-removal statements.
+- The lexical-token diagnostic is not a PostgreSQL parser or semantic-equivalence proof. Raw SHA-256 body hashes and independent deployment evidence remain outstanding.
+- The remaining 28 duplicate candidates without same-name hosted records remain unclassified. Absence from this export is not proof of non-deployment.
+
 ## Required next step
 
-For each of the 16 same-name leads, compare the exact ordered hosted `statements[]` body with the corresponding local SQL file using the reviewed SQL normalizer. Record:
-1. exact raw/body hash and normalized-body equality;
-2. whether the hosted ledger version is earlier or later than the local duplicate timestamp;
-3. all local dependencies and downstream objects;
-4. independent deployment evidence (migration history, backup, CI/deploy logs or operator records).
-
-Then investigate the remaining 28 candidates without same-name ledger records. Do not infer that absence means not deployed.
+For the two material differences, inspect exact function signatures, dependent callers, and the live deployed function definitions before proposing any repair. For all 16 candidates, obtain independent per-environment deployment evidence and raw source/body hashes where source provenance permits. Then investigate the remaining 28 candidates without same-name ledger records.
 
 ## Safety boundary
 
