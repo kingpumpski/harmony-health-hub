@@ -22,10 +22,10 @@ for (const fn of ['list_insurance_companies', 'create_insurance_company', 'updat
   assert.match(insurance, new RegExp('GRANT EXECUTE ON FUNCTION public[.]' + fn + '[\\s\\S]*?TO authenticated'));
   assert.match(insurance, new RegExp('REVOKE ALL ON FUNCTION public[.]' + fn + '[\\s\\S]*?FROM PUBLIC,anon'));
 }
-assert.match(workspace, /ALTER FUNCTION public[.]get_operational_workspace\\(text, integer\\)\\s+SET search_path = pg_catalog, public/);
+assert.match(workspace, /ALTER FUNCTION public[.]get_operational_workspace[(]text, integer[)][\\s]+SET search_path = pg_catalog, public/);
 assert.doesNotMatch(workspace, /CREATE OR REPLACE FUNCTION|GRANT |REVOKE /i, 'workspace migration must only pin the existing function search_path');
 assert.match(catalogue, /CREATE OR REPLACE FUNCTION public[.]update_service_catalogue_item/);
-assert.match(catalogue, /public[.]current_user_has_catalogue_create_permission\\('create_services'\\)/);
+assert.match(catalogue, /public[.]current_user_has_catalogue_create_permission[(]'create_services'[)]/);
 assert.match(catalogue, /existing_department <> actor_department OR target_department <> actor_department/);
 assert.match(catalogue, /REVOKE ALL ON FUNCTION public[.]update_service_catalogue_item[\\s\\S]*?FROM PUBLIC,anon/);
 assert.match(catalogue, /GRANT EXECUTE ON FUNCTION public[.]update_service_catalogue_item[\\s\\S]*?TO authenticated/);
