@@ -94,3 +94,31 @@ All 313 SECURITY DEFINER functions have an explicit function-level search_path s
 Therefore the advisor's 279 warning count is specifically an authenticated EXECUTE exposure inventory, **not** 279 functions with mutable search_path. None of the 313 SECURITY DEFINER functions is executable by anon according to the role privilege checks. The separate mutable-search-path warning remains the single non-SECURITY-DEFINER trigger function `public.ensure_updated_at()`.
 
 This does not establish that the 279 authenticated RPC grants are all safe: each function still needs review of its body, caller authorization, facility/tenant boundary, object ownership checks, and intended application caller. Do not revoke these grants in bulk. The 89 + 16 functions using `pg_catalog, public` are explicitly configured but should be reviewed for object qualification and shadowing risk; this is not equivalent to an unset search_path.
+
+## Authenticated RPC authorization triage — read-only lexical screen
+
+A further catalog screen inspected the stored definitions of the 279 authenticated-executable SECURITY DEFINER functions. This is a prioritization aid only; token presence is not proof that a predicate is correct, and absence of a literal token is not proof of missing authorization.
+
+| Definition text indicator | Count out of 279 |
+|---|---:|
+| References `auth.uid()` | 275 |
+| References facility context terms (`facility_id`, `active_facility`, `current_facility`) | 172 |
+| References named authorization helpers (`is_admin`, `has_role`, `has_permission`, `has_facility_access`, `can_access`) | 248 |
+| References `current_setting()` | 2 |
+| Contains `RAISE EXCEPTION` | 267 |
+| Contains both `auth.uid()` and facility-context terms | 169 |
+
+Four authenticated-executable functions do not contain the literal `auth.uid()` token:
+
+- `create_lab_test_catalogue_item_with_sample_quantity(...)` delegates creation to the parameterized catalogue RPC, then updates sample quantity and records an audit event.
+- `create_ward_unit(...)` delegates to the overload that supplies `public.current_user_facility_id()`.
+- `list_unresolved_remaining_clinical_facility_records(...)` has explicit admin/IT-admin role checks.
+- `reconcile_remaining_clinical_facility_record(...)` has explicit admin/IT-admin role checks, requires an evidence reason, validates the active target facility, and locks the target row.
+
+These four are not automatically defects, but their delegated authorization and facility semantics should be verified against the callee definitions and role helpers. The remaining 275 also require semantic review: the presence of `auth.uid()`, facility terms, or exception handling does not establish that every query is correctly tenant-scoped or that authorization occurs before mutation.
+
+## Migration collision gate clarification
+
+The current reviewed collision disposition manifest covers all 21 duplicate timestamp groups: 18 are marked `ordered_partial_order_review`, one `ordered_acl_review`, and two remain explicitly blocked (`20260912024500` schema/RLS conflict and `20260912162000` historical identity/divergent schema conflict). “Ordered partial review” is not proof of hosted identity or successful replay; all 21 remain part of the migration preflight failure until the complete source/identity/replay criteria are met.
+
+The 2026-11-27 source reconciliation snapshot records 666 repository migration files against 417 hosted ledger entries: 68 exact version/name source identities, 10 version-present/name-mismatch cases, and 339 hosted versions absent from the repository. Of the 339 absent versions, 182 have same-name files at different timestamps and 157 have no same-name candidate. These are filename-level candidates only; exact SQL body equivalence and execution provenance are not established by those counts.
