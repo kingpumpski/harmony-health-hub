@@ -80,6 +80,8 @@ const himsCatalog = divergent.match(/CREATE TABLE IF NOT EXISTS public\.lab_test
 const himsParameters = divergent.match(/CREATE TABLE IF NOT EXISTS public\.lab_test_parameters\s*\(([\s\S]*?)\n\);/i)?.[1];
 assert.match(legacyFacilitySettings ?? '', /id TEXT PRIMARY KEY/i);
 assert.match(himsFacilitySettings ?? '', /id UUID PRIMARY KEY/i);
+assert.match(workflowClient, /from\('facility_settings'\)\.select\('payment_flow'\)\.eq\('id',\s*'default'\)/i,
+  'The current payment-flow reader still expects the legacy text singleton key and must be reconciled with the UUID HIMS declaration before schema consolidation');
 assert.ok(compatibility.includes('ADD COLUMN IF NOT EXISTS country_code CHAR(2)'), 'The follow-up should be recognized as adding selected facility settings columns');
 assert.doesNotMatch(compatibility, /ALTER TABLE public\.facility_settings[\s\S]*ALTER COLUMN id|ALTER COLUMN id TYPE/i,
   'The follow-up does not reconcile the legacy facility_settings identity type');
