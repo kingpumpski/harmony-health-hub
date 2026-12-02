@@ -7,20 +7,27 @@ const workspace = fs.readFileSync('supabase/migrations/20260929103000_harden_ope
 const catalogue = fs.readFileSync('supabase/migrations/20260929103000_service_catalogue_department_control.sql', 'utf8');
 
 for (const table of ['ward_units', 'ward_beds', 'wards']) {
-  assert.match(ward, new RegExp('REVOKE ALL ON TABLE public[.]' + table + ' FROM anon'));
-  assert.match(ward, new RegExp('REVOKE ALL ON TABLE public[.]' + table + ' FROM PUBLIC'));
-  assert.match(ward, new RegExp('REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public[.]' + table + ' FROM authenticated'));
+  assert.ok(ward.includes(`REVOKE ALL ON TABLE public.${table} FROM anon`));
+  assert.ok(ward.includes(`REVOKE ALL ON TABLE public.${table} FROM PUBLIC`));
+  assert.ok(ward.includes(`REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.${table} FROM authenticated`));
 }
 assert.doesNotMatch(ward, /CREATE TABLE|ALTER TABLE|CREATE POLICY/i, 'ward privilege migration must remain a narrow privilege boundary');
 assert.match(insurance, /CREATE TABLE IF NOT EXISTS public[.]insurance_companies/);
-assert.match(insurance, /ALTER TABLE public[.]patients ADD COLUMN IF NOT EXISTS insurance_company_id/);
-assert.match(insurance, /ALTER TABLE public[.]insurance_cases ADD COLUMN IF NOT EXISTS insurance_company_id/);
-assert.match(insurance, /ALTER TABLE public[.]insurance_claims ADD COLUMN IF NOT EXISTS insurance_company_id/);
-assert.match(insurance, /ALTER TABLE public[.]insurance_service_tariffs ADD COLUMN IF NOT EXISTS insurance_company_id/);
+for (const table of ['patients', 'insurance_cases', 'insurance_claims', 'insurance_service_tariffs']) {
+  assert.ok(insurance.includes(`ALTER TABLE public.${table} ADD COLUMN IF NOT EXISTS insurance_company_id`));
+}
 for (const fn of ['list_insurance_companies', 'create_insurance_company', 'update_insurance_company']) {
-  assert.match(insurance, new RegExp('FUNCTION public[.]' + fn));
-  assert.match(insurance, new RegExp('GRANT EXECUTE ON FUNCTION public[.]' + fn + '[\s\S]*?TO authenticated'));
-  assert.match(insurance, new RegExp('REVOKE ALL ON FUNCTION public[.]' + fn + '[\s\S]*?FROM PUBLIC,anon'));
+  assert.ok(insurance.includes(`FUNCTION public.${fn}`));
+}
+const insuranceAcl = [
+  ['list_insurance_companies(boolean)', 'GRANT EXECUTE ON FUNCTION public.list_insurance_companies(boolean) TO authenticated;', 'REVOKE ALL ON FUNCTION public.list_insurance_companies(boolean) FROM PUBLIC,anon;'],
+  ['create_insurance_company(text,text,text,text,text,text,text)', 'GRANT EXECUTE ON FUNCTION public.create_insurance_company(text,text,text,text,text,text,text) TO authenticated;', 'REVOKE ALL ON FUNCTION public.create_insurance_company(text,text,text,text,text,text,text) FROM PUBLIC,anon;'],
+  ['update_insurance_company(uuid,text,text,text,text,text,text,text,boolean)', 'GRANT EXECUTE ON FUNCTION public.update_insurance_company(uuid,text,text,text,text,text,text,text,boolean) TO authenticated;', 'REVOKE ALL ON FUNCTION public.update_insurance_company(uuid,text,text,text,text,text,text,text,boolean) FROM PUBLIC,anon;'],
+];
+for (const [signature, grant, revoke] of insuranceAcl) {
+  assert.ok(insurance.includes(signature));
+  assert.ok(insurance.includes(grant), `authenticated grant missing for ${signature}`);
+  assert.ok(insurance.includes(revoke), `PUBLIC/anon revoke missing for ${signature}`);
 }
 assert.match(workspace, /ALTER FUNCTION public[.]get_operational_workspace[(]text, integer[)][\s]+SET search_path = pg_catalog, public/);
 assert.doesNotMatch(workspace, /CREATE OR REPLACE FUNCTION|GRANT |REVOKE /i, 'workspace migration must only pin the existing function search_path');
