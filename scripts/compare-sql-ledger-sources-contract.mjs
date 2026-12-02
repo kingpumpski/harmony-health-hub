@@ -19,29 +19,34 @@ const reportFile = (name, rows) => {
   fs.writeFileSync(file, JSON.stringify(rows));
   return file;
 };
+const taggedDollarBody = [
+  'CREATE OR REPLACE FUNCTION public.inpatient_contract_probe()',
+  'RETURNS text',
+  'LANGUAGE plpgsql',
+  'AS $inpatient$',
+  'BEGIN',
+  '  -- This comment is part of the function body, not a SQL comment.',
+  "  RETURN 'literal -- and /* markers */; still text';",
+  'END;',
+  '$inpatient$;',
+].join('\n');
+const untaggedDollarBody = [
+  'CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()',
+  'RETURNS text',
+  'LANGUAGE sql',
+  'AS $$',
+  "  SELECT 'semi;colon -- literal';",
+  '$$;',
+].join('\n');
+
 try {
   put('20260916002251_canonical_remote_schema.sql', '-- retained comment\nCREATE TABLE public.example (id uuid PRIMARY KEY);\n');
   put('20260916003113_other_suffix.sql', 'SELECT 1;\n');
   put('20261026141055_same_name_different_version.sql', 'SELECT 999;\n');
   put('20261026141057_escape_literal.sql', "SELECT E'plain';\n");
-  put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\\n');
-  put('20261026141060_inpatient_dollar_body.sql', `CREATE OR REPLACE FUNCTION public.inpatient_contract_probe()
-RETURNS text
-LANGUAGE plpgsql
-AS $inpatient$
-BEGIN
-  -- This comment is part of the function body, not a SQL comment.
-  RETURN 'literal -- and /* markers */; still text';
-END;
-$inpatient$;
-`);
-  put('20261026141061_untagged_dollar_body.sql', `CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()
-RETURNS text
-LANGUAGE sql
-AS $
-  SELECT 'semi;colon -- literal';
-$;
-`);
+  put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\n');
+  put('20261026141060_inpatient_dollar_body.sql', taggedDollarBody + '\n');
+  put('20261026141061_untagged_dollar_body.sql', untaggedDollarBody + '\n');
 
   const rows = [
     { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
@@ -50,72 +55,8 @@ $;
     { version: '20261026141056', name: 'not_in_repository', statements: ['SELECT 3'] },
     { version: '20261026141057', name: 'escape_literal', statements: ["SELECT E'plain';"] },
     { version: '20261026141058', name: 'nested_comment', statements: ['SELECT 1'] },
-    { version: '20261026141060', name: 'inpatient_dollar_body', statements: [`CREATE OR REPLACE FUNCTION public.inpatient_contract_probe()
-RETURNS text
-LANGUAGE plpgsql
-AS $inpatient$
-BEGIN
-  -- This comment is part of the function body, not a SQL comment.
-  RETURN 'literal -- and /* markers */; still text';
-END;
-$inpatient#!/usr/bin/env node
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-
-const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'compare-sql-ledger-sources.mjs');
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sql-ledger-compare-contract-'));
-const migrations = path.join(root, 'migrations');
-fs.mkdirSync(migrations);
-const put = (name, content) => fs.writeFileSync(path.join(migrations, name), content);
-const run = (report, output) => spawnSync(process.execPath, [script, '--input', report, '--migrations', migrations, '--output', output], {
-  cwd: root, encoding: 'utf8',
-});
-const reportFile = (name, rows) => {
-  const file = path.join(root, name);
-  fs.writeFileSync(file, JSON.stringify(rows));
-  return file;
-};
-try {
-  put('20260916002251_canonical_remote_schema.sql', '-- retained comment\nCREATE TABLE public.example (id uuid PRIMARY KEY);\n');
-  put('20260916003113_other_suffix.sql', 'SELECT 1;\n');
-  put('20261026141055_same_name_different_version.sql', 'SELECT 999;\n');
-  put('20261026141057_escape_literal.sql', "SELECT E'plain';\n");
-  put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\\n');
-  put('20261026141060_inpatient_dollar_body.sql', `CREATE OR REPLACE FUNCTION public.inpatient_contract_probe()
-RETURNS text
-LANGUAGE plpgsql
-AS $inpatient$
-BEGIN
-  -- This comment is part of the function body, not a SQL comment.
-  RETURN 'literal -- and /* markers */; still text';
-END;
-$inpatient$;
-`);
-  put('20261026141061_untagged_dollar_body.sql', `CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()
-RETURNS text
-LANGUAGE sql
-AS $
-  SELECT 'semi;colon -- literal';
-$;
-`);
-
-  const rows = [
-    { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
-    { version: '20260916003113', name: 'fix_start_imaging_order_queue_contract', statements: ['SELECT 1;'] },
-    { version: '20261026141054', name: 'same_name_different_version', statements: ['SELECT 2'] },
-    { version: '20261026141056', name: 'not_in_repository', statements: ['SELECT 3'] },
-    { version: '20261026141057', name: 'escape_literal', statements: ["SELECT E'plain';"] },
-] },
-    { version: '20261026141061', name: 'untagged_dollar_body', statements: [`CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()
-RETURNS text
-LANGUAGE sql
-AS $
-  SELECT 'semi;colon -- literal';
-$`] },
+    { version: '20261026141060', name: 'inpatient_dollar_body', statements: [taggedDollarBody] },
+    { version: '20261026141061', name: 'untagged_dollar_body', statements: [untaggedDollarBody] },
   ];
   const report = reportFile('ledger.json', rows);
   const output = path.join(root, 'comparison.json');
