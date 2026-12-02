@@ -78,12 +78,12 @@
     {
       "version": "20260929100000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The same-version files affect disjoint objects: one revokes anon/PUBLIC privileges and authenticated direct DML on ward_units, ward_beds and wards; the other creates the insurance-company master directory, nullable references on patient/insurance/tariff records, and admin/IT-admin RPC-based management. No same-object DDL conflict was found. A source regression contract now checks the ward table privilege boundary, insurance-company table/RPC separation and ACLs. Hosted identity/order, final catalog grants/RLS, and clean/upgrade replay remain unverified; preserve both historical files."
     },
     {
       "version": "20260929103000",
       "status": "ordered_partial_order_review",
-      "reason": "Existing dependency/order review; preserve both sources and verify against canonical bootstrap."
+      "reason": "The same-version files affect different functions: one only pins get_operational_workspace(text, integer) to pg_catalog,public; the other replaces update_service_catalogue_item with permission- and actor-department-scoped updates plus authenticated-only execution. No same-object conflict was found. A source regression contract now checks the narrow search_path-only migration and department control RPC independently. Final deployed workspace body/facility filters, helper permissions, hosted identity/order and clean/upgrade replay remain unverified; preserve both historical files."
     },
     {
       "version": "20260929150000",
