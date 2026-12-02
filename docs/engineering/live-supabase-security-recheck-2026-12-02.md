@@ -230,3 +230,12 @@ The migration revokes all direct table privileges from PUBLIC, anon and authenti
 This is a narrow table-level correction. It does not replace row-level authorization, and it does not remove authenticated SELECT used by the existing portal/workspace reads.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Catalog findings were read-only. The migration has not been applied and the pgTAP contract has not been executed. PostgreSQL 17/Supabase clean replay and full migration identity preflight remain blocked by the historical migration inventory. No production database changes were made.
+
+
+## Expanded anonymous table-privilege inventory — 2026-12-02
+
+A second read-only catalog sweep across all 156 public tables found RLS enabled on all 156, but 111 tables still confer at least one effective table privilege to `anon`. The current catalog reports anonymous DML privileges on 93 tables, and TRUNCATE/MAINTAIN privileges on 111 tables. In the policy cross-check, 109 of the 111 tables with effective anonymous privileges have no policy targeted to anon or PUBLIC. RLS blocks ordinary row access when no applicable policy exists, but TRUNCATE and other non-DML privileges are not made safe by row policies.
+
+This is a high-priority least-privilege backlog, not evidence that all 109 tables are currently readable or writable by anonymous callers. No global revoke was staged: each table's direct UI/API use, public-facing exception, service-role workflow and existing grants must be checked before selecting the exact correction set. The new sensitive clinical-table migration above is intentionally limited to three tables whose caller requirements and authenticated read-only contract were reviewed. The next tranche should prioritize high-sensitivity clinical, identity, financial, audit and workflow tables, then add a table-by-table privilege contract before applying any broader correction.
+
+No live privileges were changed by this inventory.
