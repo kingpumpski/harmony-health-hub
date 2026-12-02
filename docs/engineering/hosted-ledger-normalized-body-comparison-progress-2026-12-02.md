@@ -6,7 +6,7 @@
 - Export SHA-256 recorded at intake: `e59f041cd50da1256d42eee66096141e343dd7fc1bc17efa28b641adcd617a69`.
 - Governance-branch filename-candidate set: 258 distinct SQL files.
 - This progress checkpoint covers the first 60 candidate files in deterministic version/path order against ledger records sharing the candidate's version or normalized filename. Those 60 files produced 62 candidate-to-ledger comparisons because two repository files each mapped to two hosted rows with the same normalized name.
-- Normalization removes SQL line/block comments and collapses whitespace outside quoted tokens; quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. This is textual normalized equality, not PostgreSQL semantic equivalence.
+- Current normalization removes SQL line/block comments, collapses whitespace, and folds ASCII case in unquoted SQL text. Quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. This is textual normalized equality, not PostgreSQL semantic equivalence. The original first-60 figures below predate the latest case-folding correction and have not yet been recomputed.
 - Comparison code: `scripts/compare-sql-ledger-sources.mjs`. The comparison here was run against the uploaded statement-array export, not merely `migration-ledger-baseline.json`.
 
 ## Batch result
@@ -55,7 +55,7 @@ All rows below had a same-name or same-version filename candidate but did **not*
 | `20260925141721_harden_clinical_order_linkage_and_result_notifications.sql` | `20260925141721` | Yes | 5879 / 6195 |
 | `20260925145941_lab_result_attention_deeplink.sql` | `20260925145941` | Yes | 2690 / 2947 |
 
-**Audit warning:** the mismatch register contains 27 rows, while the summary table reports 26 mismatches; the register's earlier explanatory note also incorrectly stated 19 mismatch pairs. These figures are internally inconsistent. Treat the aggregate match/mismatch counts and this register as provisional until the first 60 files are re-run and reconciled pair-by-pair. Preserve each candidate-to-ledger comparison as a distinct row; do not collapse by filename.
+**Audit warning:** the mismatch register contains 27 rows, while the summary table reports 26 mismatches; the register's earlier explanatory note also incorrectly stated 19 mismatch pairs. The improved normalizer may change one or more classifications, but no revised first-60 run has yet established the corrected count. Treat the aggregate match/mismatch counts and this register as provisional until the first 60 files are re-run and reconciled pair-by-pair. Preserve each candidate-to-ledger comparison as a distinct row; do not collapse by filename.
 
 ## Required disposition
 
