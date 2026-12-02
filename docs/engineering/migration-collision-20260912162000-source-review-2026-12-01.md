@@ -121,3 +121,10 @@ A further source review traced the legacy laboratory tables into the current app
 The source regression contract now pins this boundary: the active workspace and UI must continue to use the facility-scoped modern catalogue, while the legacy relational tables remain explicitly identified as unreconciled. No schema rename, merge, or data migration is introduced in this batch. Before any future consolidation, inventory legacy catalogue rows, parameter rows, lab-order foreign-key/link usage, duplicate test codes, and historical result references; then design an idempotent, lossless mapping and clean/upgrade replay tests.
 
 This is source-level evidence only. It does not prove which schema version or catalogue rows exist in hosted Supabase, and no hosted data was modified.
+
+
+## Facility-settings identity consumer mismatch (2026-12-02)
+
+The facility-settings conflict also reaches a current application read path. The original baseline defines `facility_settings.id` as `TEXT` with the singleton key `'default'`; the HIMS migration declares the same table with a generated `UUID` primary key and the follow-up does not convert or otherwise reconcile the existing identity column. The current `src/lib/workflow.ts` payment-flow reader still queries `facility_settings.payment_flow` with `eq('id', 'default')`. This is a concrete source-level incompatibility, not proof of the hosted column type: depending on which schema lineage is deployed, the query may target a missing column or compare a UUID key with a text singleton key.
+
+The migration collision source contract now pins this consumer/schema mismatch so a future schema-consolidation change cannot overlook it. No application query or schema was changed in this batch because the hosted schema lineage and intended facility-settings cardinality remain unverified. Resolution requires a live schema snapshot, confirmation whether settings are global-singleton or facility-scoped, and a backward-compatible read/write contract before introducing any identity migration.
