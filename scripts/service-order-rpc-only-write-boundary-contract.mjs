@@ -9,9 +9,11 @@ const pgTap = fs.readFileSync('supabase/tests/database/service_order_rpc_only_wr
 assert.match(canonical, /DROP POLICY IF EXISTS "staff update service orders"/i);
 assert.match(legacy, /CREATE POLICY service_orders_release\s+ON public[.]service_orders FOR UPDATE TO authenticated/i);
 assert.match(repair, /DROP POLICY IF EXISTS service_orders_release ON public[.]service_orders/i);
+assert.match(repair, /REVOKE UPDATE ON TABLE public[.]service_orders FROM PUBLIC, anon, authenticated/i,
+  'The forward repair must revoke the legacy table-level UPDATE grant as well as removing the RLS policy');
 assert.doesNotMatch(repair, /DROP TABLE|TRUNCATE|DELETE FROM public[.]service_orders|ALTER TABLE public[.]service_orders/i);
 assert.match(repair, /NOTIFY pgrst/);
-assert.match(pgTap, /SELECT plan\(4\)/);
+assert.match(pgTap, /SELECT plan\(5\)/);
 assert.match(pgTap, /service_orders_release/);
 assert.match(pgTap, /cmd IN \('UPDATE', 'ALL'\)/);
 assert.match(pgTap, /release_service_order\(uuid,text\)/);
