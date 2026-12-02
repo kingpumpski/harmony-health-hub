@@ -381,3 +381,29 @@ Added:
 The migration removes the three administrator DML policies, revokes direct client privileges from PUBLIC, anon and authenticated, then restores authenticated SELECT only. It preserves the staff/admin read policy, the patient audit trigger and its SECURITY DEFINER write path, table ownership and service_role privileges. It does not alter the existing audit payload shape or historical records.
 
 **Verification state: SOURCE CANDIDATE ONLY.** The migration and pgTAP contract are committed to the governance branch but have not been applied to any database. The contract has not been executed. No hosted ACL, policy, trigger, audit row or patient data was changed. Clean PostgreSQL 17/Supabase replay and migration identity reconciliation remain mandatory.
+
+
+## Pharmacy facility-isolation follow-up — read-only findings and blocked scope — 2026-12-02
+
+A second read-only pass examined the SECURITY DEFINER pharmacy lifecycle functions and the goods-receipt data model.
+
+### Confirmed facility-bound lifecycle paths
+
+- `prepare_pharmacy_dispensing(...)` requires an authenticated admin/IT-admin/pharmacist role, resolves the prescription's patient facility with `assert_patient_facility_context`, requires prescription facility attribution to match, and selects inventory only from that facility.
+- `confirm_pharmacy_dispense(uuid)` repeats the patient-facility assertion and verifies plan, prescription, service-order and inventory facility linkage before changing stock and lifecycle status.
+- `create_pharmacy_pos_sale(...)` requires an active facility, selects stock from that facility, asserts patient facility context for existing patients, and creates the sale and service order with the same facility.
+- `confirm_pharmacy_pos_sale(uuid)` locks and confirms the sale, service order and inventory against the caller's active facility.
+
+These functions are SECURITY DEFINER with an empty search_path in the live catalog. This is a positive, narrow confirmation; it is not a full review of every SECURITY DEFINER function in the system.
+
+### Goods receipt facility boundary remains unresolved
+
+The live `pharmacy_goods_receipts` relation has no `facility_id` column. Its read policy is clinical-staff-wide, while its write policies are role-only pharmacist/admin checks. The receipt references an inventory row, and inventory is facility-attributed, but the receipt policy itself does not bind access to that inventory row's facility. The application code search did not find a direct browser table caller for goods receipts; the inspected source migration describes an approval trigger that applies approved quantities to inventory.
+
+Do not add a guessed facility column or blanket policy rewrite. The correct forward-only design must establish whether goods receipts are intended to be global supplier receipts or facility-specific stock receipts, then enforce the selected model consistently across the receipt, inventory, approval trigger, RLS, and any UI/RPC workflow. This remains a data-model/security blocker, not a completed repair.
+
+### Patient audit payload minimization remains a separate compatibility task
+
+The live `audit_patient_changes()` trigger writes complete OLD/NEW patient row snapshots to `patient_audit_log`. The Patient Audit UI currently selects and displays the `old_record` and `new_record` fields. The append-only ACL candidate above intentionally preserves that payload contract. Replacing it with changed-field names only requires a coordinated UI and database contract change; do not silently remove snapshot fields in a database-only migration.
+
+No live facility policy, receipt schema, trigger, RPC or audit payload was changed by this follow-up.
