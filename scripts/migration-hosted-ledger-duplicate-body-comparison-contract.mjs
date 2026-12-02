@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Evidence consistency only: this contract does not authorize migration replay or mutate historical files.
 const root = process.cwd();
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const report = readJson('docs/engineering/hosted-ledger-duplicate-version-body-comparison-2026-12-02.json');
