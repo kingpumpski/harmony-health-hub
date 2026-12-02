@@ -89,3 +89,12 @@ This supports `status` as the current source-level application contract. It does
 - No hosted Supabase schema, patient data or migration ledger was modified.
 - Version `20260912162000` remains blocked from replay until provenance and reconciliation are complete.
 - The source-level regression contract is wired into `npm run test:migration-parity`; this review does not claim that the script or pgTAP/database tests were executed.
+
+
+## Forward-only clinical audit payload minimization (2026-12-02)
+
+A follow-up review confirmed that `20260912162000_clinical_change_audit_hardening.sql` attaches a shared trigger to six clinical tables and writes complete OLD/NEW row JSON into the system audit metadata. This is a separate audit stream from the patient-specific audit tables; the existing patient-audit minimization migrations do not replace this trigger function.
+
+Added forward-only migration `20261202100000_minimize_clinical_change_audit_payloads.sql`. It preserves the six triggers, event name, entity/table identity, actor attribution, operation and changed-field names, but no longer stores the clinical row values. It also pins an empty search_path and revokes direct execution from PUBLIC, anon and authenticated. The source regression and 8-assertion pgTAP contracts are registered.
+
+This repair is additive and has not been applied to hosted Supabase. The historical audit payloads are not rewritten or deleted. Runtime trigger behavior, catalog ACLs and clean/upgrade replay remain unverified until the migration identity gate is resolved and disposable PostgreSQL tests run.
