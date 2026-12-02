@@ -13,11 +13,11 @@
 
 | Measure | Result |
 |---|---:|
-| Candidate files compared | 48 / 258 |
-| Candidate-to-ledger comparisons | 50 |
-| Normalized SQL body matches | 31 |
-| Normalized SQL body mismatches | 19 |
-| Remaining candidate files | 210 |
+| Candidate files compared | 60 / 258 |
+| Candidate-to-ledger comparisons | 62 |
+| Normalized SQL body matches | 36 |
+| Normalized SQL body mismatches | 26 |
+| Remaining candidate files | 198 |
 
 A match is evidence that the current repository SQL text normalizes identically to a hosted ledger statement array. It is not proof of the exact original file path, deployment order, or whether the hosted record was applied before/after another record. In particular, the same local SQL body matching two distinct hosted versions demonstrates repeated hosted content, not an ordering decision.
 
