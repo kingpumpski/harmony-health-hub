@@ -31,6 +31,7 @@ for (const script of [
   'scripts/ai-clinical-anesthetic-collision-contract.mjs',
   'scripts/global-hims-attending-history-collision-contract.mjs',
   'scripts/imaging-triage-collision-contract.mjs',
+  'scripts/migration-20260929100000-29103000-collision-contract.mjs',
 ]) {
   if (!fs.existsSync(script) || !fs.readFileSync(script, 'utf8').trim()) {
     errors.push(`Required migration/security contract script missing or empty: ${script}`);
