@@ -302,3 +302,28 @@ The migration revokes direct table privileges from PUBLIC, anon and authenticate
 ### Remaining finance review
 
 `insurance_cases`, `invoice_item_payments`, `insurance_companies`, `insurance_service_tariffs`, `service_tariffs` and `billing_overrides` remain outside this correction. Their policy sets or write paths are broader and need individual review of UI callers, RPCs, facility scoping, and intended administrator/accountant permissions. No global financial-table revoke is approved.
+
+
+## Laboratory order/result privilege tranche — read-only review and forward-only candidate — 2026-12-02
+
+A read-only catalog and repository caller review identified two additional laboratory tables with broad effective anon privileges and authenticated SELECT-only RLS policy sets:
+
+- `lab_orders`: existing clinical-staff, facility-scope and facility-identity SELECT policies.
+- `lab_results`: existing clinical-staff and facility-identity SELECT policies.
+
+Repository callers found for these relations are read surfaces in the practitioner dashboard and global workspace search. The search did not find direct frontend table mutation calls. Laboratory mutations remain outside this table-ACL correction and continue to require their existing workflow/RPC and service-role paths.
+
+The following were deliberately excluded:
+- `lab_result_attachments`: has a facility-scoped technician INSERT policy.
+- `lab_tests`, `lab_test_catalog`, `lab_test_catalogue`, `lab_test_parameters`: have explicit role-scoped catalog or workflow write policies.
+- `lab_specimens`: has an explicit deny-direct-client-access policy.
+- `lab_test_groups` and `lab_test_group_items`: remain covered by the separate existing RPC-only panel-table candidate.
+
+Added:
+
+- `supabase/migrations/20261202180000_restrict_laboratory_order_result_client_privileges.sql`
+- `supabase/tests/database/laboratory_order_result_privilege_contract.sql`
+
+The migration revokes direct table privileges from PUBLIC, anon and authenticated on `lab_orders` and `lab_results`, then restores authenticated SELECT only. It leaves RLS policies, triggers, table ownership and service_role ACLs unchanged. The pgTAP contract checks RLS retention, authenticated SELECT-only privileges, no anon/PUBLIC ACL, preservation of the existing SELECT-only policy model, and service_role workflow access.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration and contract are committed to the governance branch but have not been applied to any database; the pgTAP contract has not been executed. No hosted privileges, policies, triggers or laboratory data were changed. Clean PostgreSQL 17/Supabase replay and migration identity reconciliation remain mandatory before deployment consideration.
