@@ -267,3 +267,38 @@ The migration revokes direct table privileges on `public.audit_logs` from PUBLIC
 ### Next risk-ranked ACL review
 
 Continue with read-only surfaces whose current policy set appears SELECT-only, especially billing item payment, invoice-item, payment, insurance-claim and laboratory result tables. For each, verify all repository callers and any realtime subscriptions before considering a revoke. Tables with authenticated INSERT/UPDATE/DELETE policies, patient-self service paths, or direct writes must remain out of scope until their workflow contracts are understood. No blanket revoke is approved by this review.
+
+
+## Financial table privilege tranche — read-only review and forward-only candidate — 2026-12-02
+
+A focused read-only catalog review examined billing and insurance relations with effective anonymous privileges. Six tables had authenticated SELECT-only RLS policy sets while direct table ACLs still granted anon broad privileges and authenticated unnecessary non-DML privileges (and, on `billing_tariff_adjustments`, direct DML privileges without matching authenticated DML policies):
+
+- `invoices`
+- `invoice_items`
+- `payments`
+- `insurance_claims`
+- `billing_item_payments`
+- `billing_tariff_adjustments`
+
+The review retained the existing policy semantics. In particular, invoice reads continue to include the patient-owner self-service policy and staff/facility read policies; claims retain the existing staff/facility read policies; billing item payments and tariff adjustments retain their role-limited read policies. No policy was added, dropped or broadened.
+
+Repository caller searches found dashboard, workspace-search and payment-notification reads of invoices, payments and insurance claims. No direct frontend table mutation call was found for the six selected tables. The notification Edge Function performs an authenticated invoice read and separately checks caller roles and invoice/patient association. This caller review is bounded by repository search and is not a runtime integration test.
+
+Two related tables were deliberately excluded:
+- `insurance_cases` has an authenticated ALL policy with role and facility constraints.
+- `invoice_item_payments` has an authenticated ALL policy with an admin/accountant/front-desk role gate.
+
+They require separate mutation-path review and are not covered by the read-only tranche.
+
+Added source candidate and regression contract:
+
+- `supabase/migrations/20261202170000_restrict_financial_table_client_privileges.sql`
+- `supabase/tests/database/financial_table_privilege_contract.sql`
+
+The migration revokes direct table privileges from PUBLIC, anon and authenticated on the six selected tables, then restores authenticated SELECT only. It leaves all RLS policies, triggers, table ownership and service_role ACLs unchanged. The pgTAP contract checks RLS retention, authenticated SELECT-only privileges, no anon or PUBLIC ACL, the existing SELECT-only policy model, and service_role read/write access.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration and test contract are committed to the governance branch but have not been applied to any database; the pgTAP contract has not been executed. No hosted privileges, policies, triggers or financial data were changed. A clean PostgreSQL 17/Supabase replay and complete migration identity gate remain mandatory before deployment consideration.
+
+### Remaining finance review
+
+`insurance_cases`, `invoice_item_payments`, `insurance_companies`, `insurance_service_tariffs`, `service_tariffs` and `billing_overrides` remain outside this correction. Their policy sets or write paths are broader and need individual review of UI callers, RPCs, facility scoping, and intended administrator/accountant permissions. No global financial-table revoke is approved.
