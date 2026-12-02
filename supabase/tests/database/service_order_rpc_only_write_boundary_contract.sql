@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(4);
+SELECT plan(5);
 
 SELECT ok(
   pg_catalog.to_regclass('public.service_orders') IS NOT NULL,
@@ -25,6 +25,11 @@ SELECT ok(
       AND ('authenticated' = ANY(roles) OR 'public' = ANY(roles))
   ),
   'authenticated users have no direct UPDATE/ALL RLS policy on service_orders'
+);
+
+SELECT ok(
+  NOT pg_catalog.has_table_privilege('authenticated', 'public.service_orders', 'UPDATE'),
+  'authenticated role has no table-level UPDATE privilege on service_orders'
 );
 
 SELECT ok(
