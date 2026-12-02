@@ -103,7 +103,7 @@ assert.doesNotMatch(compatibility, /ADD COLUMN IF NOT EXISTS code TEXT|ADD COLUM
 // lab_test_catalogue contract. The older relational lab_test_catalog and
 // lab_test_parameters tables remain a separate legacy schema and are not
 // silently interchangeable with the JSONB-parameter catalogue.
-assert.match(labWorkspace, /FROM public\.lab_test_catalogue[\s\S]*?active,\s*parameters/i,
+assert.match(labWorkspace, /SELECT id, test_code, test_name, category, specimen_type, unit,[\s\S]*?active,\s*parameters[\s\S]*?FROM public\.lab_test_catalogue/i,
   'The active-facility laboratory workspace must return the current catalogue and structured JSON parameters');
 assert.doesNotMatch(labWorkspace, /FROM public\.lab_test_catalog\b/i,
   'The current workspace must not silently switch to the legacy catalogue');
