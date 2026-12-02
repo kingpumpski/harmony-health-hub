@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(17);
 
 SELECT ok(
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.nursing_shift_handovers'::regclass),
@@ -74,6 +74,29 @@ SELECT ok(EXISTS (
     AND contype = 'f' AND confrelid = 'public.ward_units'::regclass
     AND convalidated AND confdeltype = 'n'
 ), 'handover ward link references ward_units and preserves history on ward deletion');
+
+SELECT ok(
+  NOT has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'TRUNCATE')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'REFERENCES')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'TRIGGER')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_shift_handovers', 'MAINTAIN')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_care_plans', 'TRUNCATE')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_care_plans', 'REFERENCES')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_care_plans', 'TRIGGER')
+  AND NOT has_table_privilege('authenticated', 'public.nursing_care_plans', 'MAINTAIN'),
+  'authenticated users have no elevated table privileges on nursing lifecycle tables'
+);
+SELECT ok(
+  NOT has_table_privilege('anon', 'public.nursing_shift_handovers', 'TRUNCATE')
+  AND NOT has_table_privilege('anon', 'public.nursing_shift_handovers', 'REFERENCES')
+  AND NOT has_table_privilege('anon', 'public.nursing_shift_handovers', 'TRIGGER')
+  AND NOT has_table_privilege('anon', 'public.nursing_shift_handovers', 'MAINTAIN')
+  AND NOT has_table_privilege('anon', 'public.nursing_care_plans', 'TRUNCATE')
+  AND NOT has_table_privilege('anon', 'public.nursing_care_plans', 'REFERENCES')
+  AND NOT has_table_privilege('anon', 'public.nursing_care_plans', 'TRIGGER')
+  AND NOT has_table_privilege('anon', 'public.nursing_care_plans', 'MAINTAIN'),
+  'anonymous and PUBLIC-inherited roles have no elevated table privileges on nursing lifecycle tables'
+);
 
 SELECT * FROM finish();
 ROLLBACK;
