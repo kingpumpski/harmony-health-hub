@@ -214,3 +214,19 @@ The three functions retain their SECURITY DEFINER mode and existing `pg_catalog,
 The application caller review confirmed that the Patient Portal calls `create_ai_report_request` for its self-service flow and the staff Telemedicine page calls `schedule_video_session`. The database remains the authoritative enforcement boundary; client-side facility selection is not treated as a security control.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Both files were committed to the governance branch. The pgTAP contract has not yet been executed, and the migration has not been applied to any database. Clean PostgreSQL 17/Supabase replay, the complete database contract suite, UI integration checks and migration identity reconciliation remain required. No production database changes were made.
+
+
+## Sensitive clinical table direct-privilege correction — 2026-12-02
+
+A fresh read-only catalog inspection found that `ai_report_requests`, `fertility_cycles`, and `video_sessions` all have RLS enabled, but their direct ACLs still included unnecessary client privileges. In particular, `anon` had SELECT plus non-DML table privileges on `ai_report_requests`, and broad table privileges (including INSERT/UPDATE/DELETE/TRUNCATE) on `fertility_cycles` and `video_sessions`. No anonymous policies were present on these tables. Authenticated had SELECT plus unnecessary non-DML privileges.
+
+Added the following source candidate and regression contract:
+
+- `supabase/migrations/20261202150000_restrict_sensitive_clinical_table_client_privileges.sql`
+- `supabase/tests/database/sensitive_clinical_table_privilege_contract.sql`
+
+The migration revokes all direct table privileges from PUBLIC, anon and authenticated, then restores authenticated SELECT only. RLS policies are not modified; service_role grants are not modified. The contract checks RLS retention, authenticated read-only access, removal of anon privileges, retention of table policies, service-role workflow access, and absence of PUBLIC ACL entries.
+
+This is a narrow table-level correction. It does not replace row-level authorization, and it does not remove authenticated SELECT used by the existing portal/workspace reads.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Catalog findings were read-only. The migration has not been applied and the pgTAP contract has not been executed. PostgreSQL 17/Supabase clean replay and full migration identity preflight remain blocked by the historical migration inventory. No production database changes were made.
