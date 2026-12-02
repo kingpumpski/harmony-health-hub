@@ -32,7 +32,7 @@ const taggedDollarBody = [
 ].join('\n');
 const caseFoldSql = 'CREATE TABLE public.case_fold_probe (id UUID DEFAULT NULL, label TEXT);';
 const quotedCaseSql = 'CREATE TABLE public.quoted_case_probe ("MiXeD" TEXT DEFAULT \'Keep CASE\');';
-const changedDollarBodyCase = taggedDollarBody.replace('RETURN', 'return');
+const changedDollarBodyCase = taggedDollarBody.replace('\n  RETURN ', '\n  return ');
 const untaggedDollarBody = [
   'CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()',
   'RETURNS text',
