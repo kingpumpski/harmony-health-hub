@@ -21,6 +21,7 @@ for (const file of [
   'supabase/tests/database/global_hims_attending_history_collision_contract.sql',
   'supabase/tests/database/imaging_triage_collision_contract.sql',
   'supabase/tests/database/emergency_theatre_transfusion_creation_facility_contract.sql',
+  'supabase/tests/database/reports_center_submission_rpc_contract.sql',
 ]) {
   if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').trim()) errors.push(`Required database contract missing or empty: ${file}`);
 }
@@ -35,6 +36,7 @@ for (const script of [
   'scripts/ai-clinical-anesthetic-collision-contract.mjs',
   'scripts/global-hims-attending-history-collision-contract.mjs',
   'scripts/imaging-triage-collision-contract.mjs',
+  'scripts/reports-center-submission-rpc-contract.mjs',
   'scripts/migration-20260929100000-29103000-collision-contract.mjs',
   'scripts/migration-20260929203000-collision-contract.mjs',
 ]) {
