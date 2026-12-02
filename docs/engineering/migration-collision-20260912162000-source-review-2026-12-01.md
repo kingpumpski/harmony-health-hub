@@ -106,6 +106,9 @@ The canonical service-order payment-gating migration removes the prior broad aut
 
 Added forward-only migration `20261202110000_restore_service_order_rpc_only_write_boundary.sql` to remove only the reintroduced `service_orders_release` policy. It does not modify service-order rows, status values, payment data, dual-state compatibility columns or historical migrations. A source contract and four-assertion pgTAP contract verify the policy removal and continued presence of the authoritative lifecycle RPCs.
 
+
+
+The forward repair also revokes the inherited `UPDATE` table privilege from `PUBLIC`, `anon` and `authenticated`. The original canonical baseline granted `SELECT, INSERT, UPDATE, DELETE` to `authenticated`; removing the reintroduced RLS policy alone did not remove that underlying privilege. The five-assertion pgTAP contract now checks both the absence of an authenticated UPDATE/ALL policy and `has_table_privilege('authenticated', 'public.service_orders', 'UPDATE') = false`, while confirming the authoritative lifecycle RPCs remain present.
 This source-level repair has not been applied to hosted Supabase or exercised against PostgreSQL. The pgTAP contract will run only after migration identity reconciliation permits a clean database replay.
 
 
