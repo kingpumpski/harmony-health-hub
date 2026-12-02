@@ -16,6 +16,8 @@ assert.match(repair, /NOTIFY pgrst/);
 assert.match(pgTap, /SELECT plan\(5\)/);
 assert.match(pgTap, /service_orders_release/);
 assert.match(pgTap, /cmd IN \('UPDATE', 'ALL'\)/);
+assert.match(pgTap, /has_table_privilege/,
+  'The database contract must verify the authenticated table-level UPDATE grant is revoked');
 assert.match(pgTap, /release_service_order\(uuid,text\)/);
 assert.match(pgTap, /mark_service_order_in_progress\(uuid\)/);
 assert.match(pgTap, /complete_service_order\(uuid\)/);
