@@ -132,5 +132,8 @@
       "hosted_version": "20261002132256",
       "classification": "match"
     }
-  ]
+  ],
+  "replay_authorized": false,
+  "historical_file_mutation": "prohibited",
+  "provenance_status": "candidate correlation only; independent per-environment deployment evidence remains outstanding"
 }
