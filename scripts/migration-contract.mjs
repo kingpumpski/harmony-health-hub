@@ -12,6 +12,7 @@ for (const file of [
   'supabase/tests/database/security_definer_auth_contract.sql',
   'supabase/tests/database/laboratory_panel_access_contract.sql',
   'supabase/tests/database/patient_audit_access_contract.sql',
+  'supabase/tests/database/clinical_change_audit_minimization_contract.sql',
   'supabase/tests/database/nursing_direct_write_access_contract.sql',
   'supabase/tests/database/transfusion_same_facility_witness_contract.sql',
   'supabase/tests/database/acute_clinical_lifecycle_facility_contract.sql',
@@ -25,6 +26,7 @@ for (const file of [
 for (const script of [
   'scripts/migration-ledger-source-reconciliation-contract.mjs',
   'scripts/patient-audit-trigger-minimization-contract.mjs',
+  'scripts/clinical-change-audit-minimization-contract.mjs',
   'scripts/security-definer-auth-contract-source.mjs',
   'scripts/emergency-theatre-transfusion-creation-facility-contract.mjs',
   'scripts/acute-clinical-lifecycle-facility-contract.mjs',
