@@ -137,4 +137,8 @@ assert.match(divergent, /CREATE OR REPLACE FUNCTION public\.audit_patient_change
 assert.match(divergent, /CREATE TRIGGER trg_patient_audit/i);
 
 assert.match(writeBoundaryRepair, /DROP POLICY IF EXISTS service_orders_release ON public[.]service_orders/i, 'The forward repair must remove the reintroduced direct UPDATE policy');
+assert.match(canonical, /GRANT SELECT, INSERT, UPDATE, DELETE ON public[.]service_orders TO authenticated/i,
+  'The original baseline exposes the legacy authenticated table-level UPDATE grant');
+assert.match(writeBoundaryRepair, /REVOKE UPDATE ON TABLE public[.]service_orders FROM PUBLIC, anon, authenticated/i,
+  'The forward repair must revoke the inherited table-level UPDATE grant, not rely on RLS alone');
 console.log('[migration-20260912162000-service-order-conflict] PASS: canonical status model, divergent state fields, compatibility follow-up, downstream dependencies, public search_path, and full-row patient audit risks are pinned; historical migrations remain blocked pending forward reconciliation.');
