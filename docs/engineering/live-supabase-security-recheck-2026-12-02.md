@@ -239,3 +239,31 @@ A second read-only catalog sweep across all 156 public tables found RLS enabled 
 This is a high-priority least-privilege backlog, not evidence that all 109 tables are currently readable or writable by anonymous callers. No global revoke was staged: each table's direct UI/API use, public-facing exception, service-role workflow and existing grants must be checked before selecting the exact correction set. The new sensitive clinical-table migration above is intentionally limited to three tables whose caller requirements and authenticated read-only contract were reviewed. The next tranche should prioritize high-sensitivity clinical, identity, financial, audit and workflow tables, then add a table-by-table privilege contract before applying any broader correction.
 
 No live privileges were changed by this inventory.
+
+
+## Targeted operational audit ACL follow-up — read-only review and forward-only candidate — 2026-12-02
+
+A focused catalog and caller review examined the operational audit table, separate from the patient-audit tables already covered by the 2026-11-27 candidate migration.
+
+### Live catalog evidence
+
+- `public.audit_logs` has RLS enabled and one policy: `admins_read_audit_logs`, a SELECT-only policy for `authenticated` that checks the current user's admin role.
+- The hosted effective privileges nevertheless include broad `anon` table privileges (including SELECT, DML, TRUNCATE and MAINTAIN) and authenticated non-DML privileges beyond the SELECT surface.
+- The table's only inspected application-side use is via its database audit trigger; no direct frontend `.from('audit_logs')` call was found in the repository search.
+- The trigger `audit_operational_row_change` is SECURITY DEFINER with `search_path=pg_catalog, public`. This candidate does not alter that function or trigger.
+- The separate `patient_audit_log` already has a forward-only source candidate that revokes direct client table grants and restores authenticated SELECT, and its Patient Audit page reads only the audit event metadata fields. The hosted database still shows its older policy/grant state because the candidate has not been deployed. This follow-up does not duplicate or rewrite that earlier candidate.
+
+### New source candidate
+
+Added:
+
+- `supabase/migrations/20261202160000_restrict_operational_audit_table_client_privileges.sql`
+- `supabase/tests/database/operational_audit_table_privilege_contract.sql`
+
+The migration revokes direct table privileges on `public.audit_logs` from PUBLIC, anon and authenticated, then restores authenticated SELECT only. It leaves RLS policies, the audit trigger, trigger function, ownership and service_role ACLs unchanged. The pgTAP contract checks authenticated read-only access, absence of anon and PUBLIC ACLs, RLS/policy retention and service_role workflow access.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The migration has been committed to the governance branch; it has not been applied to any database and its pgTAP contract has not been executed. No hosted ACL, policy, trigger or data changes were made.
+
+### Next risk-ranked ACL review
+
+Continue with read-only surfaces whose current policy set appears SELECT-only, especially billing item payment, invoice-item, payment, insurance-claim and laboratory result tables. For each, verify all repository callers and any realtime subscriptions before considering a revoke. Tables with authenticated INSERT/UPDATE/DELETE policies, patient-self service paths, or direct writes must remain out of scope until their workflow contracts are understood. No blanket revoke is approved by this review.
