@@ -194,3 +194,23 @@ The migration explicitly restores the observed live ACL intent: EXECUTE for `aut
 **Verification state: SOURCE CANDIDATE ONLY.** The migration and pgTAP contract have been committed to the branch, but have not been applied to any database and have not yet been executed against a disposable PostgreSQL/Supabase instance. The contract is not considered passed until the database test runner executes it. No production changes were made.
 
 Next in the same risk-ranked group: preserve patient-self AI report requests while requiring staff active-facility context; then harden video-session and fertility workflow transitions for non-global clinical roles. Each change needs caller review and a separate regression contract before it is considered ready.
+
+
+## Forward-only source repair candidate: selected clinical RPC facility context — 2026-12-02
+
+Added the following source files to the governance branch:
+
+- `supabase/migrations/20261202140000_enforce_selected_clinical_rpc_patient_facility_context.sql`
+- `supabase/tests/database/selected_clinical_rpc_patient_facility_context_contract.sql`
+
+The migration makes three narrow changes after inspecting the live function bodies, ACLs, trigger behavior and application callers:
+
+1. **AI report requests:** retains the patient portal ownership branch (including the legacy email-matched patient profile case) and all existing authorized staff roles. Staff callers, including a caller who is also a patient account owner, must now pass `public.assert_patient_facility_context(_patient_id)` before the request row is inserted. Patient-only self-service continues to use the existing ownership check without being forced into a staff facility context.
+2. **Video-session scheduling:** retains the existing admin/practitioner role gate, patient-existence check, time validation, room naming, payment defaults and return contract. It now asserts patient facility context before inserting a session.
+3. **Fertility-cycle transitions:** retains the existing admin/practitioner/nurse/midwife role gate, status vocabulary, outcome handling, audit event and return type. It locks and resolves the cycle's patient first, asserts facility context, and only then updates the cycle.
+
+The three functions retain their SECURITY DEFINER mode and existing `pg_catalog, public` function search_path. Their observed effective authenticated/service-role execution grants are explicitly restored; PUBLIC and anon remain excluded. The shared helper remains the single source of truth for active-facility enforcement, TEST-0001 isolation and admin/IT-admin exceptions.
+
+The application caller review confirmed that the Patient Portal calls `create_ai_report_request` for its self-service flow and the staff Telemedicine page calls `schedule_video_session`. The database remains the authoritative enforcement boundary; client-side facility selection is not treated as a security control.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Both files were committed to the governance branch. The pgTAP contract has not yet been executed, and the migration has not been applied to any database. Clean PostgreSQL 17/Supabase replay, the complete database contract suite, UI integration checks and migration identity reconciliation remain required. No production database changes were made.
