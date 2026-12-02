@@ -107,3 +107,17 @@ The canonical service-order payment-gating migration removes the prior broad aut
 Added forward-only migration `20261202110000_restore_service_order_rpc_only_write_boundary.sql` to remove only the reintroduced `service_orders_release` policy. It does not modify service-order rows, status values, payment data, dual-state compatibility columns or historical migrations. A source contract and four-assertion pgTAP contract verify the policy removal and continued presence of the authoritative lifecycle RPCs.
 
 This source-level repair has not been applied to hosted Supabase or exercised against PostgreSQL. The pgTAP contract will run only after migration identity reconciliation permits a clean database replay.
+
+
+## Laboratory catalogue lineage and compatibility boundary (2026-12-02)
+
+A further source review traced the legacy laboratory tables into the current application path:
+
+- The original baseline defines lab_test_catalog with legacy fields such as code, name, specimen, method, price, turnaround_hours and notes.
+- The colliding HIMS migration uses CREATE TABLE IF NOT EXISTS for that same legacy table but expects a different shape, and its follow-up does not add the missing catalogue columns. The legacy lab_test_parameters table is similarly only partially reconciled: the follow-up adds sort_order, but does not add the newer code, value_type and reference fields.
+- The current Laboratory page instead loads get_laboratory_workspace. That facility-scoped RPC returns lab_test_catalogue, including structured parameters JSON, and current orders link through lab_test_catalogue_id. Current panel management uses get_laboratory_test_groups and catalogue-linked test IDs.
+- The newer lab_test_catalogue and the older lab_test_catalog / lab_test_parameters structures are therefore distinct contracts. The inspected source does not establish a data-copy or reconciliation migration between them.
+
+The source regression contract now pins this boundary: the active workspace and UI must continue to use the facility-scoped modern catalogue, while the legacy relational tables remain explicitly identified as unreconciled. No schema rename, merge, or data migration is introduced in this batch. Before any future consolidation, inventory legacy catalogue rows, parameter rows, lab-order foreign-key/link usage, duplicate test codes, and historical result references; then design an idempotent, lossless mapping and clean/upgrade replay tests.
+
+This is source-level evidence only. It does not prove which schema version or catalogue rows exist in hosted Supabase, and no hosted data was modified.
