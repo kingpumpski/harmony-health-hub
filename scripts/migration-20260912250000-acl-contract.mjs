@@ -90,4 +90,9 @@ assert.match(nursingPrivilegeContract, /NOT has_table_privilege\('authenticated'
 assert.match(nursingPrivilegeContract, /NOT has_table_privilege\('anon',[\s\S]*?'DELETE'/i,
   'database contract must assert anonymous table privilege denial');
 
+for (const privilege of ['TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN']) {
+  assert.ok(nursingPrivilegeContract.includes("'" + privilege + "'"),
+    'database contract must assert elevated table privilege denial: ' + privilege);
+}
+
 console.log('[migration-20260912250000-acl] compatibility grants are superseded by sequential revocations; forward nursing ACL repair, ward-link prerequisite, RPC path and caller inventory are pinned; runtime ACL proof awaits disposable PostgreSQL replay.');
