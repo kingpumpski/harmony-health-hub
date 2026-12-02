@@ -327,3 +327,23 @@ Added:
 The migration revokes direct table privileges from PUBLIC, anon and authenticated on `lab_orders` and `lab_results`, then restores authenticated SELECT only. It leaves RLS policies, triggers, table ownership and service_role ACLs unchanged. The pgTAP contract checks RLS retention, authenticated SELECT-only privileges, no anon/PUBLIC ACL, preservation of the existing SELECT-only policy model, and service_role workflow access.
 
 **Verification state: SOURCE CANDIDATE ONLY.** The migration and contract are committed to the governance branch but have not been applied to any database; the pgTAP contract has not been executed. No hosted privileges, policies, triggers or laboratory data were changed. Clean PostgreSQL 17/Supabase replay and migration identity reconciliation remain mandatory before deployment consideration.
+
+
+## Medication and pharmacy read-surface tranche — read-only review and forward-only candidate — 2026-12-02
+
+A risk-ranked catalog review found three medication-related tables with broad anonymous table privileges but existing read-oriented or non-direct-write client access:
+
+- `medication_administrations`: RLS includes a role-gated ALL policy, but authenticated direct table ACLs currently permit SELECT and TRUNCATE rather than DML. The AI clinical-assist Edge Function has a bounded explicit-column read; no browser-side direct mutation caller was found.
+- `prescriptions`: existing RLS policies are SELECT-only (clinical staff and facility/identity scope); repository callers found are dashboard reads.
+- `pharmacy_inventory`: the table has facility-scoped SELECT plus pharmacist/admin UPDATE and DELETE policies, but the live authenticated table ACL does not currently grant INSERT, UPDATE or DELETE. Repository callers found include dashboard reads and an administrator bulk-import path that uses the authorized `create_pharmacy_inventory_item` RPC rather than direct service-table inserts.
+
+Added:
+
+- `supabase/migrations/20261202190000_restrict_medication_table_client_privileges.sql`
+- `supabase/tests/database/medication_table_privilege_contract.sql`
+
+The migration revokes direct table privileges from PUBLIC, anon and authenticated on these three relations, then restores authenticated SELECT only. It preserves all RLS policies, triggers, ownership and service_role privileges. The pgTAP contract checks RLS retention, authenticated SELECT-only ACLs, no anon/PUBLIC ACL, presence of the existing policy model, and service_role workflow access.
+
+The following pharmacy tables were deliberately excluded because their policies explicitly support broader staff workflows: `pharmacy_dispensing_plans`, `pharmacy_pos_sales` and `pharmacy_goods_receipts`. Medication catalogue data and role-scoped lab/pharmacy reference tables also remain separate.
+
+**Verification state: SOURCE CANDIDATE ONLY.** No migration was applied and no database contract was executed. No hosted ACL, policy, trigger or medication data was changed. The migration identity gate and clean PostgreSQL 17/Supabase replay remain blockers to deployment.
