@@ -24,6 +24,14 @@ function normalizeSql(source) {
   let out = '', i = 0, state = 'normal', dollarTag = '';
   while (i < s.length) {
     const c = s[i], n = s[i + 1];
+    // Dollar-quoted bodies are opaque PostgreSQL string literals. Handle this
+    // state before quote/comment/whitespace tokenization so body text cannot
+    // accidentally change the outer SQL lexer state.
+    if (state === 'dollar') {
+      if (s.startsWith(dollarTag, i)) { out += dollarTag; i += dollarTag.length; state = 'normal'; }
+      else { out += c; i++; }
+      continue;
+    }
     if (state === 'escape-single') {
       out += c;
       if (c === '\\' && i + 1 < s.length) { out += s[i + 1]; i += 2; continue; }
@@ -56,11 +64,6 @@ function normalizeSql(source) {
         if (quoted === '"') { closed = true; break; }
       }
       if (!closed) throw new Error('Unterminated SQL quoted identifier.');
-      continue;
-    }
-    if (state === 'dollar') {
-      if (s.startsWith(dollarTag, i)) { out += dollarTag; i += dollarTag.length; state = 'normal'; }
-      else { out += c; i++; }
       continue;
     }
     if (c === "'") {
