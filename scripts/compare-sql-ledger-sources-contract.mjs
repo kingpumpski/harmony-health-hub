@@ -30,6 +30,8 @@ const taggedDollarBody = [
   'END;',
   '$inpatient$;',
 ].join('\n');
+const caseFoldSql = 'CREATE TABLE public.case_fold_probe (id UUID DEFAULT NULL, label TEXT);';
+const quotedCaseSql = 'CREATE TABLE public.quoted_case_probe ("MiXeD" TEXT DEFAULT \'Keep CASE\');';
 const untaggedDollarBody = [
   'CREATE OR REPLACE FUNCTION public.inpatient_contract_probe_untagged()',
   'RETURNS text',
@@ -47,6 +49,8 @@ try {
   put('20261026141058_nested_comment.sql', 'SELECT /* outer /* nested */ tail */ 1;\n');
   put('20261026141060_inpatient_dollar_body.sql', taggedDollarBody + '\n');
   put('20261026141061_untagged_dollar_body.sql', untaggedDollarBody + '\n');
+  put('20261026141062_case_fold_probe.sql', caseFoldSql + '\n');
+  put('20261026141063_quoted_case_probe.sql', quotedCaseSql + '\n');
 
   const rows = [
     { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
@@ -57,14 +61,16 @@ try {
     { version: '20261026141058', name: 'nested_comment', statements: ['SELECT 1'] },
     { version: '20261026141060', name: 'inpatient_dollar_body', statements: [taggedDollarBody] },
     { version: '20261026141061', name: 'untagged_dollar_body', statements: [untaggedDollarBody] },
+    { version: '20261026141062', name: 'case_fold_probe', statements: ['create table public.case_fold_probe (id uuid default null, label text);'] },
+    { version: '20261026141063', name: 'quoted_case_probe', statements: ['CREATE TABLE public.quoted_case_probe ("mixed" TEXT DEFAULT \'keep CASE\');'] },
   ];
   const report = reportFile('ledger.json', rows);
   const output = path.join(root, 'comparison.json');
   let result = run(report, output);
   assert.equal(result.status, 0, result.stderr);
   const actual = JSON.parse(fs.readFileSync(output, 'utf8'));
-  assert.equal(actual.counts.ledger_records, 8);
-  assert.equal(actual.counts.local_versioned_sql_files, 7);
+  assert.equal(actual.counts.ledger_records, 10);
+  assert.equal(actual.counts.local_versioned_sql_files, 9);
   assert.equal(actual.entries[0].identity_status, 'exact-version-and-name-candidate');
   assert.equal(actual.entries[0].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[1].identity_status, 'same-version-different-name');
@@ -76,6 +82,8 @@ try {
   assert.equal(actual.entries[5].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[6].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[7].body_status, 'normalized-sql-match');
+  assert.equal(actual.entries[8].body_status, 'normalized-sql-match');
+  assert.equal(actual.entries[9].body_status, 'candidate-sql-differs');
   assert.equal(fs.existsSync(output.replace(/\.json$/i, '.md')), true);
 
   const collisionOutput = path.join(root, 'existing-report.json');
@@ -102,7 +110,7 @@ try {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Malformed ledger row/);
 
-  console.log('SQL ledger comparison contract passed: identity classifications, normalized body matches, escaped E-string literals, nested comments, tagged and untagged dollar-quoted PL/pgSQL/SQL bodies, unterminated-token rejection, output collision, and malformed ledger input.');
+  console.log('SQL ledger comparison contract passed: identity classifications, normalized body matches, escaped E-string literals, nested comments, tagged and untagged dollar-quoted PL/pgSQL/SQL bodies, unquoted identifier case folding with quoted-identifier/string preservation, unterminated-token rejection, output collision, and malformed ledger input.');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
