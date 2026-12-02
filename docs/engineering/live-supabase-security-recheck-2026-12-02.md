@@ -122,3 +122,30 @@ These four are not automatically defects, but their delegated authorization and 
 The current reviewed collision disposition manifest covers all 21 duplicate timestamp groups: 18 are marked `ordered_partial_order_review`, one `ordered_acl_review`, and two remain explicitly blocked (`20260912024500` schema/RLS conflict and `20260912162000` historical identity/divergent schema conflict). “Ordered partial review” is not proof of hosted identity or successful replay; all 21 remain part of the migration preflight failure until the complete source/identity/replay criteria are met.
 
 The 2026-11-27 source reconciliation snapshot records 666 repository migration files against 417 hosted ledger entries: 68 exact version/name source identities, 10 version-present/name-mismatch cases, and 339 hosted versions absent from the repository. Of the 339 absent versions, 182 have same-name files at different timestamps and 157 have no same-name candidate. These are filename-level candidates only; exact SQL body equivalence and execution provenance are not established by those counts.
+
+
+## Targeted SECURITY DEFINER authorization follow-up — read-only, 2026-12-02
+
+The four authenticated-executable SECURITY DEFINER functions without a literal `auth.uid()` token were inspected against their live callees/helpers and effective function ACLs.
+
+| Entry point | Authorization chain observed | ACL / search path | Disposition |
+|---|---|---|---|
+| `create_lab_test_catalogue_item_with_sample_quantity(...)` | Delegates to `create_lab_test_catalogue_item_with_parameters(...)`, which requires a non-null `auth.uid()` and `current_user_has_catalogue_create_permission('create_items' or 'create_services')`; the wrapper then updates only the returned catalogue row by its generated ID and records an audit event. | Authenticated + service_role; empty search_path. The delegate is also authenticated + service_role with empty search_path. | No immediate grant change indicated. Confirm catalogue permissions are the intended global catalogue authority; the table appears to be shared catalogue data rather than patient-tenant data. |
+| Four-argument `create_ward_unit(...)` | Delegates to the five-argument overload using `current_user_facility_id()`. The five-argument overload requires an authenticated user, admin/IT-admin role, active facility and `has_facility_access(uid, facility_id)`. | Authenticated + service_role; empty search_path. The five-argument overload is authenticated + service_role and has explicit `pg_catalog, public` search_path. | Delegated facility authorization is present. Preserve the overload; include the five-argument function and helper semantics in the broader review of explicitly configured `pg_catalog, public` functions. |
+| `list_unresolved_remaining_clinical_facility_records(...)` | Checks `current_user_has_role('admin') OR current_user_has_role('it_admin')` before returning a bounded list of unresolved facility records. The helper resolves the current session identity via `auth.uid()` and `has_role`. | Authenticated + service_role; empty search_path. | Role gate is present. Confirm global admin/IT-admin access is intended for this cross-facility reconciliation queue; no broadening of access recommended. |
+| `reconcile_remaining_clinical_facility_record(...)` | Same current-user admin/IT-admin role gate; requires a non-trivial evidence reason, validates active target facility, locks the target row, rejects already-attributed rows, checks patient/target facility consistency where a patient exists, updates only supported entity types and records an audit event. | Authenticated + service_role; empty search_path. | Strong fail-closed controls observed. Remaining policy question is whether global admin/IT-admin roles are intentionally authorized to reconcile across facilities. |
+
+Observed effective ACLs for these four entry points grant EXECUTE to `authenticated` and `service_role`, not `anon` or PUBLIC. The delegated catalogue creation RPC, ward overload, role helper and audit helper were also inspected. `has_role` is not directly executable by authenticated, but is invoked inside owner-executed SECURITY DEFINER helpers; this is consistent with the observed helper chain and is not a reason to grant it directly.
+
+This is a source/catalog authorization-chain review, not an end-to-end caller test. It does not prove UI caller correctness, role assignment governance, facility isolation across all rows, or behavior under disposable clean/upgrade replay. No database mutation or grant change was made.
+
+## CI evidence check — 2026-12-02
+
+For commit `835d83b5e41b5d01e65e7a87f62c2828daaf4c29`, the GitHub commit-workflow lookup returned no pull-request workflow runs. The combined commit status exposed a successful Vercel deployment status only. This is not evidence that database migration contracts, TypeScript, lint, or production-build checks passed for this commit. Re-run or obtain the required CI checks before treating PR #444 as review-ready.
+
+## Remaining targeted decisions
+
+1. Obtain product/security-owner confirmation that admin and IT-admin roles are global for the legacy clinical facility reconciliation workflow.
+2. Verify catalogue create permissions are deliberately global for the shared laboratory catalogue.
+3. Continue the remaining 275-function semantic review by risk-ranked groups, checking authorization order, tenant predicates, caller expectations, helper ACLs and object ownership—not token counts alone.
+4. Recover exact historical migration source and hosted execution evidence for the two blocked duplicate-version groups; no renumbering or fabricated baseline is authorized by this review.
