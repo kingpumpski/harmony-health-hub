@@ -655,3 +655,20 @@ The source contract is registered as `npm run test:visit-coverage-test-facility-
 - No live Supabase function, ACL, schema, row or test-mode configuration was changed.
 - Neither the insurance pgTAP contract nor the visit-coverage source contract has been executed.
 - No clean PostgreSQL 17 disposable replay has run; historical migration provenance and duplicate-version blockers remain release gates.
+
+## Pharmacy workspace TEST-0001 isolation — forward-only candidate — 2026-12-03
+
+A read-only review of the hosted `public.get_pharmacy_workspace(integer)` SECURITY DEFINER function and its `src/pages/Pharmacy.tsx` caller identified a test-mode boundary gap. The RPC checked administrator and system-superuser roles for global patient/prescription scope and unassigned inventory, but did not evaluate `hms_current_user_is_test_user()` before those data-scope decisions. A designated test administrator could therefore receive pharmacy workspace data beyond TEST-0001.
+
+Added the forward-only source candidate and regression contracts:
+
+- `supabase/migrations/20261203140000_enforce_pharmacy_workspace_test_facility_boundary.sql`
+- `supabase/tests/database/pharmacy_workspace_test_facility_boundary_contract.sql`
+- `scripts/pharmacy-workspace-test-facility-boundary-contract.mjs`
+
+The replacement preserves the RPC signature, SECURITY DEFINER mode, empty search_path, role gates, result shape, pharmacy department checks, expiry filtering, global medication catalogue reference-data behavior and authenticated/service-role execution. For designated test users it resolves TEST-0001 before role-based data scope, fails closed if that facility is unavailable, constrains patient, prescription, dispensing-plan, inventory and POS results to that facility, and suppresses unassigned inventory. Ordinary non-test administrator behavior remains unchanged.
+
+The source contract is registered as `npm run test:pharmacy-workspace-test-facility-boundary` and included in the aggregate `npm test` chain. The pgTAP contract declares nine assertions covering signature, ACLs, search_path, test-user detection, fail-closed facility resolution and facility-scoped result predicates.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The source files and package registration were committed to the governance branch. The Node source contract has not yet been executed, and the pgTAP contract has not been run against a clean PostgreSQL 17/Supabase replay. The live function was inspected read-only; no hosted schema, data, ACL, configuration or migration ledger was changed. Historical migration reconciliation and production release gates remain blocked.
+
