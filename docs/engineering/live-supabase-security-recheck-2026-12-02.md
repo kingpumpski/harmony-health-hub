@@ -624,7 +624,7 @@ The following write paths use the shared patient facility-context helper:
 
 `create_discharge_insurance_claim(...)` delegates to `create_insurance_claim_draft(...)`; the inner helper validates patient and invoice facility before inserting the claim, and a failed inner call aborts the transaction.
 
-A separate write RPC, `activate_patient_visit_coverage(uuid,text,uuid,date)`, performs its own facility comparison and lets admin/IT-admin bypass that comparison. It does not call `assert_patient_facility_context` or explicitly check the test-user helpers. This is inconsistent with the shared test-mode isolation ordering used by other patient write paths. The appointment-linked branch also has its own privileged-role bypass, so a correction must check both patient and appointment facility against TEST-0001 for designated test users while preserving non-test admin/IT-admin behavior. Do not replace this function until its full caller contract, appointment facility semantics and test-mode role assignment are verified.
+A separate write RPC, `activate_patient_visit_coverage(uuid,text,uuid,date)`, performs its own facility comparison and lets admin/IT-admin bypass that comparison. It does not call `assert_patient_facility_context` or explicitly check the test-user helpers. This is inconsistent with the shared test-mode isolation ordering used by other patient write paths. The appointment-linked branch also has its own privileged-role bypass, so a correction must check both patient and appointment facility against TEST-0001 for designated test users while preserving non-test admin/IT-admin behavior. The caller contract and appointment facility semantics were inspected in the follow-up review; a narrowly scoped forward-only candidate is now recorded below. Controlled-identity behavior tests remain required before release.
 
 ### Verification limits and next actions
 
@@ -647,7 +647,7 @@ Added:
 
 The replacement preserves the RPC signature, return type, SECURITY DEFINER property, empty search_path, authenticated-only execute grant, staff role allowlist, patient/appointment row locks, coverage lookup and daily upsert behavior. It evaluates `hms_current_user_is_test_user()` and resolves the active `TEST-0001` facility before admin/IT-admin facility exceptions. Designated test users must have both the patient and any linked appointment attributed to TEST-0001. A missing active TEST-0001 facility fails closed. Non-test admin/IT-admin retain the previous cross-facility behavior; ordinary staff retain the active-facility checks.
 
-The source contract checks the critical ordering, both facility comparisons, fail-closed behavior, preserved upsert, search_path and RPC grants. It has not yet been executed. It is not a substitute for behavior-level database tests using controlled test identities.
+The source contract is registered as `npm run test:visit-coverage-test-facility-boundary` and checks the critical ordering, both facility comparisons, fail-closed behavior, preserved upsert, search_path and RPC grants. It has not yet been executed. It is not a substitute for behavior-level database tests using controlled test identities.
 
 ### Release status
 
