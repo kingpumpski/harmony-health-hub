@@ -685,3 +685,29 @@ The helper is used by multiple SECURITY DEFINER RPCs, including clinical-result 
 
 **Disposition: documented, not yet patched.** The next implementation tranche is to inspect each caller's treatment of NULL/unattributed facility rows and test-user identity, then update the shared helpers with a single fail-closed TEST-0001 branch and add controlled-identity database regression coverage. The intended outcome is that even a designated system superuser test account cannot select or read non-TEST-0001 operational data, while ordinary non-test system-superuser cross-facility behavior remains unchanged. No live helper, facility selection, schema, data or ACL was changed by this review.
 
+## Shared TEST-0001 facility-helper correction — forward-only candidate — 2026-12-03
+
+The follow-up caller review confirmed that the issue crossed the shared helpers and four clinician-result RPCs. The hosted helper definitions and ACLs were read-only inspected before authoring a candidate.
+
+Added:
+
+- `supabase/migrations/20261203150000_enforce_test_user_facility_helper_boundaries.sql`
+- `supabase/tests/database/test_user_facility_helper_boundaries_contract.sql`
+- `scripts/test-user-facility-helper-boundaries-contract.mjs`
+- npm script `test:test-user-facility-helper-boundaries`, included in the aggregate `npm test` chain.
+
+The migration replaces five shared functions:
+- `current_user_facility_id()` now resolves TEST-0001 before the system-superuser branch.
+- `has_facility_access(uuid,uuid)` makes an enabled test identity's TEST-0001 comparison exclusive; it cannot fall through to the system-superuser grant.
+- `current_user_has_facility_access(uuid)` uses a fail-closed TEST-0001 branch, including rejecting NULL facility IDs.
+- `private.current_user_has_facility_data_scope(uuid,text)` applies the same exclusive, non-NULL test boundary before administrator and data-sharing scopes.
+- `set_active_facility_context(uuid)` rejects a missing TEST-0001 configuration and rejects any other facility for test users, including system superusers.
+
+It also replaces `get_clinician_imaging_results(integer)`, `get_clinician_lab_results(integer)`, `acknowledge_imaging_result(uuid)`, and `acknowledge_lab_result(uuid)`. Their legacy ownership fallback for completely unattributed records remains available to ordinary users but is disabled for designated test users, so NULL facility lineage cannot bypass the shared test boundary.
+
+The migration restores the live catalog's intended execute audiences: current-user facility resolver authenticated/service_role; user-specific `has_facility_access` service_role only; current-user access authenticated/service_role; private data-scope helper authenticated only; active-facility setter and four clinical-result RPCs authenticated/service_role. Anonymous execution remains denied. Existing SECURITY DEFINER ownership and search_path properties are preserved; the critical helpers retain their pinned search paths.
+
+The pgTAP contract declares 18 assertions covering signatures, test-first helper structure, NULL fail-closed behavior, active-facility restriction, clinical-result fallback restrictions, ACLs and critical search_path settings. The Node source contract checks migration structure and the caller-specific fallback protections.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The source files and package registration were committed to the governance branch. The source script and pgTAP contract have not been executed. No controlled test identity has been impersonated, and no live function, ACL, active-facility selection, schema, data, test-mode configuration or migration ledger was changed. A clean PostgreSQL 17 replay remains blocked by unresolved historical migration collisions; no production deployment is authorized.
+
