@@ -634,3 +634,24 @@ A separate write RPC, `activate_patient_visit_coverage(uuid,text,uuid,date)`, pe
 - Review all remaining insurance RPC callers and UI access patterns before release.
 - Add behavior-level tests for test-user facility isolation in visit-coverage activation, including appointment-linked and appointment-free paths, privileged test identities, and non-test global administrator behavior.
 - Re-run ACL checks after a disposable replay and verify that the intended authenticated RLS policies still govern insurer/tariff CRUD.
+
+
+## 2026-12-03 visit-coverage activation test-facility correction
+
+The live `activate_patient_visit_coverage(uuid,text,uuid,date)` definition was inspected again, together with its Accounts caller and appointment-creation path. The Accounts caller passes no appointment; the appointment workflow passes the newly created appointment ID. The RPC locks and validates the patient and, when supplied, the appointment before creating/upserting the daily authorization.
+
+Added:
+- `supabase/migrations/20261203130000_enforce_visit_coverage_test_facility_boundary.sql`
+- `scripts/visit-coverage-test-facility-boundary-contract.mjs`
+- npm script `test:visit-coverage-test-facility-boundary`
+
+The replacement preserves the RPC signature, return type, SECURITY DEFINER property, empty search_path, authenticated-only execute grant, staff role allowlist, patient/appointment row locks, coverage lookup and daily upsert behavior. It evaluates `hms_current_user_is_test_user()` and resolves the active `TEST-0001` facility before admin/IT-admin facility exceptions. Designated test users must have both the patient and any linked appointment attributed to TEST-0001. A missing active TEST-0001 facility fails closed. Non-test admin/IT-admin retain the previous cross-facility behavior; ordinary staff retain the active-facility checks.
+
+The source contract checks the critical ordering, both facility comparisons, fail-closed behavior, preserved upsert, search_path and RPC grants. It has not yet been executed. It is not a substitute for behavior-level database tests using controlled test identities.
+
+### Release status
+
+- The insurance privilege migration, 19-assertion pgTAP contract, visit-coverage correction and static source contract are source candidates on the governance branch.
+- No live Supabase function, ACL, schema, row or test-mode configuration was changed.
+- Neither the insurance pgTAP contract nor the visit-coverage source contract has been executed.
+- No clean PostgreSQL 17 disposable replay has run; historical migration provenance and duplicate-version blockers remain release gates.
