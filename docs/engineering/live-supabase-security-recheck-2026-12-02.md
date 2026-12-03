@@ -588,3 +588,49 @@ The six-assertion pgTAP contract checks the signature, helper usage, ordering be
 - No live function, ACL, schema, data or test-mode configuration was changed.
 - No clean disposable replay has run; the historical migration identity blockers remain unresolved.
 - Add behavior-level tests using controlled identities for a privileged test account, TEST-0001 scoping, missing TEST-0001 configuration, ordinary staff facility scoping, and non-test platform global access before release.
+
+
+## 2026-12-03 insurance RPC and client-privilege review — read-only
+
+A targeted read-only inspection reviewed insurance claims, cases, insurer master data and tariffs in the hosted project.
+
+### Live table ACL findings
+
+All four relations have RLS enabled. The live ACL catalog nevertheless contains explicit direct grants to `anon` on all four relations, including SELECT, INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER, REFERENCES and PostgreSQL 17 MAINTAIN. No insurance-table RLS policy is targeted to `anon`; the observed policies target authenticated users. RLS does not protect TRUNCATE or MAINTAIN, so the direct anonymous structural privileges must be removed even though ordinary row access is policy-filtered.
+
+The authenticated access model differs by relation:
+- `insurance_cases` and `insurance_claims`: authenticated SELECT is the intended direct table path; mutations are implemented through authenticated SECURITY DEFINER lifecycle RPCs.
+- `insurance_companies` and `insurance_service_tariffs`: authenticated CRUD is part of the existing administrator/accountant master-data contract and is constrained by their authenticated RLS policies. Preserve those DML grants, but remove TRUNCATE, MAINTAIN, TRIGGER and REFERENCES.
+
+### Forward-only privilege candidate added
+
+Added:
+- `supabase/migrations/20261203120000_restrict_insurance_table_client_privileges.sql`
+- `supabase/tests/database/insurance_table_privileges_contract.sql`
+
+The migration revokes all direct client privileges on the four insurance relations from PUBLIC, anon and authenticated, then restores only the intended authenticated privileges:
+- SELECT on insurance cases and claims.
+- SELECT/INSERT/UPDATE/DELETE on insurer master data and tariffs.
+
+The 17-assertion pgTAP contract checks the absence of anonymous ACL entries, read-only claims/cases access, removal of authenticated TRUNCATE/MAINTAIN, and preservation of the master-data CRUD contract. It is a source candidate only; the test has not been executed and no hosted ACL was changed.
+
+### Insurance RPC authorization findings
+
+The following write paths use the shared patient facility-context helper:
+- `create_insurance_claim_draft(...)`
+- `transition_insurance_claim_canonical(...)`
+- `update_insurance_case(...)`
+- `update_insurance_claim_financials(...)`
+
+`create_discharge_insurance_claim(...)` delegates to `create_insurance_claim_draft(...)`; the inner helper validates patient and invoice facility before inserting the claim, and a failed inner call aborts the transaction.
+
+A separate write RPC, `activate_patient_visit_coverage(uuid,text,uuid,date)`, performs its own facility comparison and lets admin/IT-admin bypass that comparison. It does not call `assert_patient_facility_context` or explicitly check the test-user helpers. This is inconsistent with the shared test-mode isolation ordering used by other patient write paths. The appointment-linked branch also has its own privileged-role bypass, so a correction must check both patient and appointment facility against TEST-0001 for designated test users while preserving non-test admin/IT-admin behavior. Do not replace this function until its full caller contract, appointment facility semantics and test-mode role assignment are verified.
+
+### Verification limits and next actions
+
+- Live catalog/ACL/function inspection only; no SQL mutation was performed.
+- No clean disposable replay or pgTAP execution has been run.
+- The migration identity/provenance blockers remain unresolved; this candidate is not deployed.
+- Review all remaining insurance RPC callers and UI access patterns before release.
+- Add behavior-level tests for test-user facility isolation in visit-coverage activation, including appointment-linked and appointment-free paths, privileged test identities, and non-test global administrator behavior.
+- Re-run ACL checks after a disposable replay and verify that the intended authenticated RLS policies still govern insurer/tariff CRUD.
