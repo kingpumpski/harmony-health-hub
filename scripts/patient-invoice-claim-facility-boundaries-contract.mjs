@@ -8,6 +8,7 @@ const required = [
   'CREATE OR REPLACE FUNCTION public.reconcile_insurance_claim_to_invoice',
   'public.assert_patient_facility_context(c.patient_id)', 'FOR UPDATE', 'FOR SHARE',
   'v_invoice_facility IS DISTINCT FROM v_facility',
+  'v_invoice_patient IS DISTINCT FROM c.patient_id',
   'c.facility_id IS DISTINCT FROM v_facility', 'x.facility_id = v_facility',
   'REVOKE ALL ON FUNCTION public.get_patient_invoice_summary(integer) FROM PUBLIC, anon',
   'GRANT EXECUTE ON FUNCTION public.get_patient_invoice_summary(integer) TO authenticated',
