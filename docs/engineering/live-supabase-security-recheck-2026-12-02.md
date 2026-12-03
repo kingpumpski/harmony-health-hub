@@ -462,3 +462,43 @@ This does not prove no stock changes can ever occur: direct authenticated table 
 Treat Goods Receipt as an incomplete/unverified workflow, not merely a missing trigger repair. Before implementing it, define the intended user journey and accounting/stock invariants: receipt creation must not change available stock; approval must post exactly once; rejection/cancellation must not post; corrections must use compensating movements rather than silently rewriting posted quantities; each receipt must be attributable to the inventory facility; and concurrent approvals must not double-post. The implementation should use a facility-scoped, authenticated RPC and an immutable stock-movement ledger with a unique receipt-to-posting relationship, plus tests for duplicate/concurrent approval and cross-facility attempts.
 
 No migration was authored for this workflow in this pass because the live schema and application callers do not establish an existing supported contract to preserve. The next safe implementation step is a design/source review against the existing inventory movement model and accounting conventions, followed by a forward-only migration candidate and pgTAP contract. No live schema, ACL, trigger, function or data was changed.
+
+
+## 2026-12-03 risk-ranked patient-directory and clinical-snapshot RPC review — read-only
+
+A focused semantic review examined three authenticated SECURITY DEFINER read RPCs and the test-mode helpers. All inspected functions have an explicit empty search_path and require authenticated execution.
+
+### Patient directory
+
+`get_patient_directory(text, integer)`:
+- Allows the documented staff roles and rejects unauthenticated/unauthorized callers.
+- Requires an active facility for non-platform roles and scopes their query to that facility.
+- Returns sensitive identifiers/insurance fields only to the designated clinical, finance/front-desk and platform roles; other allowed staff receive NULL for those fields.
+- Platform roles (`admin`, `it_admin`, `system_superuser`) are treated as global only when no active facility is selected; with an active facility, the query is scoped to that facility.
+
+This is a deliberate-looking role model, but it has no explicit `hms_current_user_is_test_user()` / `hms_test_facility_id()` predicate. Since the same repository's clinical lifecycle RPCs explicitly evaluate test-user isolation before privileged-role exceptions, the patient-directory global-role exception needs a product/security-owner decision and a test-mode caller test. Do not assume the platform-role bypass is intended for test accounts.
+
+### Patient clinical snapshot
+
+`get_patient_hub_clinical_snapshot(uuid)`:
+- Requires authentication and one of the patient, core clinical, laboratory, pharmacy, IT-admin or system-superuser roles.
+- Patient users must match the patient row through `user_id` or the verified email fallback.
+- Non-patient users other than admin/IT-admin/system-superuser must pass `current_user_has_facility_access(patient.facility_id)`.
+- The returned sections are role-filtered: laboratory results are restricted to approved orders/results; prescriptions are included for pharmacy; other clinical sections are limited to patient/core clinical roles.
+- The three platform roles bypass the facility helper, and the function does not explicitly invoke the test-user isolation helpers.
+
+This is another candidate for a focused test-mode isolation review, especially for privileged test accounts. The observed code is not sufficient to call it a confirmed vulnerability: actual test-user role assignment, runtime configuration, intended platform-admin semantics and UI caller behavior must be established first.
+
+### Test-mode helper semantics
+
+`hms_current_user_is_test_user()` returns true only when the global test runtime is enabled and the authenticated user has an enabled row in `hms_test_users`. `hms_test_facility_id()` resolves the active facility whose code is `TEST-0001`.
+
+### Disposition and required tests
+
+No migration or function replacement was staged from this lexical review. Before hardening, verify:
+1. Whether platform admins and system superusers can also be designated test users.
+2. Whether test users must always be confined to TEST-0001, including when they hold privileged roles.
+3. Whether platform administrators intentionally need global directory/snapshot access while test mode is active.
+4. Whether UI routes call these RPCs for test users and what active-facility context is supplied.
+
+If test users must be isolated irrespective of role, add explicit test-user checks before platform-role bypasses in the affected RPCs and test both positive TEST-0001 access and negative access to every non-test facility. Preserve the existing non-test platform-admin semantics. No hosted function, ACL, data, or configuration was changed.
