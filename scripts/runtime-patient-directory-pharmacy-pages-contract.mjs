@@ -24,6 +24,7 @@ const canteenMeals = read('src/pages/CanteenMeals.tsx');
 const header = read('src/components/layout/Header.tsx');
 const patientHub = fs.readFileSync('src/pages/patients/PatientHub.tsx','utf8');
 const platformWorkspace = fs.readFileSync('supabase/migrations/20261006113000_reconcile_platform_admin_workspace_context.sql','utf8').toLowerCase();
+const directoryTestIsolation = read('supabase/migrations/20261203110000_enforce_patient_directory_test_facility_boundary.sql').toLowerCase();
 
 for (const needle of [
   'create function public.get_patient_directory(',
@@ -49,6 +50,21 @@ for (const needle of [
 ]) {
   if (!platformWorkspace.includes(needle)) throw new Error('Platform-admin patient directory context contract missing: ' + needle);
 }
+
+for (const needle of [
+  'is_test_user boolean := public.hms_current_user_is_test_user()',
+  'test_facility := public.hms_test_facility_id()',
+  'active_facility := test_facility',
+  'if is_test_user then',
+  'p.facility_id = active_facility',
+  "revoke all on function public.get_patient_directory(text,integer) from public, anon",
+  "grant execute on function public.get_patient_directory(text,integer) to authenticated",
+]) {
+  if (!directoryTestIsolation.includes(needle)) {
+    throw new Error('Patient directory test-facility isolation migration contract missing: ' + needle);
+  }
+}
+
 
 const careTransitions = transitions;
 if (careTransitions.includes("supabase.rpc('get_admission_workspace', { _limit: 500 }, { get: true })") || careTransitions.includes("supabase.rpc('get_operational_workspace', { _module: 'ward', _limit: 500 }, { get: true })")) {
