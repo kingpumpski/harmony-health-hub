@@ -759,3 +759,23 @@ Claim-to-invoice reconciliation retains its admin/accountant role gate, claim lo
 A 14-assertion pgTAP contract covers function presence, TEST-0001 enforcement, self-service identity preservation, claim/invoice lineage, row locks and execute ACLs. The Node source contract is registered as `test:patient-invoice-claim-facility-boundaries` and added to the aggregate `npm test` chain.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Neither contract has been executed. No controlled test identity has been used, no clean PostgreSQL 17 replay has run, and no live database function, ACL, schema, row or migration ledger was changed. The global billing queue findings remain open pending confirmation of intended role scope and UI behavior. Historical migration reconciliation and production deployment gates remain blocked.
+
+
+## Facility-scoped missing-tariff worklist — forward-only candidate — 2026-12-03
+
+The UI caller `BillingTariffAdjustments.tsx` invokes `get_missing_billing_tariffs` with a NULL patient filter for its default “All patients” view. The page is restricted to admin/accountant UI roles, but the live SECURITY DEFINER RPC returned matching open invoice items without a facility predicate. The downstream tariff-adjustment write RPC already calls `assert_patient_facility_context`; that does not prevent the worklist read itself from exposing another facility's patient/service details.
+
+Added:
+- `supabase/migrations/20261203170000_scope_missing_billing_tariff_worklist_to_facility.sql`
+- `supabase/tests/database/missing_billing_tariff_facility_contract.sql`
+- `scripts/missing-billing-tariff-facility-contract.mjs`
+
+The replacement preserves the RPC signature, return columns, role gate, patient filter, open-invoice filter, service-order lateral lookup and pinned search_path. It joins the patient row, requires a non-null invoice facility, requires invoice and patient facility attribution to match, and applies `current_user_has_facility_access(i.facility_id)`. This intentionally depends on the preceding shared TEST-0001 facility-helper correction; test identities must remain confined to TEST-0001 even when they hold an elevated role. Admin global scope remains governed by the shared helper's existing policy for non-test administrators.
+
+The database contract declares nine assertions covering function signature, helper use, NULL facility rejection, invoice/patient lineage, preserved filters, ACLs and search_path. The Node source contract is registered in `package.json` and the aggregate `npm test` chain.
+
+### Discharge billing delegation clarification
+
+The earlier concern about `reconcile_discharge_billing` is narrowed after inspecting its live callee: it always invokes `prepare_patient_billable_items`, and that helper calls `assert_patient_facility_context(_patient_id)` before invoice locking or billing materialization. The outer reconciliation transaction therefore inherits this patient facility guard before it updates the accountant notification. The direct helper-mediated path is not currently a separate missing facility assertion; retain it in the caller-level regression suite rather than adding a redundant wrapper patch.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Neither the new source contract nor pgTAP test has been executed. No controlled test identity, clean PostgreSQL 17 replay or hosted migration was run. No live function, ACL, schema, data or migration ledger was changed. The candidate depends on the shared helper migration and remains blocked by unresolved historical migration provenance.
