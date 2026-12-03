@@ -1,0 +1,13 @@
+BEGIN;
+SELECT plan(9);
+SELECT has_function('public', 'get_missing_billing_tariffs', ARRAY['uuid']);
+SELECT ok(position('current_user_has_facility_access(i.facility_id)' in pg_get_functiondef('public.get_missing_billing_tariffs(uuid)'::regprocedure)) > 0, 'worklist applies facility access helper');
+SELECT ok(position('i.facility_id IS NOT NULL' in pg_get_functiondef('public.get_missing_billing_tariffs(uuid)'::regprocedure)) > 0, 'unattributed invoices fail closed');
+SELECT ok(position('p.facility_id IS NOT DISTINCT FROM i.facility_id' in pg_get_functiondef('public.get_missing_billing_tariffs(uuid)'::regprocedure)) > 0, 'invoice and patient facility lineage must match');
+SELECT ok(position('_patient_id IS NULL OR i.patient_id = _patient_id' in pg_get_functiondef('public.get_missing_billing_tariffs(uuid)'::regprocedure)) > 0, 'optional patient filter remains available');
+SELECT ok(position('i.status IN (''pending'',''partially_paid'')' in pg_get_functiondef('public.get_missing_billing_tariffs(uuid)'::regprocedure)) > 0, 'only open invoices remain eligible');
+SELECT ok(NOT has_function_privilege('anon', 'public.get_missing_billing_tariffs(uuid)', 'EXECUTE'), 'anon cannot execute missing tariff worklist');
+SELECT ok(has_function_privilege('authenticated', 'public.get_missing_billing_tariffs(uuid)', 'EXECUTE'), 'authenticated retains missing tariff worklist');
+SELECT ok(position('search_path=pg_catalog, public' in array_to_string((SELECT proconfig FROM pg_proc WHERE oid='public.get_missing_billing_tariffs(uuid)'::regprocedure), ',')) > 0, 'pinned search path is preserved');
+SELECT * FROM finish();
+ROLLBACK;
