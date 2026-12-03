@@ -563,3 +563,28 @@ The seven-assertion pgTAP contract checks signature preservation, test helper us
 - The live helper and function bodies were inspected read-only, but the historical migration chain that should produce them remains unreconciled.
 - The migration is a candidate only and has not been applied to the hosted project.
 - Before release, add behavior-level tests with controlled test identities for TEST-0001 success, non-test-facility rejection, privileged-role test account rejection, system_superuser selected-facility requirement, non-test admin/IT-admin cross-facility behavior, and patient ownership success/failure.
+
+
+## 2026-12-03 patient-directory test-facility isolation — forward-only candidate
+
+A read-only inspection of the live `get_patient_directory(text, integer)` definition found that it supports platform administrator, IT administrator and system-superuser global directory access whenever no active facility is selected. Unlike the shared patient read/write context helpers, it does not evaluate the test-user helpers before that platform-role behavior.
+
+The existing function correctly requires an active facility for non-platform staff, scopes their rows to that facility, and masks Ghana Card and insurance/membership fields for roles that are not allowed to see them. Those existing role gates and field filters are retained.
+
+Added:
+- `supabase/migrations/20261203110000_enforce_patient_directory_test_facility_boundary.sql`
+- `supabase/tests/database/patient_directory_test_facility_boundary_contract.sql`
+- Extended `scripts/runtime-patient-directory-pharmacy-pages-contract.mjs` with source assertions for the new migration. The existing `test:runtime-patient-directory` package script already invokes this contract.
+
+For designated test users, the replacement resolves `hms_test_facility_id()` and assigns that facility to the query context before platform-role handling. A missing TEST-0001 facility fails closed. As a result, even a test user holding a platform role is scoped to TEST-0001, while non-test platform administrators retain the existing global-directory behavior when no facility is selected. The existing sensitive-field role filtering and authenticated-only RPC grant are preserved.
+
+The six-assertion pgTAP contract checks the signature, helper usage, ordering before platform-role logic, TEST-0001 query scoping, sensitive-field filtering, SECURITY DEFINER/search_path and authenticated-only execution.
+
+### Verification and release limits
+
+- The live function definition and role logic were inspected read-only.
+- Migration, pgTAP contract and static source-contract updates are committed to the governance branch.
+- Neither the static contract nor pgTAP test has yet been executed on the latest head.
+- No live function, ACL, schema, data or test-mode configuration was changed.
+- No clean disposable replay has run; the historical migration identity blockers remain unresolved.
+- Add behavior-level tests using controlled identities for a privileged test account, TEST-0001 scoping, missing TEST-0001 configuration, ordinary staff facility scoping, and non-test platform global access before release.
