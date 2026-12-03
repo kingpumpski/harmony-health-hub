@@ -502,3 +502,43 @@ No migration or function replacement was staged from this lexical review. Before
 4. Whether UI routes call these RPCs for test users and what active-facility context is supplied.
 
 If test users must be isolated irrespective of role, add explicit test-user checks before platform-role bypasses in the affected RPCs and test both positive TEST-0001 access and negative access to every non-test facility. Preserve the existing non-test platform-admin semantics. No hosted function, ACL, data, or configuration was changed.
+
+
+## 2026-12-03 confirmed Patient Hub test-facility isolation gap — read-only
+
+A deeper live-definition comparison resolved the previously open test-user question for `get_patient_hub_clinical_snapshot(uuid)`.
+
+### Intended shared helper contract
+
+The hosted `public.assert_patient_facility_read_context(uuid)` helper explicitly:
+1. Requires an authenticated user and a valid, active patient record.
+2. Rejects patients with unresolved facility attribution.
+3. Checks `hms_current_user_is_test_user()` **before** any administrator exception.
+4. Requires the dedicated active `TEST-0001` facility and rejects test users attempting to read patients outside it.
+5. Allows non-test admin/IT-admin cross-facility reads.
+6. Requires active-facility equality for other users.
+
+The parallel write helper `assert_patient_facility_context(uuid)` also checks test-user isolation before admin/IT-admin bypasses.
+
+### Snapshot RPC does not use that contract
+
+The live `get_patient_hub_clinical_snapshot(uuid)` definition instead:
+- Gives `admin`, `it_admin`, and `system_superuser` an unconditional facility-check bypass.
+- Uses `current_user_has_facility_access(patient.facility_id)` only for non-patient callers outside those three privileged roles.
+- Does not call either `assert_patient_facility_read_context` or `hms_current_user_is_test_user`.
+
+Therefore a user who is both designated as a test user and assigned one of those privileged roles can reach the snapshot's role bypass without the test-facility guard. This is a **confirmed inconsistency with the shared helper's explicit test-isolation contract**, not merely a missing lexical token. It is a high-priority clinical-data isolation defect candidate. The precise exploitability still depends on whether privileged roles are assignable to test users in the current deployment, but the database helper is explicitly designed to handle that combination safely and the snapshot bypasses it.
+
+### Additional historical/helper divergence
+
+Repository migration `20261002071000_superadmin_patient_history_context_access.sql` intends to add `system_superuser` to `assert_patient_facility_read_context`'s privileged-role condition so the platform superuser can read within the explicitly selected facility context after the test-mode guard. The inspected hosted helper currently grants cross-facility bypass to `admin` and `it_admin` only; it does not include `system_superuser`. Meanwhile the current snapshot RPC independently grants `system_superuser` an unconditional bypass. This is another concrete mismatch between the helper's shared policy and the snapshot's bespoke policy.
+
+### Safe forward-only correction shape
+
+Do not alter the helper's existing semantics or weaken other patient-read RPCs. A narrow replacement of `get_patient_hub_clinical_snapshot(uuid)` should:
+- Preserve its existing role gates, patient ownership matching, role-filtered JSON fields, approved-only lab results, and empty search_path.
+- For patient self-service, preserve the current ownership proof and do not require a staff active-facility context.
+- For every non-patient caller, call `assert_patient_facility_read_context(_patient_id)` before returning clinical content. This enforces TEST-0001 before any admin/IT-admin exception and requires a selected facility for system_superuser under the currently inspected helper.
+- Add explicit regression cases for a privileged test user attempting a non-test facility, a privileged test user reading TEST-0001, system_superuser with matching/missing active facility, non-test admin/IT-admin cross-facility access, ordinary staff matching/mismatched facility, patient self-access and patient ownership mismatch.
+
+Before creating the migration, verify the exact current function definition and helper signatures on the disposable replay target and reconcile why the hosted helper differs from the repository's 2026-10-02 migration. This correction is a source candidate only; no hosted function or ACL was changed.
