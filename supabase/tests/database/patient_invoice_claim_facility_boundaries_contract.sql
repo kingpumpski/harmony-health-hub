@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(14);
+SELECT plan(16);
 SELECT has_function('public', 'get_patient_invoice_summary', ARRAY['integer']);
 SELECT has_function('public', 'reconcile_insurance_claim_to_invoice', ARRAY['uuid']);
 SELECT ok(position('hms_current_user_is_test_user' in pg_get_functiondef('public.get_patient_invoice_summary(integer)'::regprocedure)) > 0, 'invoice summary evaluates test identity');
@@ -8,6 +8,8 @@ SELECT ok(position('v_patient_facility IS DISTINCT FROM v_test_facility' in pg_g
 SELECT ok(position('ORDER BY (p.user_id = v_uid) DESC' in pg_get_functiondef('public.get_patient_invoice_summary(integer)'::regprocedure)) > 0, 'self-service identity resolution remains exact-user-first');
 SELECT ok(position('assert_patient_facility_context(c.patient_id)' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'claim reconciliation asserts patient facility');
 SELECT ok(position('i.facility_id' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'claim reconciliation loads invoice facility');
+SELECT ok(position('v_invoice_patient IS DISTINCT FROM c.patient_id' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'invoice patient must match claim patient');
+SELECT ok(position('x.facility_id = v_facility' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'eligible insurer fallback is facility-scoped');
 SELECT ok(position('c.facility_id IS DISTINCT FROM v_facility' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'claim facility must match authorized facility');
 SELECT ok(position('FOR UPDATE' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'claim row remains locked');
 SELECT ok(position('FOR SHARE' in pg_get_functiondef('public.reconcile_insurance_claim_to_invoice(uuid)'::regprocedure)) > 0, 'invoice row remains protected during lineage validation');
