@@ -1,8 +1,60 @@
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(19);
 
 -- No anonymous role should retain any direct table privilege on insurance data.
+SELECT ok(
+  NOT (
+    has_table_privilege('anon','public.insurance_cases','SELECT') OR
+    has_table_privilege('anon','public.insurance_cases','INSERT') OR
+    has_table_privilege('anon','public.insurance_cases','UPDATE') OR
+    has_table_privilege('anon','public.insurance_cases','DELETE') OR
+    has_table_privilege('anon','public.insurance_cases','TRUNCATE') OR
+    has_table_privilege('anon','public.insurance_cases','REFERENCES') OR
+    has_table_privilege('anon','public.insurance_cases','TRIGGER') OR
+    has_table_privilege('anon','public.insurance_cases','MAINTAIN') OR
+    has_table_privilege('anon','public.insurance_claims','SELECT') OR
+    has_table_privilege('anon','public.insurance_claims','INSERT') OR
+    has_table_privilege('anon','public.insurance_claims','UPDATE') OR
+    has_table_privilege('anon','public.insurance_claims','DELETE') OR
+    has_table_privilege('anon','public.insurance_claims','TRUNCATE') OR
+    has_table_privilege('anon','public.insurance_claims','REFERENCES') OR
+    has_table_privilege('anon','public.insurance_claims','TRIGGER') OR
+    has_table_privilege('anon','public.insurance_claims','MAINTAIN') OR
+    has_table_privilege('anon','public.insurance_companies','SELECT') OR
+    has_table_privilege('anon','public.insurance_companies','INSERT') OR
+    has_table_privilege('anon','public.insurance_companies','UPDATE') OR
+    has_table_privilege('anon','public.insurance_companies','DELETE') OR
+    has_table_privilege('anon','public.insurance_companies','TRUNCATE') OR
+    has_table_privilege('anon','public.insurance_companies','REFERENCES') OR
+    has_table_privilege('anon','public.insurance_companies','TRIGGER') OR
+    has_table_privilege('anon','public.insurance_companies','MAINTAIN') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','SELECT') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','INSERT') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','UPDATE') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','DELETE') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','TRUNCATE') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','REFERENCES') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','TRIGGER') OR
+    has_table_privilege('anon','public.insurance_service_tariffs','MAINTAIN')
+  ),
+  'anonymous has no effective insurance-table privilege, including inherited PUBLIC grants'
+);
+
+SELECT ok(
+  NOT (
+    has_table_privilege('authenticated','public.insurance_cases','TRIGGER') OR
+    has_table_privilege('authenticated','public.insurance_cases','REFERENCES') OR
+    has_table_privilege('authenticated','public.insurance_claims','TRIGGER') OR
+    has_table_privilege('authenticated','public.insurance_claims','REFERENCES') OR
+    has_table_privilege('authenticated','public.insurance_companies','TRIGGER') OR
+    has_table_privilege('authenticated','public.insurance_companies','REFERENCES') OR
+    has_table_privilege('authenticated','public.insurance_service_tariffs','TRIGGER') OR
+    has_table_privilege('authenticated','public.insurance_service_tariffs','REFERENCES')
+  ),
+  'authenticated has no trigger or foreign-key-reference privileges on insurance tables'
+);
+
 SELECT is(
   (SELECT count(*)::integer
    FROM pg_class c
