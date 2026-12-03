@@ -542,3 +542,24 @@ Do not alter the helper's existing semantics or weaken other patient-read RPCs. 
 - Add explicit regression cases for a privileged test user attempting a non-test facility, a privileged test user reading TEST-0001, system_superuser with matching/missing active facility, non-test admin/IT-admin cross-facility access, ordinary staff matching/mismatched facility, patient self-access and patient ownership mismatch.
 
 Before creating the migration, verify the exact current function definition and helper signatures on the disposable replay target and reconcile why the hosted helper differs from the repository's 2026-10-02 migration. This correction is a source candidate only; no hosted function or ACL was changed.
+
+
+## Forward-only candidate: Patient Hub clinical snapshot test isolation — 2026-12-03
+
+Added:
+- `supabase/migrations/20261203100000_enforce_patient_snapshot_test_facility_boundary.sql`
+- `supabase/tests/database/patient_snapshot_test_facility_boundary_contract.sql`
+
+The candidate preserves the Patient Hub snapshot RPC signature, SECURITY DEFINER mode, empty search_path, authenticated grant, existing role gates, patient ownership fallback, role-filtered JSON shape and approved-only laboratory result filter.
+
+It adds a TEST-0001 check before all patient/staff role branches for every designated test user, including privileged staff and patient self-service accounts. For non-patient callers it then delegates facility authorization to the shared `assert_patient_facility_read_context(uuid)` helper before returning clinical data. This removes the snapshot's bespoke privileged-role bypass and makes staff reads follow the shared facility-read contract. Patient self-service continues to require the existing user-id/email ownership match; test patients additionally must belong to TEST-0001.
+
+The seven-assertion pgTAP contract checks signature preservation, test helper usage/order, shared facility helper usage before return, patient ownership check retention, SECURITY DEFINER/search_path/role ACL, and approved-only laboratory filtering.
+
+### Important remaining verification
+
+- The contract has not been executed.
+- No clean disposable replay has been run.
+- The live helper and function bodies were inspected read-only, but the historical migration chain that should produce them remains unreconciled.
+- The migration is a candidate only and has not been applied to the hosted project.
+- Before release, add behavior-level tests with controlled test identities for TEST-0001 success, non-test-facility rejection, privileged-role test account rejection, system_superuser selected-facility requirement, non-test admin/IT-admin cross-facility behavior, and patient ownership success/failure.
