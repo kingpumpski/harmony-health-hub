@@ -612,7 +612,7 @@ The migration revokes all direct client privileges on the four insurance relatio
 - SELECT on insurance cases and claims.
 - SELECT/INSERT/UPDATE/DELETE on insurer master data and tariffs.
 
-The 17-assertion pgTAP contract checks the absence of anonymous ACL entries, read-only claims/cases access, removal of authenticated TRUNCATE/MAINTAIN, and preservation of the master-data CRUD contract. It is a source candidate only; the test has not been executed and no hosted ACL was changed.
+The 19-assertion pgTAP contract checks the absence of anonymous ACL entries and effective privileges (including inherited PUBLIC grants), read-only claims/cases access, removal of authenticated TRUNCATE/MAINTAIN/TRIGGER/REFERENCES, and preservation of the master-data CRUD contract. It is a source candidate only; the test has not been executed and no hosted ACL was changed.
 
 ### Insurance RPC authorization findings
 
