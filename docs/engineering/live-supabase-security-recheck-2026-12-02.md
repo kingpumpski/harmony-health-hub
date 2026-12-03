@@ -711,3 +711,33 @@ The pgTAP contract declares 18 assertions covering signatures, test-first helper
 
 **Verification state: SOURCE CANDIDATE ONLY.** The source files and package registration were committed to the governance branch. The source script and pgTAP contract have not been executed. No controlled test identity has been impersonated, and no live function, ACL, active-facility selection, schema, data, test-mode configuration or migration ledger was changed. A clean PostgreSQL 17 replay remains blocked by unresolved historical migration collisions; no production deployment is authorized.
 
+
+
+## Insurance and billing RPC follow-up — read-only catalog review — 2026-12-03
+
+A risk-ranked read-only pass inspected the live definitions and effective authenticated EXECUTE status of insurance, billing, invoice, payment and coverage SECURITY DEFINER functions. The following are concrete review items; lexical absence of a facility helper is not by itself proof of an exploitable defect.
+
+### High-priority cross-facility read candidates
+
+- `get_insurance_claim_reconciliation_context(uuid[])` requires admin/accountant role but returns claim, patient-linked insurer and invoice insurance totals for the supplied claim IDs—or all matching claims when the argument is NULL. The function body contains no patient-facility assertion or active-facility predicate. Because authenticated callers can execute it, verify whether admin/accountant is intentionally a global role for this reconciliation screen. If not, scope each claim through the existing patient facility assertion and apply TEST-0001 isolation before returning any row.
+- `get_missing_billing_tariffs(uuid)` requires admin/accountant/front-desk role and returns open invoice items with missing tariffs. A NULL patient argument means all patients; the body has no facility predicate or patient facility assertion. Confirm whether the UI intentionally offers a global cross-facility queue. If not, require active facility context for ordinary staff and apply the shared patient assertion/test boundary to every returned patient.
+- `get_patient_invoice_summary(integer)` is a self-service RPC that selects a patient by `user_id = auth.uid()` or matching JWT email and returns that patient's invoices. It has no explicit TEST-0001 check or call to `assert_patient_facility_context`. The live assertion helper already evaluates test identity before admin/IT-admin exceptions, so this RPC should use that established patient boundary after resolving the patient profile, while preserving the self-service identity/email matching behavior.
+
+### Write-path review candidates
+
+- `reconcile_insurance_claim_to_invoice(uuid)` is admin/accountant-gated and locks a claim, verifies that its invoice belongs to the same patient, recalculates insurer linkage and approved amount, then updates the claim. It does not call `assert_patient_facility_context` and does not compare claim, invoice and patient facility IDs. This is a concrete candidate for the same patient/facility/invoice lineage checks already used by `transition_insurance_claim_canonical` and `update_insurance_claim_financials`.
+- `reconcile_discharge_billing(uuid)` is admin/accountant-gated and processes an accountant notification, calls `prepare_patient_billable_items`, marks the notification read and writes an audit event without an explicit patient facility assertion in its own body. The outer `create_discharge_insurance_claim` eventually calls `create_insurance_claim_draft`, which asserts patient facility context; however, the reconciliation RPC is independently exposed and must be reviewed on its own ACL and callers. Do not assume the later claim-draft assertion protects direct calls to the reconciliation function.
+- `create_discharge_insurance_claim(uuid,text,text)` delegates final claim creation to `create_insurance_claim_draft`, which calls `assert_patient_facility_context` and validates invoice patient/facility lineage. Its intermediate billing reconciliation call occurs before that assertion, but the enclosing transaction aborts if draft creation fails. The separately callable reconciliation RPC remains the stronger concern above.
+
+### Existing controls confirmed
+
+- `assert_patient_facility_context(uuid)` is already a fail-closed patient boundary: it rejects NULL/unattributed patient facility, resolves TEST-0001 before admin/IT-admin cross-facility exceptions, and otherwise requires active facility context for non-global users.
+- `create_insurance_claim_draft(...)`, `transition_insurance_claim_canonical(...)`, `update_insurance_claim_financials(...)`, `update_insurance_case(...)`, `set_patient_insurance_company(...)`, invoice payment selection and tariff adjustment paths call the patient facility assertion.
+- `patient_coverage_details(uuid)` checks patient facility and active facility for ordinary staff but has an admin/IT-admin cross-facility branch without its own explicit test-user branch. Its safety currently depends on the shared facility helper semantics and should be rechecked after the TEST-0001 helper candidate is validated.
+- Insurance company and service tariff maintenance functions are global configuration operations by design candidates; they should not be forced through patient facility predicates without confirming the product's intended global payer/catalogue model.
+
+### Disposition and next implementation gate
+
+No SQL migration was authored from this pass. The correct boundary for the two global billing queues depends on whether admin/accountant/front-desk roles are intentionally global in the application and on their actual UI callers. The self-service invoice summary and claim-to-invoice reconciliation have clearer candidate fixes, but should be implemented only after fetching their exact source callers, ACLs, dependent helpers and the current branch head, then adding source contracts plus controlled-identity pgTAP coverage.
+
+No live function, ACL, schema, row, Auth setting or migration ledger was changed. No production SQL was applied. These observations are read-only catalog findings and do not clear the historical migration identity or clean-replay gates.
