@@ -672,3 +672,16 @@ The source contract is registered as `npm run test:pharmacy-workspace-test-facil
 
 **Verification state: SOURCE CANDIDATE ONLY.** The source files and package registration were committed to the governance branch. The Node source contract has not yet been executed, and the pgTAP contract has not been run against a clean PostgreSQL 17/Supabase replay. The live function was inspected read-only; no hosted schema, data, ACL, configuration or migration ledger was changed. Historical migration reconciliation and production release gates remain blocked.
 
+## Shared TEST-0001 facility-helper inconsistency — next high-priority review — 2026-12-03
+
+A read-only review of the hosted facility-context helpers found a broader inconsistency that must be resolved before treating TEST-0001 isolation as complete:
+
+- `public.current_user_facility_id()` checks the `system_superuser` role before `hms_current_user_is_test_user()`. A designated test superuser therefore receives its stored active facility instead of being unconditionally bound to TEST-0001.
+- `public.set_active_facility_context(uuid)` explicitly exempts `system_superuser` from its test-facility selection restriction. A designated test superuser can select a non-test facility.
+- `public.current_user_has_facility_access(uuid)` expresses test-user restriction as one OR branch, followed by `has_facility_access(...)` and a private data-scope branch. The live `has_facility_access` helper independently grants system-superuser access to any facility, so the OR expression does not enforce the test boundary for a test superuser. Its test branch also treats a NULL facility as allowed.
+- The three functions are owned by postgres, SECURITY DEFINER, and currently executable by authenticated and service_role but not anon. Their live search_path settings are present; no ACL change is indicated by this finding.
+
+The helper is used by multiple SECURITY DEFINER RPCs, including clinical-result reads/acknowledgements, pending appointment/referral worklists and referral transitions. A lexical caller inventory found eleven public SECURITY DEFINER callers in addition to the helper itself. Some callers already apply a separate patient facility assertion or an explicit test-user condition; others rely on this helper or have legacy NULL-facility fallback branches. Therefore, changing the shared helper without reviewing those caller semantics could unintentionally widen or narrow access to unattributed legacy records.
+
+**Disposition: documented, not yet patched.** The next implementation tranche is to inspect each caller's treatment of NULL/unattributed facility rows and test-user identity, then update the shared helpers with a single fail-closed TEST-0001 branch and add controlled-identity database regression coverage. The intended outcome is that even a designated system superuser test account cannot select or read non-TEST-0001 operational data, while ordinary non-test system-superuser cross-facility behavior remains unchanged. No live helper, facility selection, schema, data or ACL was changed by this review.
+
