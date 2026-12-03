@@ -407,3 +407,28 @@ Do not add a guessed facility column or blanket policy rewrite. The correct forw
 The live `audit_patient_changes()` trigger writes complete OLD/NEW patient row snapshots to `patient_audit_log`. The Patient Audit UI currently selects and displays the `old_record` and `new_record` fields. The append-only ACL candidate above intentionally preserves that payload contract. Replacing it with changed-field names only requires a coordinated UI and database contract change; do not silently remove snapshot fields in a database-only migration.
 
 No live facility policy, receipt schema, trigger, RPC or audit payload was changed by this follow-up.
+
+
+## 2026-12-03 pharmacy receipt and patient-audit recheck — read-only
+
+A further read-only catalog check of hosted project `ygqoptvezotdqhtimdkr` examined `pharmacy_goods_receipts`, `pharmacy_inventory`, and `patient_audit_log`. No SQL mutation was issued.
+
+### Goods receipt approval trigger discrepancy
+
+The hosted `pharmacy_goods_receipts` relation has the expected approval columns (`status`, `approved_by`, `approved_at`, `rejection_reason`) and pharmacist/admin INSERT, UPDATE and DELETE RLS policies. However, the live trigger catalog returned only the operational audit trigger for this relation. It did **not** return the source-defined `apply_goods_receipt_trg`; the corresponding `public.apply_goods_receipt()` function was also absent from the queried live function catalog.
+
+The repository migration `20260503020500_53bc6e13-7a59-4b5a-87b9-dd5e8ac01223.sql` defines an approval-transition trigger that increments the linked inventory quantity when a receipt is approved. The hosted catalog observation therefore conflicts with that source expectation. Do not assume goods-receipt approval currently posts stock to inventory, and do not add a replacement trigger until migration identity/provenance and the intended live workflow are reconciled. This is a high-priority operational integrity blocker: approval records may not be reflected in inventory under the inspected hosted state.
+
+The table also still lacks a `facility_id` column. The existing receipt policies are role-based rather than inventory-facility-bound, so the previously recorded facility ownership question remains open.
+
+### Patient audit UI compatibility correction
+
+The current governance-branch `src/pages/PatientAudit.tsx` selects only `id, action, changed_at, changed_by, changed_fields` and displays the changed-field names. It does not select or display `old_record` or `new_record`. The earlier note in this report that the current Patient Audit screen reads those snapshot fields is stale and is corrected by this observation.
+
+The live `audit_patient_changes()` trigger still stores full OLD/NEW patient-row JSON snapshots for UPDATE events (and the relevant single snapshot for INSERT/DELETE). The UI currently avoids exposing those snapshots, but they remain stored in the audit table. Payload minimization is therefore a worthwhile privacy/data-minimization candidate, subject to a backward-compatibility review of any other consumers, exports, or administrative audit tooling. Do not remove the columns or rewrite historical audit records as part of a trigger-only change.
+
+### Live catalog scope and limits
+
+The three relations inspected have RLS enabled. `patient_audit_log` still has administrator INSERT/UPDATE/DELETE policies in the hosted catalog despite the append-only forward-only candidate existing in the repository branch; that candidate is not deployed. `pharmacy_goods_receipts` has the four previously observed policies (clinical-staff read and pharmacist/admin insert, update, delete). The inventory relation has facility-scoped read plus pharmacist/admin update/delete policies.
+
+These observations establish the catalog state returned by this read-only query only. They do not prove whether an omitted trigger was intentionally removed, whether the source migration was historically applied and later superseded, or whether an alternative stock-posting path exists elsewhere. Required next steps are to inspect all receipt writers and inventory adjustment RPCs, recover exact hosted migration execution evidence, and run a disposable replay before proposing a corrective migration. Production remains unchanged.
