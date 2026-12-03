@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(16);
+SELECT plan(17);
 SELECT has_function('public', 'get_patient_invoice_summary', ARRAY['integer']);
 SELECT has_function('public', 'reconcile_insurance_claim_to_invoice', ARRAY['uuid']);
 SELECT ok(position('hms_current_user_is_test_user' in pg_get_functiondef('public.get_patient_invoice_summary(integer)'::regprocedure)) > 0, 'invoice summary evaluates test identity');
