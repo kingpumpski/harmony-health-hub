@@ -439,3 +439,26 @@ These observations establish the catalog state returned by this read-only query 
 A read-only query of `supabase_migrations.schema_migrations` for versions beginning `20260503` returned no rows. This is consistent with the already documented hosted-ledger boundary (earliest hosted version `20260916002251`) and means the repository file `20260503020500_53bc6e13-7a59-4b5a-87b9-dd5e8ac01223.sql` is not evidence that this particular hosted project executed that migration. The absent trigger cannot be classified as a dropped deployed object on this evidence; it may reflect the known divergence between the historical repository migration set and the hosted reconstructed baseline.
 
 Do not restore the trigger by copying the old migration in isolation. First recover the hosted baseline/source provenance and determine whether an equivalent receipt-posting function exists under another name or whether current application workflows intentionally use a different stock-receipt path. Until then, goods-receipt approval-to-inventory posting remains unverified and must be treated as a release blocker for stock-receipt workflows.
+
+
+## 2026-12-03 receipt workflow caller and stock-path verification — read-only
+
+The source and hosted-catalog review was extended to the complete receipt-to-stock path.
+
+### Repository caller search
+
+Repository-wide searches for the exact relation name `pharmacy_goods_receipts` found its schema/type declarations and migration definitions, but no application component, Edge Function, or client RPC caller that creates, approves, rejects, or lists goods receipts. The pharmacy inventory bulk-import Edge Function explicitly tells users to use a Goods Receipt to add stock to an existing drug, but its actual write path calls `create_pharmacy_inventory_item` only for new inventory records; it does not write a goods-receipt row.
+
+The Patient Audit source on the governance branch was re-fetched and confirms the UI selects only `id, action, changed_at, changed_by, changed_fields`; it neither selects nor displays `old_record` / `new_record`. Those snapshots remain in the database, but the UI does not depend on them. The earlier compatibility statement that the UI reads snapshot fields is therefore incorrect and is superseded by this confirmation.
+
+### Hosted stock-path search
+
+A read-only search of public function definitions for references to `pharmacy_goods_receipts` or `pharmacy_inventory` returned no matching functions in the inspected catalog query. The relation columns confirm `pharmacy_goods_receipts.inventory_id` points to inventory and that `pharmacy_inventory` has `facility_id`; the receipt relation itself still has no facility key.
+
+This does not prove no stock changes can ever occur: direct authenticated table writes or an external workflow could exist. It does mean the inspected hosted database did not expose a receipt-posting trigger/function or an RPC implementation referencing the receipt relation, and the repository search did not locate an application receipt workflow. Do not describe goods-receipt approval as implemented or verified.
+
+### Engineering disposition
+
+Treat Goods Receipt as an incomplete/unverified workflow, not merely a missing trigger repair. Before implementing it, define the intended user journey and accounting/stock invariants: receipt creation must not change available stock; approval must post exactly once; rejection/cancellation must not post; corrections must use compensating movements rather than silently rewriting posted quantities; each receipt must be attributable to the inventory facility; and concurrent approvals must not double-post. The implementation should use a facility-scoped, authenticated RPC and an immutable stock-movement ledger with a unique receipt-to-posting relationship, plus tests for duplicate/concurrent approval and cross-facility attempts.
+
+No migration was authored for this workflow in this pass because the live schema and application callers do not establish an existing supported contract to preserve. The next safe implementation step is a design/source review against the existing inventory movement model and accounting conventions, followed by a forward-only migration candidate and pgTAP contract. No live schema, ACL, trigger, function or data was changed.
