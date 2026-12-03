@@ -741,3 +741,21 @@ A risk-ranked read-only pass inspected the live definitions and effective authen
 No SQL migration was authored from this pass. The correct boundary for the two global billing queues depends on whether admin/accountant/front-desk roles are intentionally global in the application and on their actual UI callers. The self-service invoice summary and claim-to-invoice reconciliation have clearer candidate fixes, but should be implemented only after fetching their exact source callers, ACLs, dependent helpers and the current branch head, then adding source contracts plus controlled-identity pgTAP coverage.
 
 No live function, ACL, schema, row, Auth setting or migration ledger was changed. No production SQL was applied. These observations are read-only catalog findings and do not clear the historical migration identity or clean-replay gates.
+
+
+## Patient invoice and claim reconciliation facility boundaries — forward-only candidates — 2026-12-03
+
+The UI caller review confirmed that `PatientPortal.tsx` and `Billing.tsx` call `get_patient_invoice_summary` for the authenticated patient's own invoices. `InsuranceClaims.tsx` supplies a bounded list of claim IDs to `get_insurance_claim_reconciliation_context` and invokes `reconcile_insurance_claim_to_invoice` for one claim at a time.
+
+Added:
+- `supabase/migrations/20261203160000_harden_patient_invoice_and_claim_reconciliation_facility_boundaries.sql`
+- `supabase/tests/database/patient_invoice_claim_facility_boundaries_contract.sql`
+- `scripts/patient-invoice-claim-facility-boundaries-contract.mjs`
+
+The invoice summary retains its existing exact-user-first and unlinked-email self-service identity resolution and response shape. It now checks designated test identities before returning invoice data, resolves TEST-0001, fails closed if that facility is unavailable and rejects a patient profile assigned to another facility. Ordinary patient self-service is not forced to set a staff active-facility context.
+
+Claim-to-invoice reconciliation retains its admin/accountant role gate, claim lock, closed-claim protection, insurer inheritance, insurance-total calculation, approval cap, audit event and return type. It now calls `assert_patient_facility_context` before mutation, share-locks the invoice, validates patient/invoice/claim facility lineage, and scopes eligible-insurer fallback to the authorized facility.
+
+A 14-assertion pgTAP contract covers function presence, TEST-0001 enforcement, self-service identity preservation, claim/invoice lineage, row locks and execute ACLs. The Node source contract is registered as `test:patient-invoice-claim-facility-boundaries` and added to the aggregate `npm test` chain.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Neither contract has been executed. No controlled test identity has been used, no clean PostgreSQL 17 replay has run, and no live database function, ACL, schema, row or migration ledger was changed. The global billing queue findings remain open pending confirmation of intended role scope and UI behavior. Historical migration reconciliation and production deployment gates remain blocked.
