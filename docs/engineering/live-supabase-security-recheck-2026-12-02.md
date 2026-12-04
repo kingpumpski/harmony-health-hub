@@ -856,7 +856,7 @@ Added source candidate:
 - `supabase/tests/database/discharge-claim-facility-replay-contract.sql`
 - `scripts/discharge-claim-facility-replay-contract.mjs`
 
-The candidate preserves the wrapper signature, SECURITY DEFINER mode, empty pinned search_path, role gate, handoff lock, reconciliation helper, claim-draft creation, audit event and return shape. It adds direct patient facility assertion, admission/patient facility matching, invoice row locking and invoice/patient/facility lineage validation. Active-claim replay now follows the hosted unique-index predicate: it considers all non-voided/non-rejected claims for the invoice, returns the existing claim only for the same payer, rejects a different payer explicitly, and permits a new draft after rejection or voiding.
+The candidate preserves the wrapper signature, SECURITY DEFINER mode, empty pinned search_path, role gate, handoff lock, reconciliation helper, claim-draft creation, audit event and return shape. It adds direct patient facility assertion, admission/patient facility matching, invoice row locking and invoice/patient/facility lineage validation. Existing active claims must also match the same patient and facility before they can be returned. Active-claim replay now follows the hosted unique-index predicate: it considers all non-voided/non-rejected claims for the invoice, returns the existing claim only for the same payer, rejects a different payer explicitly, and permits a new draft after rejection or voiding.
 
 The pgTAP contract declares twelve definition/catalog/ACL assertions. The Node source contract is registered in package scripts and the aggregate test chain.
 
