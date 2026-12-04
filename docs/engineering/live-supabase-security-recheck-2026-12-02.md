@@ -795,3 +795,25 @@ The candidate preserves the RPC signature, return columns, role gate, SECURITY D
 The pgTAP contract declares 13 assertions for function shape, role gate, invoice lineage, facility authorization, test-user exclusion, facility-matched insurer/item reads and ACLs. The Node source contract is registered in `package.json` and added to the aggregate `npm test` chain.
 
 **Verification state: SOURCE CANDIDATE ONLY.** The Node contract and pgTAP test have not been executed. No controlled identity was used, no clean PostgreSQL 17 replay was run, and no live database function, ACL, schema, data or migration ledger was changed. The candidate depends on the preceding TEST-0001 facility-helper correction and remains blocked by historical migration provenance and clean-replay gates.
+
+
+## Patient coverage read TEST-0001 boundary — forward-only candidate — 2026-12-04
+
+A fresh live definition review of `patient_coverage_details(uuid)` found that it enforces patient facility context for ordinary staff but skips the shared patient facility assertion for admin and IT-admin callers. Because this function is SECURITY DEFINER and returns payer/coverage information, an elevated test identity could otherwise use the admin exception to request coverage data for a patient outside TEST-0001. The function is called by visit-coverage activation, so the read path should enforce the same test-facility boundary independently.
+
+Added:
+- `supabase/migrations/20261204110000_enforce_test_facility_scope_in_patient_coverage_details.sql`
+- `supabase/tests/database/patient_coverage_test_facility_contract.sql`
+- `scripts/patient-coverage-test-facility-contract.mjs`
+
+The candidate preserves the role allowlist, return shape, active coverage and expiry filter, SECURITY DEFINER mode, pinned search_path and authenticated/service-role execute access. It invokes `assert_patient_facility_context(_patient_id)` after confirming patient existence and facility attribution, before the admin/IT-admin cross-facility exception. The shared assertion resolves TEST-0001 first for test identities while retaining the existing non-test global administrator behavior.
+
+The pgTAP contract declares eight assertions for function shape, shared facility assertion, fail-closed attribution, role gates, expiry filter and ACLs. The Node source contract is registered in `package.json` and added to the aggregate `npm test` chain.
+
+### Pharmacy Goods Receipt integrity review — implementation gate retained
+
+The hosted catalog confirms that `pharmacy_goods_receipts` has no facility column, while `pharmacy_inventory` is facility-attributed. The historical repository migration `20260503020500_53bc6e13-7a59-4b5a-87b9-dd5e8ac01223.sql` contains an approval trigger that increments stock on an approval transition, but the hosted project does not show that trigger/function. The old trigger also does not establish receipt-to-inventory facility lineage or an immutable, unique stock-posting record. The current inventory create/update RPCs accept stock quantities directly, so merely adding a receipt trigger would not close the stock-adjustment bypass.
+
+No Goods Receipt migration was added in this tranche. The workflow remains blocked pending a verified design covering facility-attributed receipts, batch/expiry linkage, maker-checker separation, one-time posting under concurrency, immutable compensating stock movements, and controlled migration of existing stock balances. Do not revive the historical trigger in isolation.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The new Node contract and pgTAP test have not been executed. No controlled test identity, clean PostgreSQL 17 replay or hosted migration was run. No live database function, ACL, schema, data or migration ledger was changed. Historical migration provenance and clean-replay gates remain in force.
