@@ -1,0 +1,17 @@
+BEGIN;
+SELECT plan(13);
+SELECT has_function('public', 'get_insurance_claim_reconciliation_context', ARRAY['uuid[]']);
+SELECT ok((SELECT prosecdef FROM pg_proc WHERE oid = 'public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure), 'RPC remains SECURITY DEFINER');
+SELECT ok(position('search_path=' in array_to_string((SELECT proconfig FROM pg_proc WHERE oid = 'public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure), ',')) > 0, 'RPC search_path remains pinned');
+SELECT ok(position('Accounts role required' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'accounts role gate remains');
+SELECT ok(position('i.patient_id = c.patient_id' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'invoice patient lineage is enforced');
+SELECT ok(position('COALESCE(c.facility_id, i.facility_id, p.facility_id)' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'claim invoice patient facility lineage is resolved');
+SELECT ok(position('public.current_user_has_facility_access' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'facility access is checked inside the RPC');
+SELECT ok(position('NOT v_test_user' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'global admin branch excludes test identities');
+SELECT ok(position('x.facility_id = COALESCE(c.facility_id, i.facility_id, p.facility_id)' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'eligible insurer fallback is facility matched');
+SELECT ok(position('ii.facility_id = i.facility_id' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'invoice item totals are facility matched');
+SELECT ok(position('p.status <> ''inactive''' in pg_get_functiondef('public.get_insurance_claim_reconciliation_context(uuid[])'::regprocedure)) > 0, 'inactive patients remain excluded');
+SELECT ok(NOT has_function_privilege('anon', 'public.get_insurance_claim_reconciliation_context(uuid[])', 'EXECUTE'), 'anon cannot execute reconciliation context');
+SELECT ok(has_function_privilege('authenticated', 'public.get_insurance_claim_reconciliation_context(uuid[])', 'EXECUTE'), 'authenticated retains reconciliation context');
+SELECT * FROM finish();
+ROLLBACK;
