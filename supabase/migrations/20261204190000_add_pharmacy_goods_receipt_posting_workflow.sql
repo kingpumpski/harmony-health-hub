@@ -112,6 +112,9 @@ BEGIN
   IF receipt.status = 'approved' AND receipt.posted_movement_id IS NOT NULL THEN
     RETURN receipt;
   END IF;
+  IF receipt.received_by = uid THEN
+    RAISE EXCEPTION 'The Goods Receipt creator cannot approve their own receipt';
+  END IF;
   IF receipt.status <> 'pending' OR receipt.posted_movement_id IS NOT NULL THEN
     RAISE EXCEPTION 'Only an unposted pending Goods Receipt can be approved';
   END IF;
