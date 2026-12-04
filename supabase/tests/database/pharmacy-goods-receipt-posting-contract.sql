@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(19);
+SELECT plan(20);
 
 SELECT ok(
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='pharmacy_goods_receipts' AND column_name='facility_id'),
@@ -111,6 +111,13 @@ SELECT ok(
   AND pg_get_functiondef('public.approve_pharmacy_goods_receipt(uuid)'::regprocedure)
     LIKE '%The Goods Receipt creator cannot approve their own receipt%',
   'Goods Receipt approval requires a different user from the creator'
+);
+SELECT ok(
+  pg_get_functiondef('public.create_pharmacy_goods_receipt(uuid,integer,numeric,text,text)'::regprocedure)
+    LIKE '%item.expiry_date IS NULL%'
+  AND pg_get_functiondef('public.approve_pharmacy_goods_receipt(uuid)'::regprocedure)
+    LIKE '%item.expiry_date IS NULL%',
+  'Goods Receipt creation and approval require a recorded, non-expired batch expiry'
 );
 SELECT * FROM finish();
 ROLLBACK;
