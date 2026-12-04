@@ -59,7 +59,10 @@ BEGIN
   IF NOT FOUND OR NOT item.active THEN
     RAISE EXCEPTION 'Active inventory item is not available in the current facility';
   END IF;
-  IF item.expiry_date IS NOT NULL AND item.expiry_date < CURRENT_DATE THEN
+  IF item.expiry_date IS NULL THEN
+    RAISE EXCEPTION 'Expiry date is required before stock can be received';
+  END IF;
+  IF item.expiry_date < CURRENT_DATE THEN
     RAISE EXCEPTION 'Expired inventory batches cannot receive new stock';
   END IF;
 
@@ -129,7 +132,10 @@ BEGIN
   IF NOT FOUND OR NOT item.active THEN
     RAISE EXCEPTION 'Receipt inventory item is missing or inactive in this facility';
   END IF;
-  IF item.expiry_date IS NOT NULL AND item.expiry_date < CURRENT_DATE THEN
+  IF item.expiry_date IS NULL THEN
+    RAISE EXCEPTION 'Expiry date is required before stock can be posted';
+  END IF;
+  IF item.expiry_date < CURRENT_DATE THEN
     RAISE EXCEPTION 'Expired inventory batches cannot receive stock';
   END IF;
   IF receipt.expiry_date IS DISTINCT FROM item.expiry_date THEN
