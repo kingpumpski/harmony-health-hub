@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(16);
 
 SELECT ok(
   to_regprocedure('public.create_pharmacy_inventory_item(text,text,text,text,text,text,text,date,integer,integer,numeric,text)') IS NOT NULL,
@@ -90,6 +90,17 @@ SELECT ok(
   AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'DELETE')
   AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'TRUNCATE'),
   'service role retains operational pharmacy inventory access'
+);
+
+SELECT ok(
+  (SELECT relrowsecurity FROM pg_class WHERE oid='public.pharmacy_inventory'::regclass)
+  AND EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='pharmacy_inventory'
+      AND policyname='pharmacy_inventory_facility_read'
+      AND cmd='SELECT'
+  ),
+  'facility-scoped pharmacy inventory read policy remains active'
 );
 
 SELECT * FROM finish();
