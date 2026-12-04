@@ -28,6 +28,8 @@ for (const needle of [
   "'goods_receipt', receipt.id",
   'posted_movement_id = movement_id',
   'A rejection reason of at least ten characters is required',
+  'Expiry date is required before stock can be received',
+  'Expiry date is required before stock can be posted',
   "SET status = 'rejected'",
   'WHERE gr.facility_id = fid',
   'FROM PUBLIC, anon, authenticated',
