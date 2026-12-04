@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(15);
 
 SELECT ok(
   to_regprocedure('public.create_pharmacy_inventory_item(text,text,text,text,text,text,text,date,integer,integer,numeric,text)') IS NOT NULL,
@@ -62,6 +62,34 @@ SELECT ok(
   pg_get_functiondef('public.update_pharmacy_inventory_item(uuid,text,text,text,text,text,text,text,date,integer,integer,numeric,text,numeric,numeric,text)'::regprocedure)
     LIKE '%WHERE id = _item_id AND facility_id = v_facility AND active%',
   'inventory metadata update remains facility-bound'
+);
+
+
+SELECT ok(
+  NOT has_table_privilege('anon', 'public.pharmacy_inventory', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.pharmacy_inventory', 'TRUNCATE')
+  AND NOT has_table_privilege('anon', 'public.pharmacy_inventory', 'TRIGGER')
+  AND NOT has_table_privilege('anon', 'public.pharmacy_inventory', 'MAINTAIN'),
+  'anonymous role has no direct pharmacy inventory privileges'
+);
+SELECT ok(
+  has_table_privilege('authenticated', 'public.pharmacy_inventory', 'SELECT')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'INSERT')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'UPDATE')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'DELETE')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'TRUNCATE')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'TRIGGER')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'MAINTAIN')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_inventory', 'REFERENCES'),
+  'authenticated pharmacy inventory table access is read-only'
+);
+SELECT ok(
+  has_table_privilege('service_role', 'public.pharmacy_inventory', 'SELECT')
+  AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'INSERT')
+  AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'UPDATE')
+  AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'DELETE')
+  AND has_table_privilege('service_role', 'public.pharmacy_inventory', 'TRUNCATE'),
+  'service role retains operational pharmacy inventory access'
 );
 
 SELECT * FROM finish();
