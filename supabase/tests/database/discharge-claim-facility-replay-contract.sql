@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 SELECT ok(
   EXISTS (
@@ -108,6 +108,16 @@ SELECT ok(
    WHERE n.nspname='public' AND p.proname='create_discharge_insurance_claim'
      AND pg_get_function_identity_arguments(p.oid)='_notification_id uuid, _payer_name text, _member_number text'),
   'existing discharge reconciliation workflow remains the source of billable totals'
+);
+
+
+SELECT ok(
+  (SELECT pg_get_functiondef(p.oid) ILIKE '%v_existing_patient_id IS DISTINCT FROM v_patient_id%'
+     AND pg_get_functiondef(p.oid) ILIKE '%v_existing_facility_id IS DISTINCT FROM v_patient_facility%'
+   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public' AND p.proname='create_discharge_insurance_claim'
+     AND pg_get_function_identity_arguments(p.oid)='_notification_id uuid, _payer_name text, _member_number text'),
+  'existing active claim patient and facility lineage must match the invoice'
 );
 
 SELECT * FROM finish();
