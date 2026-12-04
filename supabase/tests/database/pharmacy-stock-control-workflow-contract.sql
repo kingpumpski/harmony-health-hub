@@ -1,0 +1,18 @@
+BEGIN;
+SELECT plan(14);
+SELECT has_table('public','pharmacy_stock_control_requests','stock-control request table exists');
+SELECT has_column('public','pharmacy_stock_control_requests','facility_id','facility is recorded');
+SELECT has_column('public','pharmacy_stock_control_requests','posted_movement_id','posted movement is linked');
+SELECT has_function('public','create_pharmacy_stock_control_request',ARRAY['uuid','text','integer','text'],'request RPC exists');
+SELECT has_function('public','approve_pharmacy_stock_control_request',ARRAY['uuid'],'approval RPC exists');
+SELECT has_function('public','reject_pharmacy_stock_control_request',ARRAY['uuid','text'],'rejection RPC exists');
+SELECT has_function('public','get_pharmacy_stock_control_requests',ARRAY['integer'],'facility read RPC exists');
+SELECT ok(NOT has_table_privilege('anon','public.pharmacy_stock_control_requests','SELECT'),'anon cannot read request table');
+SELECT ok(NOT has_table_privilege('authenticated','public.pharmacy_stock_control_requests','INSERT'),'authenticated cannot directly insert requests');
+SELECT ok(NOT has_table_privilege('authenticated','public.pharmacy_stock_control_requests','UPDATE'),'authenticated cannot directly alter requests');
+SELECT ok(NOT has_table_privilege('authenticated','public.pharmacy_stock_control_requests','DELETE'),'authenticated cannot directly delete requests');
+SELECT ok(has_function_privilege('authenticated','public.approve_pharmacy_stock_control_request(uuid)','EXECUTE'),'authenticated can use approval RPC');
+SELECT ok(NOT has_function_privilege('anon','public.approve_pharmacy_stock_control_request(uuid)','EXECUTE'),'anon cannot approve requests');
+SELECT ok(NOT has_function_privilege('anon','public.create_pharmacy_stock_control_request(uuid,text,integer,text)','EXECUTE'),'anon cannot create requests');
+SELECT * FROM finish();
+ROLLBACK;
