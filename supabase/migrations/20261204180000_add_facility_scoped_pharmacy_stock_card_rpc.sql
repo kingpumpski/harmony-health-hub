@@ -94,7 +94,7 @@ BEGIN
   FROM movement_rows m
   WHERE (_from IS NULL OR m.created_at >= _from)
     AND (_to IS NULL OR m.created_at < _to)
-  ORDER BY m.created_at, m.id
+  ORDER BY m.created_at DESC, m.id DESC
   LIMIT _limit
   OFFSET _offset;
 END;
