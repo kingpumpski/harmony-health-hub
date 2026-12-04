@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
           if (!str(row.drug_name)) throw new Error('drug_name is required');
           const qty = Number(row.stock_quantity ?? 0); const price = Number(row.unit_price ?? 0); const reorder = Number(row.reorder_level ?? 20);
           if (![qty, price, reorder].every((n) => Number.isFinite(n) && n >= 0)) throw new Error('stock_quantity, unit_price and reorder_level must be 0 or more');
+          if (qty !== 0) throw new Error('Bulk import can create zero-stock catalogue items only. Record opening stock through the controlled Goods Receipt workflow when available.');
           let q = db.from('pharmacy_inventory').select('id').ilike('drug_name', str(row.drug_name));
           q = str(row.strength) ? q.ilike('strength', str(row.strength)) : q.is('strength', null);
           q = str(row.form) ? q.ilike('form', str(row.form)) : q;
