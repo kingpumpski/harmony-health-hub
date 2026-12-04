@@ -41,11 +41,14 @@ for (const needle of [
 }
 
 for (const needle of [
-  'SELECT plan(16)',
+  'SELECT plan(19)',
   'opening balances and stock issue movements reconcile to the inventory projection',
   'dispense confirmation appends one source-linked movement in its transaction',
   'POS confirmation appends one source-linked movement in its transaction',
   'stock movement update and delete operations are blocked',
+  'inventory facility attribution is immutable after movement history exists',
+  'anonymous role has no non-row-level stock movement privileges',
+  'authenticated role has no non-row-level stock movement privileges',
 ]) {
   if (!dispense.includes(needle)) {
     throw new Error('Pharmacy stock movement database contract missing: ' + needle);
