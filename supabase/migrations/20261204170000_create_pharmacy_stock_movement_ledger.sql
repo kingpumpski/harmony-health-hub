@@ -113,6 +113,33 @@ CREATE TRIGGER pharmacy_stock_movement_append_only
   FOR EACH ROW
   EXECUTE FUNCTION private.reject_pharmacy_stock_movement_mutation();
 
+CREATE OR REPLACE FUNCTION private.guard_pharmacy_inventory_facility_after_movements()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.facility_id IS DISTINCT FROM OLD.facility_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.pharmacy_stock_movements m
+      WHERE m.inventory_id = OLD.id
+    ) THEN
+    RAISE EXCEPTION 'Inventory facility cannot be reassigned after stock movement history exists; use a controlled transfer workflow';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.guard_pharmacy_inventory_facility_after_movements()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER pharmacy_inventory_facility_movement_history_guard
+  BEFORE UPDATE OF facility_id ON public.pharmacy_inventory
+  FOR EACH ROW
+  EXECUTE FUNCTION private.guard_pharmacy_inventory_facility_after_movements();
+
 CREATE OR REPLACE FUNCTION public.confirm_pharmacy_dispense(_plan_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
