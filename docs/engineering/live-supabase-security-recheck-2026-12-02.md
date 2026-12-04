@@ -861,3 +861,12 @@ The candidate preserves the wrapper signature, SECURITY DEFINER mode, empty pinn
 The pgTAP contract declares twelve definition/catalog/ACL assertions. The Node source contract is registered in package scripts and the aggregate test chain.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Neither the Node contract nor pgTAP contract has been executed. No discharge claims, invoices, admissions, notifications, ACLs, hosted functions or migration-ledger entries were modified. The candidate remains blocked by historical migration provenance and clean PostgreSQL 17 replay gates.
+
+
+## 2026-12-04 — insurance claim event relation runtime blocker
+
+A read-only hosted catalog check found that `public.insurance_claim_events` does not exist, while the live `transition_insurance_claim_canonical(uuid,text,numeric,numeric,text,text)` function inserts into that relation after changing claim state. The claim-transition RPC therefore has a missing runtime dependency and may fail when invoked. The repository's historical creator is embedded in migration `20260912024500_global_hims_inpatient_emergency_theatre_insurance.sql`, which is part of the already-blocked duplicate-version/schema-conflict group; replaying that large migration is not a safe repair.
+
+A narrowly scoped forward-only candidate, `20261204140000_restore_insurance_claim_event_relation.sql`, recreates only the event relation's historically declared columns and claim/time index. It enables RLS, permits authenticated read-only access only for permitted roles with facility access to the parent claim, and reserves writes for trusted workflow functions/service role. The candidate includes a 10-assertion pgTAP contract and a Node source contract.
+
+The hosted database was not changed. The migration candidate, Node contract and pgTAP contract have not been executed. Deployment remains blocked pending migration provenance reconciliation and clean PostgreSQL 17 replay. This candidate does not resolve the separate need for structured payer remittance/settlement evidence before a claim can be marked paid.
