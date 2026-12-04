@@ -43,10 +43,22 @@ Contracts:
 - Registered the source contract in `package.json` and the aggregate test chain.
 - Extended `scripts/bulk-import-regression.mjs` to cover rejection of non-zero pharmacy opening stock and acceptance of zero-stock catalogue import.
 
+## Stock movement ledger candidate
+
+A follow-on candidate migration, `20261204170000_create_pharmacy_stock_movement_ledger.sql`, now establishes an append-only `pharmacy_stock_movements` relation.
+
+- It snapshots every non-zero existing inventory balance as an explicitly labelled `legacy_opening_balance`; it does not invent historic receipt documents or actors.
+- The snapshot includes unattributed rows with a NULL facility, preserving their unknown ownership rather than assigning a facility.
+- It enforces unique source-event/inventory identity, non-zero quantity deltas, facility equality with the inventory item, and append-only movement rows.
+- It replaces the dispense and POS confirmation RPC bodies without changing their signatures, role/facility checks, SECURITY DEFINER mode, or pinned search_path. Each stock decrement and corresponding movement insert occur in the same transaction.
+- It grants no direct table access to anon, authenticated, or service_role. The ledger is not yet exposed through a client read API.
+
+Added a 16-assertion pgTAP contract and a Node source contract, registered in the aggregate test chain. Neither has been executed yet.
+
 ## Deliberate non-goals and remaining risks
 
-- No immutable stock-movement or batch ledger has been created yet.
-- Dispensing and POS still decrement aggregate stock through their existing server-authoritative RPCs; their movement-ledger integration remains a separate vertical slice.
+- The movement ledger now records cutover opening balances and dispense/POS issues, but batch-level lineage and the full receipt/return/transfer/reversal workflows are not yet implemented.
+- Dispensing and POS now append matching movement rows in their server-authoritative RPC transactions; concurrent and replay behavior still requires database contract execution in a disposable environment.
 - Goods Receipt approval/posting is not yet implemented.
 - The five inventory records without facility attribution remain unresolved and must be reconciled only with source evidence.
 - This migration does not alter existing stock quantities or claim to reconcile historical balances.
