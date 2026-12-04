@@ -20,7 +20,7 @@ const PREVIEW_ROWS = 10;
 
 const schemas: Record<Entity, { label: string; required: string[]; description: string }> = {
   patients: { label: 'Patients', required: ['first_name', 'last_name'], description: 'Patient demographic and registration data.' },
-  pharmacy_inventory: { label: 'Pharmacy inventory', required: ['drug_name'], description: 'Opening stock and medicine master data.' },
+  pharmacy_inventory: { label: 'Pharmacy inventory', required: ['drug_name'], description: 'Medicine master data only. Imported items start at zero stock; opening quantities must wait for the controlled Goods Receipt workflow.' },
   icd_codes: { label: 'ICD-10 codes', required: ['code', 'description'], description: 'ICD-10 reference data.' },
   stg_diagnoses: { label: 'Ghana STG diagnoses', required: ['code', 'display_name'], description: 'Ghana Standard Treatment Guidelines diagnosis/reference data. Current/licensed source files should be supplied by the facility.' },
   service_tariffs: { label: 'Services & tariffs', required: ['service_code', 'service_name', 'amount'], description: 'Billable services, departments, units and GHS tariffs used by orders and billing.' },
