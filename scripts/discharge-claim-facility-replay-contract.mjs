@@ -17,7 +17,7 @@ assert.match(migration, /v_existing_payer IS DISTINCT FROM v_payer/i);
 assert.match(migration, /pg_catalog\.pg_advisory_xact_lock/i);
 assert.match(migration, /REVOKE ALL ON FUNCTION public\.create_discharge_insurance_claim\(uuid,text,text\) FROM PUBLIC, anon/i);
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.create_discharge_insurance_claim\(uuid,text,text\) TO authenticated, service_role/i);
-assert.match(databaseContract, /SELECT plan\(12\)/i);
+assert.match(databaseContract, /SELECT plan\(13\)/i);
 assert.equal(packageJson.scripts['test:discharge-claim-facility-replay'], 'node scripts/discharge-claim-facility-replay-contract.mjs');
 
 console.log('discharge claim facility/replay source contract passed');
