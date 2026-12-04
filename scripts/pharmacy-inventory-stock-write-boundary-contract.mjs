@@ -45,13 +45,14 @@ for (const needle of [
 }
 
 for (const needle of [
-  'SELECT plan(15)',
+  'SELECT plan(16)',
   'COALESCE(_stock_quantity, 0) <> 0',
   '_stock_quantity IS DISTINCT FROM r.stock_quantity',
   'NOT LIKE \'%stock_quantity = COALESCE(_stock_quantity%',
   'facility_id = v_facility',
   'authenticated pharmacy inventory table access is read-only',
   'anonymous role has no direct pharmacy inventory privileges',
+  'facility-scoped pharmacy inventory read policy remains active',
 ]) {
   if (!databaseContract.includes(needle)) {
     throw new Error('Pharmacy inventory database contract missing: ' + needle);
