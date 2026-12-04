@@ -840,3 +840,24 @@ The candidate preserves the RPC signature, JSON result shape, SECURITY DEFINER m
 The pgTAP contract declares ten catalog/definition/ACL assertions. The Node source contract is registered in the package scripts and aggregate test chain.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Neither the Node contract nor pgTAP test has been executed. No test payment, disposable PostgreSQL 17 replay, controlled role session or hosted migration was run. No live payment, invoice, schema, ACL or migration-ledger data was changed. The candidate remains blocked by the unresolved historical migration inventory and clean-replay gates.
+
+
+## Discharge insurance claim facility and active-replay boundary — forward-only candidate — 2026-12-04
+
+A read-only review of the hosted `create_discharge_insurance_claim(uuid,text,text)` wrapper, its underlying billing helpers, and the `insurance_claims_invoice_active_unique_idx` index found a mismatch:
+
+- The unique index permits only one active claim per invoice and treats both `voided` and `rejected` claims as inactive.
+- The wrapper searched by both invoice and payer and excluded only `voided`. A rejected claim could therefore be returned as if it were still active, while an active claim for a different payer could be missed and lead to a unique-index failure.
+- The wrapper relied on downstream billing functions for patient facility enforcement instead of asserting the patient/test-facility boundary directly.
+- Hosted admissions currently include two records with unresolved facility lineage: one has no facility and one does not match its patient's facility. No data was changed. The candidate intentionally fails closed for a discharge admission unless its facility exactly matches the patient facility; those records require separately evidenced reconciliation before this workflow can succeed for them.
+
+Added source candidate:
+- `supabase/migrations/20261204130000_harden_discharge_claim_facility_and_active_replay_boundary.sql`
+- `supabase/tests/database/discharge-claim-facility-replay-contract.sql`
+- `scripts/discharge-claim-facility-replay-contract.mjs`
+
+The candidate preserves the wrapper signature, SECURITY DEFINER mode, empty pinned search_path, role gate, handoff lock, reconciliation helper, claim-draft creation, audit event and return shape. It adds direct patient facility assertion, admission/patient facility matching, invoice row locking and invoice/patient/facility lineage validation. Active-claim replay now follows the hosted unique-index predicate: it considers all non-voided/non-rejected claims for the invoice, returns the existing claim only for the same payer, rejects a different payer explicitly, and permits a new draft after rejection or voiding.
+
+The pgTAP contract declares twelve definition/catalog/ACL assertions. The Node source contract is registered in package scripts and the aggregate test chain.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Neither the Node contract nor pgTAP contract has been executed. No discharge claims, invoices, admissions, notifications, ACLs, hosted functions or migration-ledger entries were modified. The candidate remains blocked by historical migration provenance and clean PostgreSQL 17 replay gates.
