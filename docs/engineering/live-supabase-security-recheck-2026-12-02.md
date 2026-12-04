@@ -779,3 +779,19 @@ The database contract declares nine assertions covering function signature, help
 The earlier concern about `reconcile_discharge_billing` is narrowed after inspecting its live callee: it always invokes `prepare_patient_billable_items`, and that helper calls `assert_patient_facility_context(_patient_id)` before invoice locking or billing materialization. The outer reconciliation transaction therefore inherits this patient facility guard before it updates the accountant notification. The direct helper-mediated path is not currently a separate missing facility assertion; retain it in the caller-level regression suite rather than adding a redundant wrapper patch.
 
 **Verification state: SOURCE CANDIDATE ONLY.** Neither the new source contract nor pgTAP test has been executed. No controlled test identity, clean PostgreSQL 17 replay or hosted migration was run. No live function, ACL, schema, data or migration ledger was changed. The candidate depends on the shared helper migration and remains blocked by unresolved historical migration provenance.
+
+
+## Insurance claim reconciliation context facility scope — forward-only candidate — 2026-12-04
+
+A live catalog review found that `get_insurance_claim_reconciliation_context(uuid[])` enforced an admin/accountant role check but did not independently constrain claim rows to the caller's facility. The UI first loads claims through the operational-workspace Edge Function and then passes those IDs to this RPC; that prior filter is not a security boundary because the SECURITY DEFINER RPC is directly callable with arbitrary IDs by an authenticated admin/accountant.
+
+Added:
+- `supabase/migrations/20261204100000_scope_insurance_claim_reconciliation_context_to_facility.sql`
+- `supabase/tests/database/insurance_claim_reconciliation_context_facility_contract.sql`
+- `scripts/insurance-claim-reconciliation-context-facility-contract.mjs`
+
+The candidate preserves the RPC signature, return columns, role gate, SECURITY DEFINER mode, pinned empty search_path and authenticated/service-role execution. It joins the canonical invoice and requires invoice patient lineage to match the claim. For non-global callers it resolves claim/invoice/patient facility attribution, rejects conflicting lineage, and applies `current_user_has_facility_access` inside the RPC. Only a non-test admin with no active facility retains the existing global administrator view; designated test identities cannot use that bypass. Eligible insurance-case fallback and invoice-item totals are matched to the resolved invoice/patient facility to avoid crossing facility data while assembling the context.
+
+The pgTAP contract declares 13 assertions for function shape, role gate, invoice lineage, facility authorization, test-user exclusion, facility-matched insurer/item reads and ACLs. The Node source contract is registered in `package.json` and added to the aggregate `npm test` chain.
+
+**Verification state: SOURCE CANDIDATE ONLY.** The Node contract and pgTAP test have not been executed. No controlled identity was used, no clean PostgreSQL 17 replay was run, and no live database function, ACL, schema, data or migration ledger was changed. The candidate depends on the preceding TEST-0001 facility-helper correction and remains blocked by historical migration provenance and clean-replay gates.
