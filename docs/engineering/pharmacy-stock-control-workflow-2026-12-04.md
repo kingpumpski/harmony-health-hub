@@ -15,4 +15,4 @@ Contracts:
 - pgTAP: `supabase/tests/database/pharmacy-stock-control-workflow-contract.sql` (14 assertions).
 - Node source contract: `scripts/pharmacy-stock-control-workflow-contract.mjs`.
 
-The Pharmacy UI has not yet been connected to these RPCs. No migration or test has been applied/executed against hosted Supabase. Transfers, supplier evidence, receipt cancellation and reconciliation of legacy unassigned stock remain separate follow-up work.
+The Pharmacy UI is connected to these RPCs through a dedicated Stock control tab. Authorized pharmacy users can submit requests, inspect the facility-scoped review history, approve requests created by another user, or reject them with a reason. The source contract checks both database safeguards and UI wiring. No migration or test has been applied/executed against hosted Supabase. Transfers, supplier evidence, receipt cancellation and reconciliation of legacy unassigned stock remain separate follow-up work.
