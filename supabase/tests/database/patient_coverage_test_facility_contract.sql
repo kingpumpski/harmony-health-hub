@@ -1,0 +1,12 @@
+BEGIN;
+SELECT plan(8);
+SELECT has_function('public', 'patient_coverage_details', ARRAY['uuid']);
+SELECT ok(position('public.assert_patient_facility_context(_patient_id)' in pg_get_functiondef('public.patient_coverage_details(uuid)'::regprocedure)) > 0, 'coverage read invokes shared patient facility assertion');
+SELECT ok(position('Patient facility attribution is unresolved' in pg_get_functiondef('public.patient_coverage_details(uuid)'::regprocedure)) > 0, 'unattributed patient fails closed');
+SELECT ok(position('public.has_role(uid,''admin''::public.app_role)' in pg_get_functiondef('public.patient_coverage_details(uuid)'::regprocedure)) > 0, 'admin role gate remains');
+SELECT ok(position('public.has_role(uid,''it_admin''::public.app_role)' in pg_get_functiondef('public.patient_coverage_details(uuid)'::regprocedure)) > 0, 'IT admin role gate remains');
+SELECT ok(position('p.insurance_expiry IS NULL OR p.insurance_expiry>=CURRENT_DATE' in pg_get_functiondef('public.patient_coverage_details(uuid)'::regprocedure)) > 0, 'coverage expiry filter remains');
+SELECT ok(NOT has_function_privilege('anon', 'public.patient_coverage_details(uuid)', 'EXECUTE'), 'anon cannot execute coverage read');
+SELECT ok(has_function_privilege('authenticated', 'public.patient_coverage_details(uuid)', 'EXECUTE'), 'authenticated retains coverage read');
+SELECT * FROM finish();
+ROLLBACK;
