@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(19);
 
 SELECT ok(
   to_regclass('public.pharmacy_stock_movements') IS NOT NULL,
@@ -131,6 +131,18 @@ SELECT ok(
   AND NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'MAINTAIN')
   AND NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'REFERENCES'),
   'authenticated role has no non-row-level stock movement privileges'
+);
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.pharmacy_inventory'::regclass
+      AND tgname='pharmacy_inventory_facility_movement_history_guard'
+      AND NOT tgisinternal
+  )
+  AND pg_get_functiondef('private.guard_pharmacy_inventory_facility_after_movements()'::regprocedure)
+    LIKE '%stock movement history exists%',
+  'inventory facility attribution is immutable after movement history exists'
 );
 SELECT * FROM finish();
 ROLLBACK;
