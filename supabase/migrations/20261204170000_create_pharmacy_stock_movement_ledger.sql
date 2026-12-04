@@ -161,7 +161,7 @@ BEGIN
   WHERE id = p.service_order_id
   FOR UPDATE;
   IF NOT FOUND OR so.patient_id <> p.patient_id
-    OR so.related_entity_id <> p.prescription_id
+    OR so.related_entity_id IS DISTINCT FROM p.prescription_id
     OR so.facility_id IS DISTINCT FROM pf THEN
     RAISE EXCEPTION 'Dispensing service order facility linkage is invalid';
   END IF;
