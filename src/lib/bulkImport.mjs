@@ -15,7 +15,7 @@ export const IMPORT_SCHEMAS = {
     required: ['drug_name'],
     optional: ['generic_name', 'strength', 'form', 'stock_quantity', 'reorder_level', 'unit_price', 'supplier', 'batch_number', 'expiry_date'],
     types: { stock_quantity: 'int', reorder_level: 'int', unit_price: 'money', expiry_date: 'date' },
-    sample: { drug_name: 'Paracetamol', generic_name: 'Acetaminophen', strength: '500mg', form: 'tablet', stock_quantity: 500, reorder_level: 50, unit_price: 0.5, supplier: 'MedSupply Ghana', expiry_date: '2027-12-31' },
+    sample: { drug_name: 'Paracetamol', generic_name: 'Acetaminophen', strength: '500mg', form: 'tablet', stock_quantity: 0, reorder_level: 50, unit_price: 0.5, supplier: 'MedSupply Ghana', expiry_date: '2027-12-31' },
     dedupeKeys: [['drug_name', 'strength', 'form', 'batch_number']],
   },
   icd_codes: {
@@ -168,6 +168,9 @@ export const prepareImport = (entity, rawRows, headers = []) => {
       if (error) errs.push(`${col}: ${error}`); else if (value !== null) clean[col] = value;
     }
     for (const r of schema.required) if (clean[r] === undefined && !errs.some((e) => e.startsWith(r + ':'))) errs.push(`${r} is required`);
+    if (entity === 'pharmacy_inventory' && Number(clean.stock_quantity ?? 0) !== 0) {
+      errs.push('stock_quantity must be 0; opening stock must be recorded through the controlled Goods Receipt workflow');
+    }
     if (errs.length) { issues.push({ row: sourceRow, reason: errs.join('; ') }); continue; }
     let dupOf = null;
     for (const keys of schema.dedupeKeys) { const k = dedupeKey(clean, keys); if (k && seen.has(k)) { dupOf = seen.get(k); break; } }
