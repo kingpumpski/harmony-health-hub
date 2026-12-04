@@ -819,3 +819,24 @@ No Goods Receipt migration was added in this tranche. The workflow remains block
 **Verification state: SOURCE CANDIDATE ONLY.** The new Node contract and pgTAP test have not been executed. No controlled test identity, clean PostgreSQL 17 replay or hosted migration was run. No live database function, ACL, schema, data or migration ledger was changed. Historical migration provenance and clean-replay gates remain in force.
  
 
+
+
+## Invoice payment reference replay and open-invoice boundary — forward-only candidate — 2026-12-04
+
+A read-only review of the hosted `pay_selected_invoice_items(uuid,uuid[],text,text)` definition and its `Billing.tsx` caller found two mismatches with the repository's expected payment contract:
+
+- The hosted RPC has a unique partial index on `(invoice_id, lower(trim(reference)))`, but it does not implement the idempotent replay branch asserted by `security_access_contract.sql`. A retry with the same external reference is rejected by the unique index instead of returning the original payment, while the caller currently treats any RPC error as a failed collection.
+- The hosted RPC locks the invoice and selected invoice items and validates patient/item facility lineage, but the live definition does not reject a new payment against an invoice whose status is already `paid` or otherwise closed. The invoice-total trigger derives `pending`, `partially_paid`, or `paid` from payment rows; the explicit open-state guard is still required at the collection boundary.
+
+The UI passes the user-entered payment reference through `_reference`; it does not generate a separate request token. The hosted unique index is per invoice and normalized reference. The current `payments` trigger fills facility lineage from the patient and the payment row defaults to `completed`.
+
+Added forward-only source candidate:
+- `supabase/migrations/20261204120000_harden_invoice_payment_reference_idempotency_and_open_state.sql`
+- `supabase/tests/database/invoice_payment_reference_idempotency_contract.sql`
+- `scripts/invoice-payment-reference-idempotency-contract.mjs`
+
+The candidate preserves the RPC signature, JSON result shape, SECURITY DEFINER mode, role gate, method allowlist, item locking, facility checks, service-order release behavior and authenticated/service-role execution. It serializes by invoice lock, returns the original payment only when the normalized reference, method, patient/facility lineage and exact invoice-item allocation set match, rejects reference reuse with different or incomplete transaction details, and restricts new collections to `pending` or `partially_paid` invoices. Blank references retain existing behavior and are not claimed to be idempotent. The partial unique index remains the final duplicate-reference race guard.
+
+The pgTAP contract declares ten catalog/definition/ACL assertions. The Node source contract is registered in the package scripts and aggregate test chain.
+
+**Verification state: SOURCE CANDIDATE ONLY.** Neither the Node contract nor pgTAP test has been executed. No test payment, disposable PostgreSQL 17 replay, controlled role session or hosted migration was run. No live payment, invoice, schema, ACL or migration-ledger data was changed. The candidate remains blocked by the unresolved historical migration inventory and clean-replay gates.
