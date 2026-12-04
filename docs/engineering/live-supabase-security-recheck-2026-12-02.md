@@ -870,3 +870,14 @@ A read-only hosted catalog check found that `public.insurance_claim_events` does
 A narrowly scoped forward-only candidate, `20261204140000_restore_insurance_claim_event_relation.sql`, recreates only the event relation's historically declared columns and claim/time index. It enables RLS, permits authenticated read-only access only for permitted roles with facility access to the parent claim, and reserves writes for trusted workflow functions/service role. The candidate includes a 10-assertion pgTAP contract and a Node source contract.
 
 The hosted database was not changed. The migration candidate, Node contract and pgTAP contract have not been executed. Deployment remains blocked pending migration provenance reconciliation and clean PostgreSQL 17 replay. This candidate does not resolve the separate need for structured payer remittance/settlement evidence before a claim can be marked paid.
+
+
+## 2026-12-04 — insurance settlement evidence gap
+
+A read-only review of the hosted `update_insurance_claim_financials(uuid,numeric,numeric,text,text)` definition and `src/pages/InsuranceClaims.tsx` confirms that Accounts users can edit `amount_paid` directly. The live `transition_insurance_claim_canonical` RPC also accepts a caller-supplied paid amount and can move an approved claim to `paid` when that amount is positive. The hosted schema has no remittance or claim-settlement relation, and no settlement RPC was found. Therefore the current workflow records a paid total without a linked payer remittance/evidence record.
+
+The current hosted claims aggregate returned one draft claim and no recorded paid amount. This is a small current dataset, not evidence that historical settlement data is complete or that future direct edits are safe. Both claim mutation RPCs are SECURITY DEFINER, authenticated-executable, anon-non-executable, and have a pinned `pg_catalog, public` search_path.
+
+Do not solve this by merely making the UI field read-only: the database RPCs remain callable directly. The next design must add a facility-attributed, append-only settlement ledger with a unique payer-reference/idempotency boundary, evidence reference, payment date/method, approved-balance cap, and function-only writes. Claim `amount_paid` should be derived from ledger totals; `paid` should be reached only when the approved amount is fully settled. Existing non-zero `amount_paid` values, if discovered in a larger/authoritative dataset, require explicit reconciliation before enforcement. No settlement schema or RPC was staged in this tranche because the existing workflow has no verified evidence-storage contract.
+
+No claim rows, functions, ACLs, migration ledger entries, or hosted schema were changed.
