@@ -21,6 +21,8 @@ for (const needle of [
   "'legacy_opening_balance'",
   'CREATE TRIGGER pharmacy_stock_movement_validate_facility',
   'CREATE TRIGGER pharmacy_stock_movement_append_only',
+  'CREATE TRIGGER pharmacy_inventory_facility_movement_history_guard',
+  'Inventory facility cannot be reassigned after stock movement history exists',
   'CREATE OR REPLACE FUNCTION public.confirm_pharmacy_dispense(_plan_id uuid)',
   'INSERT INTO public.pharmacy_stock_movements',
   "'dispensing_plan', p.id",
