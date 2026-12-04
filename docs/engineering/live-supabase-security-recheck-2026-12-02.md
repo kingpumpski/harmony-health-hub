@@ -881,3 +881,12 @@ The current hosted claims aggregate returned one draft claim and no recorded pai
 Do not solve this by merely making the UI field read-only: the database RPCs remain callable directly. The next design must add a facility-attributed, append-only settlement ledger with a unique payer-reference/idempotency boundary, evidence reference, payment date/method, approved-balance cap, and function-only writes. Claim `amount_paid` should be derived from ledger totals; `paid` should be reached only when the approved amount is fully settled. Existing non-zero `amount_paid` values, if discovered in a larger/authoritative dataset, require explicit reconciliation before enforcement. No settlement schema or RPC was staged in this tranche because the existing workflow has no verified evidence-storage contract.
 
 No claim rows, functions, ACLs, migration ledger entries, or hosted schema were changed.
+
+
+## 2026-12-04 — insurance claim paid-amount write boundary
+
+A forward-only candidate, `20261204150000_lock_insurance_claim_paid_amount_to_settlement.sql`, preserves both live claim RPC signatures while rejecting caller-supplied changes to `amount_paid`. The transition RPC refuses `paid` status until a verified insurer settlement workflow exists. It preserves role checks, patient/facility assertions, claim state ordering, audit/event insertion, SECURITY DEFINER mode, pinned search_path and authenticated/service-role execution.
+
+The Insurance Claims UI no longer presents a manually editable paid-amount field and no longer offers the paid status as a direct status transition. The existing paid total remains visible as a read-only value. The page passes a null paid-amount argument to retain RPC signature compatibility.
+
+A 12-assertion pgTAP contract and Node source contract were added and registered in the aggregate test chain. These contracts have not been executed. This migration depends on the preceding candidate `20261204140000_restore_insurance_claim_event_relation.sql`; both remain unapplied. The hosted database, claim rows, ACLs and migration ledger were not changed.
