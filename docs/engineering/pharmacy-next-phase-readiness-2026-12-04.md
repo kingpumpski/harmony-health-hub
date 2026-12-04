@@ -71,3 +71,12 @@ Earlier read-only inspection found five pharmacy inventory rows with null `facil
 - No storage bucket or policy was changed.
 - No pgTAP or Node test was executed by this assessment.
 - The candidate pharmacy workflow migrations remain unproven against the hosted project until a clean, authorized migration replay is available.
+
+
+## Pre-post Goods Receipt cancellation — 2026-12-04
+
+A forward-only candidate migration, `20261204210000_add_pharmacy_goods_receipt_preposting_cancellation.sql`, adds a controlled cancellation path. It is restricted to authenticated pharmacy roles with access to the active facility, locks the receipt row, requires a reason of at least ten characters, and accepts only pending receipts with no posted movement reference. It records the cancelling actor, timestamp and reason, while leaving inventory and the immutable stock movement ledger untouched.
+
+The Pharmacy Goods Receipts UI exposes cancellation only alongside review actions for pending receipts and displays the recorded cancellation reason in history. Posted or rejected receipts cannot be cancelled through this RPC. A posted receipt must use a separately designed compensating reversal workflow; no movement is deleted or rewritten.
+
+Verification remains source-level only. The pgTAP contract has eight assertions and has not been executed. The candidate migration is not applied to hosted Supabase.
