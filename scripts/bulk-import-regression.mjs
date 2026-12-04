@@ -34,6 +34,11 @@ assert.throws(() => rowsFromMatrix([['foo', 'bar']], 'patients'), /header row/);
 
 const inv = prepareImport('pharmacy_inventory', [{ sourceRow: 2, data: { drug_name: 'Paracetamol', stock_quantity: '-5' } }], ['drug_name', 'stock_quantity']);
 assert.equal(inv.valid.length, 0, 'negative stock rejected');
+const openingStock = prepareImport('pharmacy_inventory', [{ sourceRow: 2, data: { drug_name: 'Paracetamol', stock_quantity: '500' } }], ['drug_name', 'stock_quantity']);
+assert.equal(openingStock.valid.length, 0, 'bulk import cannot bypass the controlled opening-stock workflow');
+assert.ok(openingStock.issues.some((issue) => /stock_quantity must be 0/.test(issue.reason)));
+const catalogueOnly = prepareImport('pharmacy_inventory', [{ sourceRow: 2, data: { drug_name: 'Paracetamol', stock_quantity: '0' } }], ['drug_name', 'stock_quantity']);
+assert.equal(catalogueOnly.valid.length, 1, 'zero-stock catalogue import remains supported');
 
 assert.equal(chunk([1, 2, 3, 4, 5], 2).length, 3);
 let calls = 0;
