@@ -54,7 +54,7 @@ SELECT ok(
 
 SELECT ok(
   (SELECT pg_get_functiondef(p.oid) ILIKE '%v_existing_payment.method IS DISTINCT FROM v_method%'
-   FROM pg_proc p JOIN pg_namespace n ON n.oid=n.oid
+   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
    JOIN pg_proc f ON f.oid=p.oid
    WHERE n.nspname='public' AND p.proname='pay_selected_invoice_items'
      AND pg_get_function_identity_arguments(p.oid)='_invoice_id uuid, _item_ids uuid[], _method text, _reference text'),
