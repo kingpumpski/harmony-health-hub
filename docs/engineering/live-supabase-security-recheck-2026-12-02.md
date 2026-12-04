@@ -817,3 +817,5 @@ The hosted catalog confirms that `pharmacy_goods_receipts` has no facility colum
 No Goods Receipt migration was added in this tranche. The workflow remains blocked pending a verified design covering facility-attributed receipts, batch/expiry linkage, maker-checker separation, one-time posting under concurrency, immutable compensating stock movements, and controlled migration of existing stock balances. Do not revive the historical trigger in isolation.
 
 **Verification state: SOURCE CANDIDATE ONLY.** The new Node contract and pgTAP test have not been executed. No controlled test identity, clean PostgreSQL 17 replay or hosted migration was run. No live database function, ACL, schema, data or migration ledger was changed. Historical migration provenance and clean-replay gates remain in force.
+ 
+
