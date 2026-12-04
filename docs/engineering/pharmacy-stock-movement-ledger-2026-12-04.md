@@ -31,8 +31,9 @@ Migration: `20261204170000_create_pharmacy_stock_movement_ledger.sql`.
 4. Locks the inventory table and snapshots each non-zero current balance as an explicit `opening_balance` movement. The source is labelled as a cutover snapshot; no prior supplier invoice, receipt, batch movement, or dispenser action is fabricated.
 5. Adds a trigger requiring movement facility attribution to match the current inventory item facility.
 6. Adds an append-only trigger. Corrections must be represented by compensating movements.
-7. Extends dispensing and POS confirmation RPCs so stock decrement and movement append occur in the same transaction. Both operations retain authenticated-only execute access and pinned empty search paths.
-8. Dispensing confirmation validates patient, prescription, service-order, inventory and active-facility linkage before posting. POS confirmation locks the sale and stock item and requires an active-facility released service order.
+7. Prevents inventory facility reassignment after any movement history exists. A future transfer must be represented as paired source/destination movements, not an update to the item's facility.
+8. Extends dispensing and POS confirmation RPCs so stock decrement and movement append occur in the same transaction. Both operations retain authenticated-only execute access and pinned empty search paths.
+9. Dispensing confirmation validates patient, prescription, service-order, inventory and active-facility linkage before posting. POS confirmation locks the sale and stock item and requires an active-facility released service order.
 
 The preceding candidate `20261204160000_separate_pharmacy_inventory_metadata_from_stock_movements.sql` makes catalogue setup zero-stock only, removes quantity editing from the metadata path, and narrows direct inventory table access to authenticated reads.
 
@@ -48,7 +49,7 @@ The preceding candidate `20261204160000_separate_pharmacy_inventory_metadata_fro
 
 ## Contracts and validation
 
-- pgTAP: `supabase/tests/database/pharmacy-stock-movement-ledger-contract.sql`, 18 assertions.
+- pgTAP: `supabase/tests/database/pharmacy-stock-movement-ledger-contract.sql`, 19 assertions.
 - Node source contract: `scripts/pharmacy-stock-movement-ledger-contract.mjs`.
 - The source contract is registered in `package.json` and the aggregate npm test chain.
 
