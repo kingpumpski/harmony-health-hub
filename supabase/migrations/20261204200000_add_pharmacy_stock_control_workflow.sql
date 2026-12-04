@@ -59,6 +59,11 @@ BEGIN
   IF _request_type = 'expiry' AND (item.expiry_date IS NULL OR item.expiry_date >= CURRENT_DATE) THEN
     RAISE EXCEPTION 'Expiry write-off requires a batch whose expiry date has passed';
   END IF;
+  IF _quantity_delta > 0 AND (
+    NOT item.active OR (item.expiry_date IS NOT NULL AND item.expiry_date < CURRENT_DATE)
+  ) THEN
+    RAISE EXCEPTION 'Positive stock adjustments require an active, non-expired inventory batch';
+  END IF;
   INSERT INTO public.pharmacy_stock_control_requests(
     facility_id,inventory_id,request_type,quantity_delta,reason,requested_by
   ) VALUES (fid,item.id,_request_type,_quantity_delta,pg_catalog.btrim(_reason),uid)
@@ -106,6 +111,11 @@ BEGIN
   END IF;
   IF req.request_type = 'expiry' AND (item.expiry_date IS NULL OR item.expiry_date >= CURRENT_DATE) THEN
     RAISE EXCEPTION 'Expiry write-off requires an expired inventory batch';
+  END IF;
+  IF req.quantity_delta > 0 AND (
+    NOT item.active OR (item.expiry_date IS NOT NULL AND item.expiry_date < CURRENT_DATE)
+  ) THEN
+    RAISE EXCEPTION 'Positive stock adjustments require an active, non-expired inventory batch';
   END IF;
   movement_type := CASE req.request_type WHEN 'adjustment' THEN 'adjustment'
     WHEN 'wastage' THEN 'wastage' ELSE 'expiry' END;
