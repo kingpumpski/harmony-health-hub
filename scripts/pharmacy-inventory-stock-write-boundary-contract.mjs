@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 const migration = fs.readFileSync(
-  'supabase/migrations/20261205100000_separate_pharmacy_inventory_metadata_from_stock_movements.sql',
+  'supabase/migrations/20261204160000_separate_pharmacy_inventory_metadata_from_stock_movements.sql',
   'utf8',
 );
 const page = fs.readFileSync('src/pages/Pharmacy.tsx', 'utf8');
