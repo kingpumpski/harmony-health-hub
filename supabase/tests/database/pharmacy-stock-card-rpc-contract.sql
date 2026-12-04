@@ -23,7 +23,10 @@ SELECT ok(
 );
 SELECT ok(
   NOT has_function_privilege('anon','public.get_pharmacy_stock_card(uuid,timestamptz,timestamptz,integer,integer)','EXECUTE')
-  AND NOT has_function_privilege('PUBLIC','public.get_pharmacy_stock_card(uuid,timestamptz,timestamptz,integer,integer)','EXECUTE'),
+  AND NOT EXISTS (
+    SELECT 1 FROM aclexplode((SELECT proacl FROM pg_proc WHERE oid='public.get_pharmacy_stock_card(uuid,timestamptz,timestamptz,integer,integer)'::regprocedure)) a
+    WHERE a.grantee=0 AND a.privilege_type='EXECUTE'
+  ),
   'anonymous and PUBLIC cannot execute the stock card RPC'
 );
 SELECT ok(
