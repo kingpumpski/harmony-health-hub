@@ -1,4 +1,4 @@
-# Pharmacy stock-write containment — 2026-12-05
+# Pharmacy stock-write containment — 2026-12-04
 
 ## Scope
 
@@ -20,7 +20,7 @@ Read-only hosted catalog inspection confirmed:
 
 ## Candidate changes
 
-Migration `20261205100000_separate_pharmacy_inventory_metadata_from_stock_movements.sql`:
+Migration `20261204160000_separate_pharmacy_inventory_metadata_from_stock_movements.sql`:
 
 1. Preserves the existing inventory create/update RPC signatures, SECURITY DEFINER mode, empty search_path, role checks, facility scoping, and authenticated execute grants.
 2. Makes inventory catalogue creation zero-stock only.
