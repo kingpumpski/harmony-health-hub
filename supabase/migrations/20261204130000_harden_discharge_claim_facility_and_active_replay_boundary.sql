@@ -26,6 +26,8 @@ DECLARE
   v_claim_id uuid;
   v_existing uuid;
   v_existing_payer text;
+  v_existing_patient_id uuid;
+  v_existing_facility_id uuid;
   v_admitted_at timestamptz;
   v_discharged_at timestamptz;
 BEGIN
@@ -89,8 +91,8 @@ BEGIN
 
   -- The hosted unique index is one active claim per invoice, not one per payer.
   -- Match that invariant and allow a new draft only after rejected/voided claims.
-  SELECT c.id,c.payer_name
-    INTO v_existing,v_existing_payer
+  SELECT c.id,c.payer_name,c.patient_id,c.facility_id
+    INTO v_existing,v_existing_payer,v_existing_patient_id,v_existing_facility_id
   FROM public.insurance_claims c
   WHERE c.invoice_id=v_invoice_id
     AND c.status NOT IN ('voided','rejected')
@@ -99,6 +101,10 @@ BEGIN
   FOR UPDATE;
 
   IF v_existing IS NOT NULL THEN
+    IF v_existing_patient_id IS DISTINCT FROM v_patient_id
+       OR v_existing_facility_id IS DISTINCT FROM v_patient_facility THEN
+      RAISE EXCEPTION 'Existing insurance claim does not match invoice patient facility';
+    END IF;
     IF v_existing_payer IS DISTINCT FROM v_payer THEN
       RAISE EXCEPTION 'An active insurance claim already exists for this invoice with a different payer';
     END IF;
