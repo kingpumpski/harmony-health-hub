@@ -16,6 +16,7 @@ type Prescription = { id: string; patient_id: string; encounter_id?: string | nu
 type Plan = { id: string; created_at?: string; medication_name: string; prepared_quantity: number; patient_charge?: number; nhis_claim_amount?: number; prescription_id?: string; inventory_id?: string; prescribed_medication?: string | null; dosage?: string | null; frequency?: string | null; duration?: string | null; computed_quantity?: number | null; dispensed_quantity?: number; diagnosis?: string | null; service_order_id: string | null; service_order_status?: string | null; patients?: Patient };
 type Alternative = Pick<InventoryItem, 'id' | 'drug_name' | 'brand_name' | 'generic_name' | 'strength' | 'form' | 'supplier' | 'stock_quantity' | 'unit_price'> & { category?: string | null };
 type PosSale = { id: string; medication: string; quantity: number; total_amount: number; status: string; service_order_id: string | null };
+type GoodsReceipt = { id: string; inventory_id: string; facility_id: string | null; drug_name: string; quantity: number; unit_cost: number | null; supplier: string | null; invoice_number: string | null; expiry_date: string | null; status: string; received_by: string | null; approved_by: string | null; approved_at: string | null; rejection_reason: string | null; notes: string | null; created_at: string; posted_movement_id: string | null };
 const db = supabase as any;
 const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | 'generic_name' | 'brand_name'>, medication: string) => {
   const prescribed = medication.trim().toLowerCase();
@@ -27,7 +28,7 @@ const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | '
 
 export default function Pharmacy() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory'>('dispense');
+  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory' | 'goods-receipts'>('dispense');
   const [patients, setPatients] = useState<Patient[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [unassignedInventory, setUnassignedInventory] = useState<InventoryItem[]>([]);
@@ -67,6 +68,14 @@ export default function Pharmacy() {
   const [stockCardLoading, setStockCardLoading] = useState(false);
   const [stockCardHasMore, setStockCardHasMore] = useState(false);
   const stockCardRequest = useRef(0);
+  const [goodsReceipts, setGoodsReceipts] = useState<GoodsReceipt[]>([]);
+  const [goodsReceiptLoading, setGoodsReceiptLoading] = useState(false);
+  const [receiptInventoryId, setReceiptInventoryId] = useState('');
+  const [receiptQuantity, setReceiptQuantity] = useState(1);
+  const [receiptUnitCost, setReceiptUnitCost] = useState('');
+  const [receiptInvoiceNumber, setReceiptInvoiceNumber] = useState('');
+  const [receiptNotes, setReceiptNotes] = useState('');
+  const [receiptRejectReason, setReceiptRejectReason] = useState('');
   const [prescriptionColumns, setPrescriptionColumns] = useState({ medication: false, dosage: false, status: false });
   const [columnsOpen, setColumnsOpen] = useState(false);
   const inventoryFormRef = useRef<HTMLFormElement | null>(null);
@@ -134,6 +143,46 @@ export default function Pharmacy() {
   const findAlternatives = async (prescription: Prescription) => { const { data, error } = await db.rpc('find_pharmacy_alternatives', { _medication: prescription.medication, _strength: null }); if (error) return toast.error(error.message); setAlternatives((current) => ({ ...current, [prescription.id]: (data ?? []) as Alternative[] })); };
   const canCreateItems = user?.roles.some((role) => role === 'admin' || role === 'it_admin' || role === 'system_superuser' || role === 'pharmacist') || user?.permissions.includes('create_items');
   const prepare = async (prescription: Prescription) => { const inventoryId = matches[prescription.id]; if (!inventoryId) return toast.error('Select the available product or an approved alternative.'); const item = inventory.find((candidate) => candidate.id === inventoryId); if (!item) return toast.error('The selected item is no longer available in this facility. Refresh and try again.'); const prescribedName = prescription.medication.trim().toLowerCase(); const isAlternative = ![item.drug_name, item.generic_name, item.brand_name].some((name) => name?.trim().toLowerCase() === prescribedName || (name && prescribedName.startsWith(name.trim().toLowerCase() + ' '))); const reason = alternativeReasons[prescription.id]?.trim() ?? ''; if (isAlternative && reason.length < 10) return toast.error('Record the prescriber authorization and clinical reason before preparing a substitute.'); const remaining = prescription.computed_quantity == null ? (quantities[prescription.id] ?? 1) : Math.max(0, prescription.computed_quantity - (prescription.dispensed_quantity ?? 0)); const quantity = Math.max(1, (quantities[prescription.id] ?? remaining) || 1); const { error } = await db.rpc('prepare_pharmacy_dispensing', { _prescription_id: prescription.id, _inventory_id: inventoryId, _quantity: quantity, _notes: null, _alternative_reason: isAlternative ? reason : null }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success('Prescription prepared. Accounts must receive payment before dispensing.'); void load(); };
+  const loadGoodsReceipts = async () => {
+    setGoodsReceiptLoading(true);
+    const { data, error } = await db.rpc('get_pharmacy_goods_receipts', { _limit: 200 });
+    setGoodsReceiptLoading(false);
+    if (error) return toast.error(error.message || 'Goods Receipts could not be loaded.');
+    setGoodsReceipts((data ?? []) as GoodsReceipt[]);
+  };
+  const createGoodsReceipt = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!receiptInventoryId || !Number.isInteger(receiptQuantity) || receiptQuantity <= 0) {
+      return toast.error('Select an inventory batch and enter a positive quantity.');
+    }
+    const parsedCost = receiptUnitCost.trim() === '' ? null : Number(receiptUnitCost);
+    if (parsedCost !== null && (!Number.isFinite(parsedCost) || parsedCost < 0)) {
+      return toast.error('Enter a valid non-negative unit cost.');
+    }
+    const { error } = await db.rpc('create_pharmacy_goods_receipt', {
+      _inventory_id: receiptInventoryId, _quantity: receiptQuantity,
+      _unit_cost: parsedCost, _invoice_number: receiptInvoiceNumber || null,
+      _notes: receiptNotes || null,
+    });
+    if (error) return toast.error(error.message || 'Goods Receipt could not be created.');
+    toast.success('Goods Receipt created as pending. Stock has not changed.');
+    setReceiptQuantity(1); setReceiptUnitCost(''); setReceiptInvoiceNumber(''); setReceiptNotes('');
+    void loadGoodsReceipts();
+  };
+  const approveGoodsReceipt = async (receipt: GoodsReceipt) => {
+    const { error } = await db.rpc('approve_pharmacy_goods_receipt', { _receipt_id: receipt.id });
+    if (error) return toast.error(error.message || 'Goods Receipt could not be posted.');
+    toast.success('Goods Receipt approved and stock movement posted.');
+    void Promise.all([loadGoodsReceipts(), load()]);
+  };
+  const rejectGoodsReceipt = async (receipt: GoodsReceipt) => {
+    if (receiptRejectReason.trim().length < 10) return toast.error('Enter a rejection reason of at least ten characters.');
+    const { error } = await db.rpc('reject_pharmacy_goods_receipt', { _receipt_id: receipt.id, _reason: receiptRejectReason.trim() });
+    if (error) return toast.error(error.message || 'Goods Receipt could not be rejected.');
+    toast.success('Goods Receipt rejected. Stock was not changed.');
+    setReceiptRejectReason('');
+    void loadGoodsReceipts();
+  };
   const loadStockCard = async (item: InventoryItem, offset = 0, append = false) => {
     const request = ++stockCardRequest.current;
     setStockCardLoading(true);
@@ -247,25 +296,25 @@ export default function Pharmacy() {
             </div>
           )}
           <div className="flex flex-wrap gap-2 border-b border-border" role="tablist" aria-label="Pharmacy workspaces">
-            {(['dispense', 'pos', 'inventory'] as const).map((value) => (
+            {(['dispense', 'pos', 'inventory', 'goods-receipts'] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 role="tab"
                 aria-selected={tab === value}
                 tabIndex={tab === value ? 0 : -1}
-                onClick={() => setTab(value)}
+                onClick={() => { setTab(value); if (value === 'goods-receipts') void loadGoodsReceipts(); }}
                 className={`px-4 py-2 border-b-2 text-sm ${tab === value ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               >
-                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : 'Prescription dispensing'}
+                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : value === 'goods-receipts' ? 'Goods Receipts' : 'Prescription dispensing'}
               </button>
             ))}
           </div>
         </>
       )}
-      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : 'Pharmacy inventory worklist'}
-      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
-      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
+      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : tab === 'goods-receipts' ? 'Goods Receipt worklist' : 'Pharmacy inventory worklist'}
+      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : tab === 'goods-receipts' ? 'Record incoming stock as pending and post it only after an authorized approval.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
+      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : tab === 'goods-receipts' ? `${goodsReceipts.length} receipt${goodsReceipts.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
       loading={false}
       empty={false}
       listContent={(
@@ -387,6 +436,21 @@ export default function Pharmacy() {
                 </tr>
               ))}</tbody>
             </ClinicalDataTable>
+          )}
+
+          {tab === 'goods-receipts' && (
+            <section className="space-y-4 p-4">
+              {canCreateItems && <form onSubmit={createGoodsReceipt} className="grid gap-3 rounded-lg border border-border p-4 md:grid-cols-2 lg:grid-cols-5">
+                <div className="lg:col-span-2"><label className="mb-1 block text-xs font-semibold" htmlFor="goods-receipt-inventory">Facility inventory batch</label><select id="goods-receipt-inventory" className="input-medical w-full" value={receiptInventoryId} onChange={(event) => setReceiptInventoryId(event.target.value)} required><option value="">Select inventory item</option>{inventory.filter((item) => item.facility_id && item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.drug_name} · {item.batch_number ?? 'Batch not recorded'} · current {item.stock_quantity}</option>)}</select></div>
+                <div><label className="mb-1 block text-xs font-semibold" htmlFor="goods-receipt-quantity">Quantity received</label><input id="goods-receipt-quantity" type="number" min="1" step="1" className="input-medical w-full" value={receiptQuantity} onChange={(event) => setReceiptQuantity(Number(event.target.value))} required /></div>
+                <div><label className="mb-1 block text-xs font-semibold" htmlFor="goods-receipt-cost">Unit cost</label><input id="goods-receipt-cost" type="number" min="0" step="0.01" className="input-medical w-full" value={receiptUnitCost} onChange={(event) => setReceiptUnitCost(event.target.value)} placeholder="Optional" /></div>
+                <div><label className="mb-1 block text-xs font-semibold" htmlFor="goods-receipt-invoice">Supplier invoice</label><input id="goods-receipt-invoice" className="input-medical w-full" value={receiptInvoiceNumber} onChange={(event) => setReceiptInvoiceNumber(event.target.value)} placeholder="Invoice reference" /></div>
+                <div className="md:col-span-2 lg:col-span-5"><label className="mb-1 block text-xs font-semibold" htmlFor="goods-receipt-notes">Notes</label><input id="goods-receipt-notes" className="input-medical w-full" value={receiptNotes} onChange={(event) => setReceiptNotes(event.target.value)} placeholder="Optional supplier or delivery notes" /></div>
+                <div className="md:col-span-2 lg:col-span-5"><button type="submit" className="btn-primary" disabled={goodsReceiptLoading || inventory.length === 0}>Create pending receipt</button><p className="mt-1 text-xs text-muted-foreground">Creating a receipt does not change stock. An authorized approval posts the stock movement.</p></div>
+              </form>}
+              <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Incoming stock and approval history</h3><button type="button" className="btn-secondary text-xs" onClick={() => void loadGoodsReceipts()} disabled={goodsReceiptLoading}>{goodsReceiptLoading ? 'Refreshing…' : 'Refresh receipts'}</button></div>
+              {goodsReceipts.length === 0 && !goodsReceiptLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No Goods Receipts are recorded for this facility.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Received</th><th className="p-2">Medication</th><th className="p-2">Quantity</th><th className="p-2">Supplier invoice</th><th className="p-2">Status</th><th className="p-2">Review</th></tr></thead><tbody>{goodsReceipts.map((receipt) => <tr key={receipt.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(receipt.created_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{receipt.drug_name}</p><p className="text-xs text-muted-foreground">{receipt.supplier ?? 'Supplier not recorded'} · expiry {receipt.expiry_date ?? 'not recorded'}</p></td><td className="p-2">{receipt.quantity}</td><td className="p-2">{receipt.invoice_number ?? '—'}</td><td className="p-2"><ClinicalStatusBadge status={receipt.status} /></td><td className="p-2">{receipt.status === 'pending' ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveGoodsReceipt(receipt)}>Approve & post</button><input aria-label={`Rejection reason for ${receipt.drug_name}`} className="input-medical h-8 min-w-40" value={receiptRejectReason} onChange={(event) => setReceiptRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectGoodsReceipt(receipt)}>Reject</button></div> : <span className="text-xs text-muted-foreground">{receipt.status === 'approved' ? `Posted ${receipt.posted_movement_id ? '· movement linked' : ''}` : receipt.rejection_reason ?? 'Reviewed'}</span>}</td></tr>)}</tbody></table></div>}
+            </section>
           )}
 
           {tab === 'inventory' && (
