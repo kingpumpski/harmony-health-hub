@@ -61,6 +61,7 @@ for (const needle of [
   "db.rpc('reject_pharmacy_goods_receipt'",
   'Creating a receipt does not change stock',
   'Approve & post',
+  'item.expiry_date && item.expiry_date >= new Date().toISOString().slice(0, 10)',
 ]) {
   if (!pharmacyPage.includes(needle)) {
     throw new Error('Goods Receipt UI missing: ' + needle);
