@@ -23,6 +23,8 @@ for (const needle of [
   'GRANT EXECUTE ON FUNCTION public.create_pharmacy_inventory_item',
   'REVOKE ALL ON FUNCTION public.update_pharmacy_inventory_item',
   'GRANT EXECUTE ON FUNCTION public.update_pharmacy_inventory_item',
+  'REVOKE ALL PRIVILEGES ON TABLE public.pharmacy_inventory FROM PUBLIC, anon, authenticated',
+  'GRANT SELECT ON TABLE public.pharmacy_inventory TO authenticated',
 ]) {
   if (!migration.includes(needle)) {
     throw new Error('Pharmacy stock write-boundary migration missing: ' + needle);
@@ -43,11 +45,13 @@ for (const needle of [
 }
 
 for (const needle of [
-  'SELECT plan(12)',
+  'SELECT plan(15)',
   'COALESCE(_stock_quantity, 0) <> 0',
   '_stock_quantity IS DISTINCT FROM r.stock_quantity',
   'NOT LIKE \'%stock_quantity = COALESCE(_stock_quantity%',
   'facility_id = v_facility',
+  'authenticated pharmacy inventory table access is read-only',
+  'anonymous role has no direct pharmacy inventory privileges',
 ]) {
   if (!databaseContract.includes(needle)) {
     throw new Error('Pharmacy inventory database contract missing: ' + needle);
