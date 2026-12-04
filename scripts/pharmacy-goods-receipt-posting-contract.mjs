@@ -17,6 +17,7 @@ for (const needle of [
   'CREATE OR REPLACE FUNCTION public.approve_pharmacy_goods_receipt(',
   'CREATE OR REPLACE FUNCTION public.reject_pharmacy_goods_receipt(',
   'CREATE OR REPLACE FUNCTION public.get_pharmacy_goods_receipts(',
+  'CREATE OR REPLACE FUNCTION public.cancel_pharmacy_goods_receipt(',
   'SET search_path = \'\'',
   'public.current_user_facility_id()',
   'public.has_facility_access(uid, fid)',
