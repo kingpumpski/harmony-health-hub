@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(18);
+SELECT plan(19);
 
 SELECT ok(
   EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='pharmacy_goods_receipts' AND column_name='facility_id'),
@@ -104,5 +104,13 @@ SELECT ok(
   'a posted stock movement can belong to only one Goods Receipt'
 );
 
+
+SELECT ok(
+  pg_get_functiondef('public.approve_pharmacy_goods_receipt(uuid)'::regprocedure)
+    LIKE '%receipt.received_by = uid%'
+  AND pg_get_functiondef('public.approve_pharmacy_goods_receipt(uuid)'::regprocedure)
+    LIKE '%The Goods Receipt creator cannot approve their own receipt%',
+  'Goods Receipt approval requires a different user from the creator'
+);
 SELECT * FROM finish();
 ROLLBACK;
