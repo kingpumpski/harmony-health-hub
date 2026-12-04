@@ -17,6 +17,7 @@ type Plan = { id: string; created_at?: string; medication_name: string; prepared
 type Alternative = Pick<InventoryItem, 'id' | 'drug_name' | 'brand_name' | 'generic_name' | 'strength' | 'form' | 'supplier' | 'stock_quantity' | 'unit_price'> & { category?: string | null };
 type PosSale = { id: string; medication: string; quantity: number; total_amount: number; status: string; service_order_id: string | null };
 type GoodsReceipt = { id: string; inventory_id: string; facility_id: string | null; drug_name: string; quantity: number; unit_cost: number | null; supplier: string | null; invoice_number: string | null; expiry_date: string | null; status: string; received_by: string | null; approved_by: string | null; approved_at: string | null; rejection_reason: string | null; notes: string | null; created_at: string; posted_movement_id: string | null };
+type StockControlRequest = { id: string; inventory_id: string; facility_id: string; request_type: 'adjustment' | 'wastage' | 'expiry'; quantity_delta: number; reason: string; status: 'pending' | 'approved' | 'rejected'; requested_by: string; requested_at: string; reviewed_by: string | null; reviewed_at: string | null; rejection_reason: string | null; posted_movement_id: string | null };
 const db = supabase as any;
 const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | 'generic_name' | 'brand_name'>, medication: string) => {
   const prescribed = medication.trim().toLowerCase();
@@ -28,7 +29,7 @@ const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | '
 
 export default function Pharmacy() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory' | 'goods-receipts'>('dispense');
+  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory' | 'goods-receipts' | 'stock-control'>('dispense');
   const [patients, setPatients] = useState<Patient[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [unassignedInventory, setUnassignedInventory] = useState<InventoryItem[]>([]);
@@ -76,6 +77,13 @@ export default function Pharmacy() {
   const [receiptInvoiceNumber, setReceiptInvoiceNumber] = useState('');
   const [receiptNotes, setReceiptNotes] = useState('');
   const [receiptRejectReason, setReceiptRejectReason] = useState('');
+  const [stockControlRequests, setStockControlRequests] = useState<StockControlRequest[]>([]);
+  const [stockControlLoading, setStockControlLoading] = useState(false);
+  const [stockControlInventoryId, setStockControlInventoryId] = useState('');
+  const [stockControlType, setStockControlType] = useState<'adjustment' | 'wastage' | 'expiry'>('adjustment');
+  const [stockControlDelta, setStockControlDelta] = useState(-1);
+  const [stockControlReason, setStockControlReason] = useState('');
+  const [stockControlRejectReason, setStockControlRejectReason] = useState('');
   const [prescriptionColumns, setPrescriptionColumns] = useState({ medication: false, dosage: false, status: false });
   const [columnsOpen, setColumnsOpen] = useState(false);
   const inventoryFormRef = useRef<HTMLFormElement | null>(null);
@@ -144,6 +152,42 @@ export default function Pharmacy() {
   const canCreateItems = user?.roles.some((role) => role === 'admin' || role === 'it_admin' || role === 'system_superuser' || role === 'pharmacist') || user?.permissions.includes('create_items');
   const canManageGoodsReceipts = Boolean(user?.roles.some((role) => role === 'admin' || role === 'it_admin' || role === 'pharmacist'));
   const prepare = async (prescription: Prescription) => { const inventoryId = matches[prescription.id]; if (!inventoryId) return toast.error('Select the available product or an approved alternative.'); const item = inventory.find((candidate) => candidate.id === inventoryId); if (!item) return toast.error('The selected item is no longer available in this facility. Refresh and try again.'); const prescribedName = prescription.medication.trim().toLowerCase(); const isAlternative = ![item.drug_name, item.generic_name, item.brand_name].some((name) => name?.trim().toLowerCase() === prescribedName || (name && prescribedName.startsWith(name.trim().toLowerCase() + ' '))); const reason = alternativeReasons[prescription.id]?.trim() ?? ''; if (isAlternative && reason.length < 10) return toast.error('Record the prescriber authorization and clinical reason before preparing a substitute.'); const remaining = prescription.computed_quantity == null ? (quantities[prescription.id] ?? 1) : Math.max(0, prescription.computed_quantity - (prescription.dispensed_quantity ?? 0)); const quantity = Math.max(1, (quantities[prescription.id] ?? remaining) || 1); const { error } = await db.rpc('prepare_pharmacy_dispensing', { _prescription_id: prescription.id, _inventory_id: inventoryId, _quantity: quantity, _notes: null, _alternative_reason: isAlternative ? reason : null }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success('Prescription prepared. Accounts must receive payment before dispensing.'); void load(); };
+  const loadStockControlRequests = async () => {
+    setStockControlLoading(true);
+    const { data, error } = await db.rpc('get_pharmacy_stock_control_requests', { _limit: 200 });
+    setStockControlLoading(false);
+    if (error) return toast.error(error.message || 'Stock-control requests could not be loaded.');
+    setStockControlRequests((data ?? []) as StockControlRequest[]);
+  };
+  const createStockControlRequest = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!stockControlInventoryId || !Number.isInteger(stockControlDelta) || stockControlDelta === 0 || stockControlReason.trim().length < 10) {
+      return toast.error('Select an inventory batch, enter a non-zero whole-number change and provide a reason of at least ten characters.');
+    }
+    if (stockControlType !== 'adjustment' && stockControlDelta >= 0) return toast.error('Wastage and expiry write-offs must reduce stock.');
+    const { error } = await db.rpc('create_pharmacy_stock_control_request', {
+      _inventory_id: stockControlInventoryId, _request_type: stockControlType,
+      _quantity_delta: stockControlDelta, _reason: stockControlReason.trim(),
+    });
+    if (error) return toast.error(error.message || 'Stock-control request could not be created.');
+    toast.success('Stock-control request submitted. Inventory has not changed.');
+    setStockControlReason(''); setStockControlDelta(-1);
+    void loadStockControlRequests();
+  };
+  const approveStockControlRequest = async (request: StockControlRequest) => {
+    const { error } = await db.rpc('approve_pharmacy_stock_control_request', { _request_id: request.id });
+    if (error) return toast.error(error.message || 'Stock-control request could not be approved.');
+    toast.success('Stock-control request approved and movement posted.');
+    void Promise.all([loadStockControlRequests(), load()]);
+  };
+  const rejectStockControlRequest = async (request: StockControlRequest) => {
+    if (stockControlRejectReason.trim().length < 10) return toast.error('Enter a rejection reason of at least ten characters.');
+    const { error } = await db.rpc('reject_pharmacy_stock_control_request', { _request_id: request.id, _reason: stockControlRejectReason.trim() });
+    if (error) return toast.error(error.message || 'Stock-control request could not be rejected.');
+    toast.success('Request rejected. Inventory was not changed.');
+    setStockControlRejectReason('');
+    void loadStockControlRequests();
+  };
   const loadGoodsReceipts = async () => {
     setGoodsReceiptLoading(true);
     const { data, error } = await db.rpc('get_pharmacy_goods_receipts', { _limit: 200 });
@@ -297,25 +341,25 @@ export default function Pharmacy() {
             </div>
           )}
           <div className="flex flex-wrap gap-2 border-b border-border" role="tablist" aria-label="Pharmacy workspaces">
-            {(['dispense', 'pos', 'inventory', 'goods-receipts'] as const).map((value) => (
+            {(['dispense', 'pos', 'inventory', 'goods-receipts', 'stock-control'] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 role="tab"
                 aria-selected={tab === value}
                 tabIndex={tab === value ? 0 : -1}
-                onClick={() => { setTab(value); if (value === 'goods-receipts') void loadGoodsReceipts(); }}
+                onClick={() => { setTab(value); if (value === 'goods-receipts') void loadGoodsReceipts(); if (value === 'stock-control') void loadStockControlRequests(); }}
                 className={`px-4 py-2 border-b-2 text-sm ${tab === value ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               >
-                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : value === 'goods-receipts' ? 'Goods Receipts' : 'Prescription dispensing'}
+                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : value === 'goods-receipts' ? 'Goods Receipts' : value === 'stock-control' ? 'Stock control' : 'Prescription dispensing'}
               </button>
             ))}
           </div>
         </>
       )}
-      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : tab === 'goods-receipts' ? 'Goods Receipt worklist' : 'Pharmacy inventory worklist'}
-      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : tab === 'goods-receipts' ? 'Record incoming stock as pending and post it only after an authorized approval.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
-      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : tab === 'goods-receipts' ? `${goodsReceipts.length} receipt${goodsReceipts.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
+      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : tab === 'goods-receipts' ? 'Goods Receipt worklist' : tab === 'stock-control' ? 'Stock control review worklist' : 'Pharmacy inventory worklist'}
+      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : tab === 'goods-receipts' ? 'Record incoming stock as pending and post it only after an authorized approval.' : tab === 'stock-control' ? 'Submit adjustments, wastage and expiry write-offs for independent review.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
+      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : tab === 'goods-receipts' ? `${goodsReceipts.length} receipt${goodsReceipts.length === 1 ? '' : 's'}` : tab === 'stock-control' ? `${stockControlRequests.length} stock-control request${stockControlRequests.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
       loading={false}
       empty={false}
       listContent={(
@@ -451,6 +495,20 @@ export default function Pharmacy() {
               </form>}
               <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Incoming stock and approval history</h3><button type="button" className="btn-secondary text-xs" onClick={() => void loadGoodsReceipts()} disabled={goodsReceiptLoading}>{goodsReceiptLoading ? 'Refreshing…' : 'Refresh receipts'}</button></div>
               {goodsReceipts.length === 0 && !goodsReceiptLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No Goods Receipts are recorded for this facility.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Received</th><th className="p-2">Medication</th><th className="p-2">Quantity</th><th className="p-2">Supplier invoice</th><th className="p-2">Status</th><th className="p-2">Review</th></tr></thead><tbody>{goodsReceipts.map((receipt) => <tr key={receipt.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(receipt.created_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{receipt.drug_name}</p><p className="text-xs text-muted-foreground">{receipt.supplier ?? 'Supplier not recorded'} · expiry {receipt.expiry_date ?? 'not recorded'}</p></td><td className="p-2">{receipt.quantity}</td><td className="p-2">{receipt.invoice_number ?? '—'}</td><td className="p-2"><ClinicalStatusBadge status={receipt.status} /></td><td className="p-2">{receipt.status === 'pending' && canManageGoodsReceipts ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveGoodsReceipt(receipt)}>Approve & post</button><input aria-label={`Rejection reason for ${receipt.drug_name}`} className="input-medical h-8 min-w-40" value={receiptRejectReason} onChange={(event) => setReceiptRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectGoodsReceipt(receipt)}>Reject</button></div> : <span className="text-xs text-muted-foreground">{receipt.status === 'approved' ? `Posted ${receipt.posted_movement_id ? '· movement linked' : ''}` : receipt.rejection_reason ?? 'Reviewed'}</span>}</td></tr>)}</tbody></table></div>}
+            </section>
+          )}
+
+          {tab === 'stock-control' && (
+            <section className="space-y-4 p-4">
+              {canManageGoodsReceipts && <form onSubmit={createStockControlRequest} className="grid gap-3 rounded-lg border border-border p-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="lg:col-span-2"><label className="mb-1 block text-xs font-semibold" htmlFor="stock-control-inventory">Facility inventory batch</label><select id="stock-control-inventory" className="input-medical w-full" value={stockControlInventoryId} onChange={(event) => setStockControlInventoryId(event.target.value)} required><option value="">Select inventory item</option>{inventory.filter((item) => item.facility_id && item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.drug_name} · {item.batch_number ?? 'Batch not recorded'} · current {item.stock_quantity} · expiry {item.expiry_date ?? 'unknown'}</option>)}</select></div>
+                <div><label className="mb-1 block text-xs font-semibold" htmlFor="stock-control-type">Request type</label><select id="stock-control-type" className="input-medical w-full" value={stockControlType} onChange={(event) => { const next = event.target.value as typeof stockControlType; setStockControlType(next); if (next !== 'adjustment' && stockControlDelta > 0) setStockControlDelta(-stockControlDelta); }}><option value="adjustment">Stock adjustment</option><option value="wastage">Wastage write-off</option><option value="expiry">Expiry write-off</option></select></div>
+                <div><label className="mb-1 block text-xs font-semibold" htmlFor="stock-control-delta">Quantity change (+/-)</label><input id="stock-control-delta" type="number" step="1" className="input-medical w-full" value={stockControlDelta} onChange={(event) => setStockControlDelta(Number(event.target.value))} required /><p className="mt-1 text-xs text-muted-foreground">Use a negative number for stock reduction.</p></div>
+                <div className="md:col-span-2 lg:col-span-4"><label className="mb-1 block text-xs font-semibold" htmlFor="stock-control-reason">Reason and supporting context</label><textarea id="stock-control-reason" className="input-medical w-full" rows={2} minLength={10} value={stockControlReason} onChange={(event) => setStockControlReason(event.target.value)} placeholder="Describe the count discrepancy, wastage or expiry evidence." required /></div>
+                <div className="md:col-span-2 lg:col-span-4"><button type="submit" className="btn-primary" disabled={stockControlLoading}>Submit for independent review</button><p className="mt-1 text-xs text-muted-foreground">Submitting a request does not change inventory. Another authorized user must approve it. Expiry write-offs are accepted only after the batch expiry date has passed.</p></div>
+              </form>}
+              <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Stock-control requests and review history</h3><button type="button" className="btn-secondary text-xs" onClick={() => void loadStockControlRequests()} disabled={stockControlLoading}>{stockControlLoading ? 'Refreshing…' : 'Refresh requests'}</button></div>
+              {stockControlRequests.length === 0 && !stockControlLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No stock-control requests are recorded for this facility.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[950px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Requested</th><th className="p-2">Inventory batch</th><th className="p-2">Type</th><th className="p-2">Change</th><th className="p-2">Reason</th><th className="p-2">Status</th><th className="p-2">Review</th></tr></thead><tbody>{stockControlRequests.map((request) => { const item = inventory.find((candidate) => candidate.id === request.inventory_id); return <tr key={request.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(request.requested_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{item?.drug_name ?? 'Inventory item'}</p><p className="text-xs text-muted-foreground">{item?.batch_number ?? request.inventory_id.slice(0,8)}</p></td><td className="p-2 capitalize">{request.request_type.replaceAll('_',' ')}</td><td className={`p-2 font-semibold ${request.quantity_delta < 0 ? 'text-critical' : 'text-foreground'}`}>{request.quantity_delta > 0 ? '+' : ''}{request.quantity_delta}</td><td className="p-2 max-w-xs">{request.reason}{request.rejection_reason && <p className="text-xs text-critical">Rejected: {request.rejection_reason}</p>}</td><td className="p-2"><ClinicalStatusBadge status={request.status} /></td><td className="p-2">{request.status === 'pending' && canManageGoodsReceipts ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveStockControlRequest(request)}>Approve & post</button><input aria-label={`Rejection reason for ${item?.drug_name ?? 'stock-control request'}`} className="input-medical h-8 min-w-40" value={stockControlRejectReason} onChange={(event) => setStockControlRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectStockControlRequest(request)}>Reject</button></div> : <span className="text-xs text-muted-foreground">{request.posted_movement_id ? 'Movement linked' : request.reviewed_at ? new Date(request.reviewed_at).toLocaleString() : 'Awaiting review'}</span>}</td></tr>; })}</tbody></table></div>}
             </section>
           )}
 
