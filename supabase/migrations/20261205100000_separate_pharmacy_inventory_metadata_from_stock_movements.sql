@@ -222,3 +222,11 @@ GRANT EXECUTE ON FUNCTION public.create_pharmacy_inventory_item(text,text,text,t
 
 REVOKE ALL ON FUNCTION public.update_pharmacy_inventory_item(uuid,text,text,text,text,text,text,text,date,integer,integer,numeric,text,numeric,numeric,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_pharmacy_inventory_item(uuid,text,text,text,text,text,text,text,date,integer,integer,numeric,text,numeric,numeric,text) TO authenticated;
+
+
+-- The Pharmacy UI reads inventory through get_pharmacy_workspace(). Direct
+-- table access is not required by the reviewed client workflow. Preserve the
+-- authenticated read path while removing non-row-level privileges (including
+-- TRUNCATE, TRIGGER and MAINTAIN) from client roles.
+REVOKE ALL PRIVILEGES ON TABLE public.pharmacy_inventory FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.pharmacy_inventory TO authenticated;
