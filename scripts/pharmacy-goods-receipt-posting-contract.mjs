@@ -49,7 +49,7 @@ for (const needle of [
 }
 
 for (const needle of [
-  'SELECT plan(19)',
+  'SELECT plan(20)',
   'Goods Receipt creation is pending-only and does not change stock',
   'Goods Receipt stock projection, movement ledger and receipt state post atomically',
   'Goods Receipt approval requires a different user from the creator',
@@ -83,6 +83,10 @@ for (const needle of [
   "db.rpc('create_pharmacy_goods_receipt'",
   "db.rpc('approve_pharmacy_goods_receipt'",
   "db.rpc('reject_pharmacy_goods_receipt'",
+  "db.rpc('cancel_pharmacy_goods_receipt'",
+  'cancelGoodsReceipt',
+  "onClick={() => void cancelGoodsReceipt(receipt)}",
+  "receipt.status === 'cancelled'",
   'Creating a receipt does not change stock',
   'Approve & post',
   'item.expiry_date && item.expiry_date >= new Date().toISOString().slice(0, 10)',
