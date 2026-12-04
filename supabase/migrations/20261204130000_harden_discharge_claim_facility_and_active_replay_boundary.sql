@@ -26,7 +26,6 @@ DECLARE
   v_claim_id uuid;
   v_existing uuid;
   v_existing_payer text;
-  v_existing_status text;
   v_admitted_at timestamptz;
   v_discharged_at timestamptz;
 BEGIN
@@ -90,8 +89,8 @@ BEGIN
 
   -- The hosted unique index is one active claim per invoice, not one per payer.
   -- Match that invariant and allow a new draft only after rejected/voided claims.
-  SELECT c.id,c.payer_name,c.status
-    INTO v_existing,v_existing_payer,v_existing_status
+  SELECT c.id,c.payer_name
+    INTO v_existing,v_existing_payer
   FROM public.insurance_claims c
   WHERE c.invoice_id=v_invoice_id
     AND c.status NOT IN ('voided','rejected')
