@@ -8,7 +8,7 @@ const migration = fs.readFileSync(migrationPath, 'utf8');
 const databaseContract = fs.readFileSync(contractPath, 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
 
-assert.match(migration, /CREATE OR REPLACE FUNCTION public\.pay_selected_invoice_items\(uuid/i);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.pay_selected_invoice_items\(\s*_invoice_id uuid/i);
 assert.match(migration, /FOR UPDATE/i);
 assert.match(migration, /lower\(btrim\(p\.reference\)\)=lower\(v_reference\)/i);
 assert.match(migration, /v_existing_item_ids IS DISTINCT FROM v_requested_item_ids/i);
