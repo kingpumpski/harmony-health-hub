@@ -101,6 +101,7 @@ export default function DataImport() {
     for (const field of schemas[entity].required) if (row[field] === null || row[field] === undefined || String(row[field]).trim() === '') return `Row ${index + 2}: missing ${field}`;
     if (entity === 'patients' && row.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(row.email))) return `Row ${index + 2}: invalid email`;
     if (entity === 'service_tariffs' && Number(row.amount) < 0) return `Row ${index + 2}: tariff amount cannot be negative`;
+    if (entity === 'pharmacy_inventory' && Number(row.stock_quantity ?? 0) !== 0) return `Row ${index + 2}: stock_quantity must be 0; opening stock must be recorded through the controlled Goods Receipt workflow`;
     return null;
   };
 
