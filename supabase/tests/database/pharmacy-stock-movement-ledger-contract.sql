@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(16);
+SELECT plan(18);
 
 SELECT ok(
   to_regclass('public.pharmacy_stock_movements') IS NOT NULL,
@@ -118,5 +118,19 @@ SELECT ok(
   'POS confirmation appends one source-linked movement in its transaction'
 );
 
+
+SELECT ok(
+  NOT has_table_privilege('anon', 'public.pharmacy_stock_movements', 'TRUNCATE')
+  AND NOT has_table_privilege('anon', 'public.pharmacy_stock_movements', 'TRIGGER')
+  AND NOT has_table_privilege('anon', 'public.pharmacy_stock_movements', 'MAINTAIN'),
+  'anonymous role has no non-row-level stock movement privileges'
+);
+SELECT ok(
+  NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'TRUNCATE')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'TRIGGER')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'MAINTAIN')
+  AND NOT has_table_privilege('authenticated', 'public.pharmacy_stock_movements', 'REFERENCES'),
+  'authenticated role has no non-row-level stock movement privileges'
+);
 SELECT * FROM finish();
 ROLLBACK;
