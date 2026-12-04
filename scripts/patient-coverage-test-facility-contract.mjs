@@ -15,6 +15,8 @@ const required = [
   'GRANT EXECUTE ON FUNCTION public.patient_coverage_details(uuid) TO authenticated, service_role',
 ];
 const missing = required.filter((fragment) => !sql.includes(fragment));
+const assertionPrecedesAdminBypass = /PERFORM public\\.assert_patient_facility_context\\(_patient_id\\);\\s*IF NOT\\s*\\(\\s*public\\.has_role\\(uid,'admin'::public\\.app_role\\)/.test(sql);
+if (!assertionPrecedesAdminBypass) missing.push('shared patient facility assertion must precede admin/IT-admin bypass');
 if (missing.length) {
   console.error('Patient coverage test-facility contract failed:', missing);
   process.exitCode = 1;
