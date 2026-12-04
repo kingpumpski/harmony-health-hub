@@ -62,6 +62,11 @@ export default function Pharmacy() {
   const [expandedPrescriptionId, setExpandedPrescriptionId] = useState<string | null>(null);
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
   const [expandedPosId, setExpandedPosId] = useState<string | null>(null);
+  const [stockCardItem, setStockCardItem] = useState<InventoryItem | null>(null);
+  const [stockCardRows, setStockCardRows] = useState<Array<{ movement_id: string; movement_type: string; quantity_delta: number; source_type: string; source_id: string; actor_id: string | null; reason: string | null; occurred_at: string; balance_after: number }>>([]);
+  const [stockCardLoading, setStockCardLoading] = useState(false);
+  const [stockCardHasMore, setStockCardHasMore] = useState(false);
+  const stockCardRequest = useRef(0);
   const [prescriptionColumns, setPrescriptionColumns] = useState({ medication: false, dosage: false, status: false });
   const [columnsOpen, setColumnsOpen] = useState(false);
   const inventoryFormRef = useRef<HTMLFormElement | null>(null);
@@ -129,6 +134,37 @@ export default function Pharmacy() {
   const findAlternatives = async (prescription: Prescription) => { const { data, error } = await db.rpc('find_pharmacy_alternatives', { _medication: prescription.medication, _strength: null }); if (error) return toast.error(error.message); setAlternatives((current) => ({ ...current, [prescription.id]: (data ?? []) as Alternative[] })); };
   const canCreateItems = user?.roles.some((role) => role === 'admin' || role === 'it_admin' || role === 'system_superuser' || role === 'pharmacist') || user?.permissions.includes('create_items');
   const prepare = async (prescription: Prescription) => { const inventoryId = matches[prescription.id]; if (!inventoryId) return toast.error('Select the available product or an approved alternative.'); const item = inventory.find((candidate) => candidate.id === inventoryId); if (!item) return toast.error('The selected item is no longer available in this facility. Refresh and try again.'); const prescribedName = prescription.medication.trim().toLowerCase(); const isAlternative = ![item.drug_name, item.generic_name, item.brand_name].some((name) => name?.trim().toLowerCase() === prescribedName || (name && prescribedName.startsWith(name.trim().toLowerCase() + ' '))); const reason = alternativeReasons[prescription.id]?.trim() ?? ''; if (isAlternative && reason.length < 10) return toast.error('Record the prescriber authorization and clinical reason before preparing a substitute.'); const remaining = prescription.computed_quantity == null ? (quantities[prescription.id] ?? 1) : Math.max(0, prescription.computed_quantity - (prescription.dispensed_quantity ?? 0)); const quantity = Math.max(1, (quantities[prescription.id] ?? remaining) || 1); const { error } = await db.rpc('prepare_pharmacy_dispensing', { _prescription_id: prescription.id, _inventory_id: inventoryId, _quantity: quantity, _notes: null, _alternative_reason: isAlternative ? reason : null }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success('Prescription prepared. Accounts must receive payment before dispensing.'); void load(); };
+  const loadStockCard = async (item: InventoryItem, offset = 0, append = false) => {
+    const request = ++stockCardRequest.current;
+    setStockCardLoading(true);
+    const { data, error } = await db.rpc('get_pharmacy_stock_card', {
+      _inventory_id: item.id, _from: null, _to: null, _limit: 51, _offset: offset,
+    });
+    if (request !== stockCardRequest.current) return;
+    if (error) {
+      setStockCardLoading(false);
+      toast.error(error.message || 'Stock card could not be loaded.');
+      return;
+    }
+    const rows = (data ?? []) as Array<{ movement_id: string; movement_type: string; quantity_delta: number; source_type: string; source_id: string; actor_id: string | null; reason: string | null; occurred_at: string; balance_after: number }>;
+    const page = rows.slice(0, 50);
+    setStockCardRows((current) => append ? [...current, ...page] : page);
+    setStockCardHasMore(rows.length > 50);
+    setStockCardItem(item);
+    setStockCardLoading(false);
+  };
+  const toggleStockCard = (item: InventoryItem) => {
+    if (stockCardItem?.id === item.id) {
+      stockCardRequest.current += 1;
+      setStockCardItem(null);
+      setStockCardRows([]);
+      setStockCardHasMore(false);
+      return;
+    }
+    setStockCardRows([]);
+    setStockCardHasMore(false);
+    void loadStockCard(item, 0, false);
+  };
   const dispense = async (plan: Plan) => { const { error } = await db.rpc('confirm_pharmacy_dispense', { _plan_id: plan.id }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success(`${plan.medication_name} dispensed.`); void load(); };
   const createPosSale = async (event: React.FormEvent) => { event.preventDefault(); if (!posItem || posQuantity < 1) return toast.error('Select a product and quantity.'); const { error } = await db.rpc('create_pharmacy_pos_sale', { _patient_id: posPatient || null, _inventory_id: posItem, _quantity: posQuantity }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success('Walk-in sale created and sent for payment release.'); setPosItem(''); setPosPatient(''); setPosQuantity(1); void load(); };
   const resetInventoryForm = () => {
@@ -393,26 +429,23 @@ export default function Pharmacy() {
                 <tbody>{visibleInventory.filter((item) => appliedInventoryStock === 'all' || (appliedInventoryStock === 'available' && item.stock_quantity > item.reorder_level) || (appliedInventoryStock === 'low' && item.stock_quantity > 0 && item.stock_quantity <= item.reorder_level) || (appliedInventoryStock === 'out' && item.stock_quantity === 0)).map((item) => {
                   const stockProgress = item.reorder_level > 0 ? Math.min(100, Math.round((item.stock_quantity / (item.reorder_level * 3)) * 100)) : item.stock_quantity > 0 ? 100 : 0;
                   const low = item.stock_quantity <= item.reorder_level;
+                  const expanded = stockCardItem?.id === item.id;
                   return (
-                    <tr key={item.id} className={low ? 'bg-critical/5' : undefined}>
-                      <td><p className="font-semibold">{item.drug_name}{item.brand_name ? ` · ${item.brand_name}` : ''}</p><p className="text-xs text-muted-foreground">{item.generic_name ?? 'Generic not recorded'}</p></td>
-                      <td>{item.form ?? '—'} · {item.strength ?? 'Strength not recorded'}</td>
-                      <td><p className="text-sm">{item.supplier ?? 'Supplier not recorded'}</p><p className="text-xs text-muted-foreground">{item.batch_number ?? 'Batch not recorded'}</p></td>
-                      <td><p className={`font-semibold ${low ? 'text-critical' : ''}`}>{item.stock_quantity}</p><p className="text-xs text-muted-foreground">reorder {item.reorder_level}</p>{item.stock_quantity === 0 && <p className="text-[11px] font-semibold text-critical">Out of stock</p>}</td>
-                      <td><ClinicalProgressBar value={stockProgress} label={low ? 'Reorder' : 'Healthy'} /></td>
-                      <td className="whitespace-nowrap text-xs">{item.expiry_date ?? 'No expiry recorded'}</td>
-                      <td><div className="flex justify-end items-center gap-2">{canCreateItems && <button type="button" onClick={() => editInventoryItem(item)} className="btn-secondary inline-flex items-center gap-1.5 text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit</button>}<ClinicalStatusBadge status={low ? 'pending' : 'approved'} label={low ? 'Review stock' : 'In stock'} /></div></td>
-                    </tr>
+                    <Fragment key={item.id}>
+                      <tr className={low ? 'bg-critical/5' : undefined}>
+                        <td><p className="font-semibold">{item.drug_name}{item.brand_name ? ` · ${item.brand_name}` : ''}</p><p className="text-xs text-muted-foreground">{item.generic_name ?? 'Generic not recorded'}</p></td>
+                        <td>{item.form ?? '—'} · {item.strength ?? 'Strength not recorded'}</td>
+                        <td><p className="text-sm">{item.supplier ?? 'Supplier not recorded'}</p><p className="text-xs text-muted-foreground">{item.batch_number ?? 'Batch not recorded'}</p></td>
+                        <td><p className={`font-semibold ${low ? 'text-critical' : ''}`}>{item.stock_quantity}</p><p className="text-xs text-muted-foreground">reorder {item.reorder_level}</p>{item.stock_quantity === 0 && <p className="text-[11px] font-semibold text-critical">Out of stock</p>}</td>
+                        <td><ClinicalProgressBar value={stockProgress} label={low ? 'Reorder' : 'Healthy'} /></td>
+                        <td className="whitespace-nowrap text-xs">{item.expiry_date ?? 'No expiry recorded'}</td>
+                        <td><div className="flex justify-end items-center gap-2"><button type="button" onClick={() => toggleStockCard(item)} className="btn-secondary text-xs" aria-expanded={expanded}>{expanded ? 'Close card' : 'Stock card'}</button>{canCreateItems && <button type="button" onClick={() => editInventoryItem(item)} className="btn-secondary inline-flex items-center gap-1.5 text-xs"><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit</button>}<ClinicalStatusBadge status={low ? 'pending' : 'approved'} label={low ? 'Review stock' : 'In stock'} /></div></td>
+                      </tr>
+                      {expanded && <tr><td colSpan={7} className="bg-muted/20 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Stock movement card · {item.drug_name}</h4><p className="text-xs text-muted-foreground">Most recent movements first. Running balance is calculated from the full movement history.</p></div><span className="text-xs font-semibold">Current projection: {item.stock_quantity}</span></div>
+                        {stockCardRows.length === 0 && !stockCardLoading ? <p className="py-4 text-sm text-muted-foreground">No recorded movements are available for this item.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead><tr className="border-b border-border text-muted-foreground"><th className="p-2">Date</th><th className="p-2">Movement</th><th className="p-2">Change</th><th className="p-2">Balance after</th><th className="p-2">Source</th><th className="p-2">Reason</th></tr></thead><tbody>{stockCardRows.map((movement) => <tr key={movement.movement_id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(movement.occurred_at).toLocaleString()}</td><td className="p-2">{movement.movement_type.replaceAll('_', ' ')}</td><td className={`p-2 font-semibold ${movement.quantity_delta < 0 ? 'text-critical' : 'text-foreground'}`}>{movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}</td><td className="p-2 font-semibold">{movement.balance_after}</td><td className="p-2"><span>{movement.source_type.replaceAll('_', ' ')}</span><span className="block text-muted-foreground">{movement.source_id.slice(0, 8)}</span></td><td className="p-2 max-w-xs">{movement.reason ?? '—'}</td></tr>)}</tbody></table></div>}
+                        <div className="mt-3 flex justify-end">{stockCardHasMore && <button type="button" className="btn-secondary text-xs" disabled={stockCardLoading} onClick={() => void loadStockCard(item, stockCardRows.length, true)}>{stockCardLoading ? 'Loading…' : 'Load older movements'}</button>}</div>
+                      </td></tr>}
+                    </Fragment>
                   );
                 })}</tbody>
-              </ClinicalDataTable>
-            </div>
-          )}
-        </div>
-      )}
-      >
-      </OperationalWorklistShell>
-      {createMedicationName && <CatalogueCreateModal kind="pharmacy" initialName={createMedicationName} userRoles={user?.roles ?? []} userPermissions={user?.permissions ?? []} userDepartment={user?.department} onCreated={() => void load()} onClose={() => setCreateMedicationName('')} />}
-    </>
-  );
-}
