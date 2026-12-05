@@ -149,9 +149,228 @@ BEGIN
   END IF;
   IF _receipt_id IS NULL OR _evidence_id IS NULL
     OR pg_catalog.length(pg_catalog.btrim(COALESCE(_original_filename,''))) NOT BETWEEN 1 AND 255
-    OR _mime_type NOT IN ('application/pdf','image/jpeg','image/png')
+    OR _mime_type IS NULL OR _mime_type NOT IN ('application/pdf','image/jpeg','image/png')
     OR _byte_size IS NULL OR _byte_size < 1 OR _byte_size > 10485760
-    OR _sha256 !~ '^[0-9a-f]{64}$' THEN
+    OR _sha256 IS NULL OR _sha256 !~ '^[0-9a-f]{64}
+    RAISE EXCEPTION 'Supplier evidence metadata is invalid or outside the permitted file limits';
+  END IF;
+
+  SELECT * INTO receipt FROM public.pharmacy_goods_receipts
+  WHERE id = _receipt_id AND facility_id = fid
+  FOR UPDATE;
+  IF NOT FOUND OR receipt.status <> 'pending' OR receipt.posted_movement_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Evidence can only be added to an unposted pending Goods Receipt';
+  END IF;
+
+  object_name := fid::text || '/' || receipt.id::text || '/' || _evidence_id::text;
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.objects o
+    WHERE o.bucket_id = 'pharmacy-supplier-evidence'
+      AND o.name = object_name
+      AND (o.owner = uid OR o.owner_id = uid::text)
+      AND CASE WHEN COALESCE(o.metadata->>'size','') ~ '^[0-9]+
+    RAISE EXCEPTION 'Uploaded supplier evidence object was not found at its receipt-bound path';
+  END IF;
+
+  SELECT COALESCE(MAX(e.version),0) + 1 INTO next_version
+  FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = receipt.id;
+
+  INSERT INTO public.pharmacy_goods_receipt_evidence(
+    id, facility_id, receipt_id, version, object_path, original_filename,
+    mime_type, byte_size, sha256, uploaded_by
+  ) VALUES (
+    _evidence_id, fid, receipt.id, next_version, object_name,
+    pg_catalog.btrim(_original_filename), _mime_type, _byte_size, _sha256, uid
+  ) RETURNING * INTO result;
+  RETURN result;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_pharmacy_goods_receipt_evidence(
+  _receipt_id uuid
+) RETURNS SETOF public.pharmacy_goods_receipt_evidence
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  uid uuid := auth.uid();
+  fid uuid;
+BEGIN
+  IF uid IS NULL OR NOT (
+    public.has_role(uid,'admin') OR public.has_role(uid,'it_admin')
+    OR public.has_role(uid,'pharmacist')
+  ) THEN RAISE EXCEPTION 'Pharmacy role required'; END IF;
+  IF public.hms_current_user_is_test_user() THEN
+    fid := public.hms_test_facility_id();
+  ELSE
+    fid := public.current_user_facility_id();
+  END IF;
+  IF fid IS NULL OR NOT public.has_facility_access(uid,fid) THEN
+    RAISE EXCEPTION 'An authorized active facility is required';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_goods_receipts gr
+    WHERE gr.id = _receipt_id AND gr.facility_id = fid
+  ) THEN RAISE EXCEPTION 'Goods Receipt is not available in the active facility'; END IF;
+  RETURN QUERY
+  SELECT e.* FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = _receipt_id AND e.facility_id = fid
+  ORDER BY e.version DESC;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
+ THEN
+    RAISE EXCEPTION 'Supplier evidence metadata is invalid or outside the permitted file limits';
+  END IF;
+
+  SELECT * INTO receipt FROM public.pharmacy_goods_receipts
+  WHERE id = _receipt_id AND facility_id = fid
+  FOR UPDATE;
+  IF NOT FOUND OR receipt.status <> 'pending' OR receipt.posted_movement_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Evidence can only be added to an unposted pending Goods Receipt';
+  END IF;
+
+  object_name := fid::text || '/' || receipt.id::text || '/' || _evidence_id::text;
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.objects o
+    WHERE o.bucket_id = 'pharmacy-supplier-evidence'
+      AND o.name = object_name
+  ) THEN
+    RAISE EXCEPTION 'Uploaded supplier evidence object was not found at its receipt-bound path';
+  END IF;
+
+  SELECT COALESCE(MAX(e.version),0) + 1 INTO next_version
+  FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = receipt.id;
+
+  INSERT INTO public.pharmacy_goods_receipt_evidence(
+    id, facility_id, receipt_id, version, object_path, original_filename,
+    mime_type, byte_size, sha256, uploaded_by
+  ) VALUES (
+    _evidence_id, fid, receipt.id, next_version, object_name,
+    pg_catalog.btrim(_original_filename), _mime_type, _byte_size, _sha256, uid
+  ) RETURNING * INTO result;
+  RETURN result;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_pharmacy_goods_receipt_evidence(
+  _receipt_id uuid
+) RETURNS SETOF public.pharmacy_goods_receipt_evidence
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  uid uuid := auth.uid();
+  fid uuid;
+BEGIN
+  IF uid IS NULL OR NOT (
+    public.has_role(uid,'admin') OR public.has_role(uid,'it_admin')
+    OR public.has_role(uid,'pharmacist')
+  ) THEN RAISE EXCEPTION 'Pharmacy role required'; END IF;
+  IF public.hms_current_user_is_test_user() THEN
+    fid := public.hms_test_facility_id();
+  ELSE
+    fid := public.current_user_facility_id();
+  END IF;
+  IF fid IS NULL OR NOT public.has_facility_access(uid,fid) THEN
+    RAISE EXCEPTION 'An authorized active facility is required';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_goods_receipts gr
+    WHERE gr.id = _receipt_id AND gr.facility_id = fid
+  ) THEN RAISE EXCEPTION 'Goods Receipt is not available in the active facility'; END IF;
+  RETURN QUERY
+  SELECT e.* FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = _receipt_id AND e.facility_id = fid
+  ORDER BY e.version DESC;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
+
+        THEN (o.metadata->>'size')::bigint = _byte_size ELSE false END
+      AND o.metadata->>'mimetype' = _mime_type
+  ) THEN
+    RAISE EXCEPTION 'Uploaded supplier evidence object was not found at its receipt-bound path';
+  END IF;
+
+  SELECT COALESCE(MAX(e.version),0) + 1 INTO next_version
+  FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = receipt.id;
+
+  INSERT INTO public.pharmacy_goods_receipt_evidence(
+    id, facility_id, receipt_id, version, object_path, original_filename,
+    mime_type, byte_size, sha256, uploaded_by
+  ) VALUES (
+    _evidence_id, fid, receipt.id, next_version, object_name,
+    pg_catalog.btrim(_original_filename), _mime_type, _byte_size, _sha256, uid
+  ) RETURNING * INTO result;
+  RETURN result;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_pharmacy_goods_receipt_evidence(
+  _receipt_id uuid
+) RETURNS SETOF public.pharmacy_goods_receipt_evidence
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  uid uuid := auth.uid();
+  fid uuid;
+BEGIN
+  IF uid IS NULL OR NOT (
+    public.has_role(uid,'admin') OR public.has_role(uid,'it_admin')
+    OR public.has_role(uid,'pharmacist')
+  ) THEN RAISE EXCEPTION 'Pharmacy role required'; END IF;
+  IF public.hms_current_user_is_test_user() THEN
+    fid := public.hms_test_facility_id();
+  ELSE
+    fid := public.current_user_facility_id();
+  END IF;
+  IF fid IS NULL OR NOT public.has_facility_access(uid,fid) THEN
+    RAISE EXCEPTION 'An authorized active facility is required';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_goods_receipts gr
+    WHERE gr.id = _receipt_id AND gr.facility_id = fid
+  ) THEN RAISE EXCEPTION 'Goods Receipt is not available in the active facility'; END IF;
+  RETURN QUERY
+  SELECT e.* FROM public.pharmacy_goods_receipt_evidence e
+  WHERE e.receipt_id = _receipt_id AND e.facility_id = fid
+  ORDER BY e.version DESC;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_pharmacy_goods_receipt_evidence(uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
+ THEN
     RAISE EXCEPTION 'Supplier evidence metadata is invalid or outside the permitted file limits';
   END IF;
 
