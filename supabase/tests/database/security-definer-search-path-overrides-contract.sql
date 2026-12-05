@@ -1,0 +1,14 @@
+BEGIN;
+SELECT plan(10);
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.create_ai_report_request(uuid,text)'::regprocedure), 'public.create_ai_report_request(uuid,text) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.schedule_video_session(uuid,timestamp with time zone,text)'::regprocedure), 'public.schedule_video_session(uuid,timestamp with time zone,text) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.transition_fertility_cycle_workflow(uuid,text,text)'::regprocedure), 'public.transition_fertility_cycle_workflow(uuid,text,text) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.has_facility_access(uuid,uuid)'::regprocedure), 'public.has_facility_access(uuid,uuid) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.current_user_has_facility_access(uuid)'::regprocedure), 'public.current_user_has_facility_access(uuid) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.get_missing_billing_tariffs(uuid)'::regprocedure), 'public.get_missing_billing_tariffs(uuid) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.patient_coverage_details(uuid)'::regprocedure), 'public.patient_coverage_details(uuid) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.pay_selected_invoice_items(uuid,uuid[],text,text)'::regprocedure), 'public.pay_selected_invoice_items(uuid,uuid[],text,text) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.update_insurance_claim_financials(uuid,numeric,numeric,text,text)'::regprocedure), 'public.update_insurance_claim_financials(uuid,numeric,numeric,text,text) is SECURITY DEFINER with an empty search_path');
+SELECT ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.transition_insurance_claim_canonical(uuid,text,numeric,numeric,text,text)'::regprocedure), 'public.transition_insurance_claim_canonical(uuid,text,numeric,numeric,text,text) is SECURITY DEFINER with an empty search_path');
+SELECT * FROM finish();
+ROLLBACK;
