@@ -30,8 +30,12 @@ The supported original movement types are `goods_receipt`, `adjustment`, `wastag
 
 The migration and 18-assertion pgTAP contract are repository candidates. A Node source contract is registered for static verification. Neither test has been executed in this work session. The hosted Supabase database has not been changed; the candidate stock ledger and upstream workflows are not deployed there.
 
+## Pharmacy UI integration
+
+The Pharmacy page now exposes a dedicated Stock reversals tab. Eligible posted movements in the stock card offer a request action; the UI calls the request RPC and does not write reversal tables directly. The tab lists requests, exact reversal quantities, reasons, decisions and posted movement references. The requester is hidden from pending review actions in the UI, while the database independently enforces maker-checker. The stock card labels reversal movements and refreshes after approval.
+
 ## Remaining work
 
-1. Wire the request/review/history workflow into the Pharmacy UI and display original-to-reversal links on the stock card.
-2. Add integration tests against a clean disposable database covering duplicate requests, maker-checker, source-lineage mismatch, insufficient remaining stock, concurrent approval and atomic rollback.
+1. Add integration tests against a clean disposable database covering duplicate requests, maker-checker, source-lineage mismatch, insufficient remaining stock, concurrent approval and atomic rollback.
+2. Improve the stock-card linkage display with explicit original and compensating movement IDs once the stock-card RPC exposes the self-reference in its return contract.
 3. Do not deploy until migration provenance and clean replay gates are resolved.
