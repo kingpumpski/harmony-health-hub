@@ -295,4 +295,6 @@ GRANT EXECUTE ON FUNCTION public.approve_pharmacy_stock_reversal_request(uuid) T
 GRANT EXECUTE ON FUNCTION public.reject_pharmacy_stock_reversal_request(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_pharmacy_stock_reversal_requests(integer) TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
