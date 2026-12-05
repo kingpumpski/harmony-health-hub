@@ -58,10 +58,10 @@ const definerSearchPathContract = 'supabase/tests/database/security-definer-sear
 if (fs.existsSync(definerSearchPathMigration)) {
   const sql = fs.readFileSync(definerSearchPathMigration, 'utf8');
   const test = fs.existsSync(definerSearchPathContract) ? fs.readFileSync(definerSearchPathContract, 'utf8') : '';
-  if ((sql.match(/ALTER FUNCTION public\\./g) ?? []).length !== 10) {
+  if ((sql.match(/ALTER FUNCTION public[.]/g) ?? []).length !== 10) {
     errors.push('Forward SECURITY DEFINER search_path migration must contain exactly ten reviewed ALTER FUNCTION statements');
   }
-  if (!test.includes('SELECT plan(10)') || (test.match(/SELECT ok\\(/g) ?? []).length !== 10) {
+  if (!test.includes('SELECT plan(10)') || (test.match(/SELECT ok[(]/g) ?? []).length !== 10) {
     errors.push('Forward SECURITY DEFINER search_path database contract must contain ten assertions');
   }
 }
