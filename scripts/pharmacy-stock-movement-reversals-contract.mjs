@@ -21,4 +21,11 @@ assert.ok(ledger.includes('pharmacy_stock_movements') && stockControl.includes('
 const test = readFileSync('supabase/tests/database/pharmacy-stock-movement-reversals-contract.sql','utf8');
 assert.ok(test.includes('SELECT plan(18)'), 'pgTAP plan must match its 18 assertions');
 assert.equal((test.match(/SELECT (?:has_|ok\()/g) ?? []).length, 18, 'Expected 18 pgTAP assertions');
-console.log('Pharmacy stock-movement reversal source contract passed.');
+const pharmacyUi = readFileSync('src/pages/Pharmacy.tsx','utf8');
+for (const token of [
+  "stock-reversals", "get_pharmacy_stock_reversal_requests",
+  "create_pharmacy_stock_reversal_request", "approve_pharmacy_stock_reversal_request",
+  "reject_pharmacy_stock_reversal_request", "request.requested_by === user?.id",
+  "Request reversal", "Reverses original movement", "stockReversalRequests.map"
+]) assert.ok(pharmacyUi.includes(token), `Missing Pharmacy reversal UI contract: ${token}`);
+console.log('Pharmacy stock-movement reversal source and UI contract passed.');
