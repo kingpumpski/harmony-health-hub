@@ -53,6 +53,18 @@ for (const workflow of ['migration-contract.yml', 'supabase-migrations.yml']) {
     if (!fs.existsSync(match[1])) errors.push(`${workflow} references missing script ${match[1]}`);
   }
 }
+const definerSearchPathMigration = 'supabase/migrations/20261205230000_harden_remaining_security_definer_search_paths.sql';
+const definerSearchPathContract = 'supabase/tests/database/security-definer-search-path-overrides-contract.sql';
+if (fs.existsSync(definerSearchPathMigration)) {
+  const sql = fs.readFileSync(definerSearchPathMigration, 'utf8');
+  const test = fs.existsSync(definerSearchPathContract) ? fs.readFileSync(definerSearchPathContract, 'utf8') : '';
+  if ((sql.match(/ALTER FUNCTION public\\./g) ?? []).length !== 10) {
+    errors.push('Forward SECURITY DEFINER search_path migration must contain exactly ten reviewed ALTER FUNCTION statements');
+  }
+  if (!test.includes('SELECT plan(10)') || (test.match(/SELECT ok\\(/g) ?? []).length !== 10) {
+    errors.push('Forward SECURITY DEFINER search_path database contract must contain ten assertions');
+  }
+}
 for (const error of errors) console.error(`[migration-contract] ${error}`);
 if (errors.length) process.exitCode = 1;
 else console.log('[migration-contract] migration identities and required contract assets passed; runtime schema parity requires clean replay and live database tests');
