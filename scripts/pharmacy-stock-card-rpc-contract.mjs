@@ -59,4 +59,19 @@ for (const needle of [
   }
 }
 
-console.log('Pharmacy stock card RPC and UI source contract passed');
+const reversalMigration = fs.readFileSync('supabase/migrations/20261205220000_add_pharmacy_stock_card_reversal_links.sql','utf8');
+const reversalContract = fs.readFileSync('supabase/tests/database/pharmacy-stock-card-reversal-links-contract.sql','utf8');
+for (const needle of [
+  'get_pharmacy_stock_card_with_reversal_links', 'reverses_movement_id uuid',
+  'reversed_by_movement_id uuid', 'hms_current_user_is_test_user',
+  'hms_test_facility_id', 'sum(sm.quantity_delta::bigint) OVER',
+  'reversal.reverses_movement_id = sm.id', 'SET search_path = \'\''
+]) assert.ok(reversalMigration.includes(needle), 'Reversal-aware stock-card migration missing: ' + needle);
+assert.ok(reversalContract.includes('SELECT plan(12)'), 'Reversal-link pgTAP plan must be 12');
+assert.equal((reversalContract.match(/SELECT ok\(/g) ?? []).length, 12, 'Expected 12 reversal-link pgTAP assertions');
+for (const needle of [
+  "db.rpc('get_pharmacy_stock_card_with_reversal_links'",
+  'movement.reverses_movement_id', 'movement.reversed_by_movement_id',
+  'Request reversal', 'Reverses '
+]) assert.ok(pharmacyPage.includes(needle), 'Reversal linkage UI missing: ' + needle);
+console.log('Pharmacy stock card RPC, UI and reversal-link source contracts passed');
