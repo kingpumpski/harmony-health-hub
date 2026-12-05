@@ -175,7 +175,8 @@
     "test:pharmacy-goods-receipts": "node scripts/pharmacy-goods-receipt-posting-contract.mjs",
     "test:pharmacy-goods-receipt-cancellation": "node scripts/pharmacy-goods-receipt-posting-contract.mjs",
     "test:pharmacy-stock-control": "node scripts/pharmacy-stock-control-workflow-contract.mjs",
-    "test:pharmacy-stock-reversals": "node scripts/pharmacy-stock-movement-reversals-contract.mjs"
+    "test:pharmacy-stock-reversals": "node scripts/pharmacy-stock-movement-reversals-contract.mjs",
+    "test:pharmacy-goods-receipt-evidence": "node scripts/pharmacy-goods-receipt-supplier-evidence-contract.mjs"
   },
   "dependencies": {
     "@lovable.dev/mcp-js": "^3.6.0",
