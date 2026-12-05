@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import assert from 'node:assert/strict';
 
 const migration = fs.readFileSync(
   'supabase/migrations/20261204180000_add_facility_scoped_pharmacy_stock_card_rpc.sql',
@@ -47,7 +48,7 @@ for (const needle of [
 }
 
 for (const needle of [
-  "db.rpc('get_pharmacy_stock_card'",
+  "db.rpc('get_pharmacy_stock_card_with_reversal_links'",
   'Stock movement card',
   'Most recent movements first',
   'Load older movements',
