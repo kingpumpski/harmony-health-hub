@@ -659,3 +659,14 @@ export default function Pharmacy() {
                     </Fragment>
                   );
                 })}</tbody>
+              </ClinicalDataTable>
+            </div>
+          )}
+        </div>
+      )}
+      >
+      </OperationalWorklistShell>
+      {createMedicationName && <CatalogueCreateModal kind="pharmacy" initialName={createMedicationName} userRoles={user?.roles ?? []} userPermissions={user?.permissions ?? []} userDepartment={user?.department} onCreated={() => void load()} onClose={() => setCreateMedicationName('')} />}
+    </>
+  );
+}
