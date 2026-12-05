@@ -17,6 +17,7 @@ type Plan = { id: string; created_at?: string; medication_name: string; prepared
 type Alternative = Pick<InventoryItem, 'id' | 'drug_name' | 'brand_name' | 'generic_name' | 'strength' | 'form' | 'supplier' | 'stock_quantity' | 'unit_price'> & { category?: string | null };
 type PosSale = { id: string; medication: string; quantity: number; total_amount: number; status: string; service_order_id: string | null };
 type GoodsReceipt = { id: string; inventory_id: string; facility_id: string | null; drug_name: string; quantity: number; unit_cost: number | null; supplier: string | null; invoice_number: string | null; expiry_date: string | null; status: string; received_by: string | null; approved_by: string | null; approved_at: string | null; rejection_reason: string | null; notes: string | null; created_at: string; posted_movement_id: string | null; cancelled_by?: string | null; cancelled_at?: string | null; cancellation_reason?: string | null };
+type GoodsReceiptEvidence = { id: string; facility_id: string; receipt_id: string; version: number; object_path: string; original_filename: string; mime_type: string; byte_size: number; sha256: string; uploaded_by: string; uploaded_at: string };
 type StockControlRequest = { id: string; inventory_id: string; facility_id: string; request_type: 'adjustment' | 'wastage' | 'expiry'; quantity_delta: number; reason: string; status: 'pending' | 'approved' | 'rejected'; requested_by: string; requested_at: string; reviewed_by: string | null; reviewed_at: string | null; rejection_reason: string | null; posted_movement_id: string | null };
 type StockReversalRequest = { id: string; inventory_id: string; facility_id: string; original_movement_id: string; quantity_delta: number; reason: string; status: 'pending' | 'approved' | 'rejected'; requested_by: string; requested_at: string; reviewed_by: string | null; reviewed_at: string | null; rejection_reason: string | null; posted_movement_id: string | null };
 const db = supabase as any;
@@ -72,6 +73,9 @@ export default function Pharmacy() {
   const stockCardRequest = useRef(0);
   const [goodsReceipts, setGoodsReceipts] = useState<GoodsReceipt[]>([]);
   const [goodsReceiptLoading, setGoodsReceiptLoading] = useState(false);
+  const [receiptEvidence, setReceiptEvidence] = useState<Record<string, GoodsReceiptEvidence[]>>({});
+  const [receiptEvidenceLinks, setReceiptEvidenceLinks] = useState<Record<string, string>>({});
+  const [receiptEvidenceLoading, setReceiptEvidenceLoading] = useState<Record<string, boolean>>({});
   const [receiptInventoryId, setReceiptInventoryId] = useState('');
   const [receiptQuantity, setReceiptQuantity] = useState(1);
   const [receiptUnitCost, setReceiptUnitCost] = useState('');
@@ -228,6 +232,40 @@ export default function Pharmacy() {
     setGoodsReceiptLoading(false);
     if (error) return toast.error(error.message || 'Goods Receipts could not be loaded.');
     setGoodsReceipts((data ?? []) as GoodsReceipt[]);
+  };
+  const loadGoodsReceiptEvidence = async (receipt: GoodsReceipt) => {
+    setReceiptEvidenceLoading((current) => ({ ...current, [receipt.id]: true }));
+    const { data, error } = await db.rpc('get_pharmacy_goods_receipt_evidence', { _receipt_id: receipt.id });
+    setReceiptEvidenceLoading((current) => ({ ...current, [receipt.id]: false }));
+    if (error) return toast.error(error.message || 'Supplier evidence could not be loaded.');
+    setReceiptEvidence((current) => ({ ...current, [receipt.id]: (data ?? []) as GoodsReceiptEvidence[] }));
+  };
+  const uploadGoodsReceiptEvidence = async (receipt: GoodsReceipt, file?: File) => {
+    if (!file) return;
+    if (!receipt.facility_id || receipt.status !== 'pending' || !canManageGoodsReceipts) return toast.error('Evidence can only be uploaded to a pending receipt in the active facility.');
+    if (file.size < 1 || file.size > 10 * 1024 * 1024 || !['application/pdf','image/jpeg','image/png'].includes(file.type)) return toast.error('Choose a PDF, JPEG or PNG file no larger than 10 MiB.');
+    try {
+      const evidenceId = window.crypto.randomUUID();
+      const objectPath = `${receipt.facility_id}/${receipt.id}/${evidenceId}`;
+      const digest = await window.crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2,'0')).join('');
+      const { error: uploadError } = await db.storage.from('pharmacy-supplier-evidence').upload(objectPath, file, { contentType: file.type, upsert: false });
+      if (uploadError) return toast.error(uploadError.message || 'Supplier evidence upload failed.');
+      const { error: registerError } = await db.rpc('register_pharmacy_goods_receipt_evidence', {
+        _receipt_id: receipt.id, _evidence_id: evidenceId, _original_filename: file.name,
+        _mime_type: file.type, _byte_size: file.size, _sha256: sha256,
+      });
+      if (registerError) return toast.error(`File uploaded but evidence registration failed. Do not retry with the same file; contact an administrator. ${registerError.message}`);
+      toast.success('Supplier evidence uploaded and versioned.');
+      void loadGoodsReceiptEvidence(receipt);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Supplier evidence upload failed.');
+    }
+  };
+  const openGoodsReceiptEvidence = async (evidence: GoodsReceiptEvidence) => {
+    const { data, error } = await db.storage.from('pharmacy-supplier-evidence').createSignedUrl(evidence.object_path, 300);
+    if (error || !data?.signedUrl) return toast.error(error?.message || 'A secure evidence link could not be created.');
+    setReceiptEvidenceLinks((current) => ({ ...current, [evidence.id]: data.signedUrl }));
   };
   const createGoodsReceipt = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -537,7 +575,7 @@ export default function Pharmacy() {
                 <div className="md:col-span-2 lg:col-span-5"><button type="submit" className="btn-primary" disabled={goodsReceiptLoading || inventory.length === 0}>Create pending receipt</button><p className="mt-1 text-xs text-muted-foreground">Creating a receipt does not change stock. A different authorized user must approve it before the stock movement is posted.</p></div>
               </form>}
               <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Incoming stock and approval history</h3><button type="button" className="btn-secondary text-xs" onClick={() => void loadGoodsReceipts()} disabled={goodsReceiptLoading}>{goodsReceiptLoading ? 'Refreshing…' : 'Refresh receipts'}</button></div>
-              {goodsReceipts.length === 0 && !goodsReceiptLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No Goods Receipts are recorded for this facility.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Received</th><th className="p-2">Medication</th><th className="p-2">Quantity</th><th className="p-2">Supplier invoice</th><th className="p-2">Status</th><th className="p-2">Review</th></tr></thead><tbody>{goodsReceipts.map((receipt) => <tr key={receipt.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(receipt.created_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{receipt.drug_name}</p><p className="text-xs text-muted-foreground">{receipt.supplier ?? 'Supplier not recorded'} · expiry {receipt.expiry_date ?? 'not recorded'}</p></td><td className="p-2">{receipt.quantity}</td><td className="p-2">{receipt.invoice_number ?? '—'}</td><td className="p-2"><ClinicalStatusBadge status={receipt.status} /></td><td className="p-2">{receipt.status === 'pending' && canManageGoodsReceipts ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveGoodsReceipt(receipt)}>Approve & post</button><input aria-label={`Rejection reason for ${receipt.drug_name}`} className="input-medical h-8 min-w-40" value={receiptRejectReason} onChange={(event) => setReceiptRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectGoodsReceipt(receipt)}>Reject</button><button type="button" className="btn-secondary text-xs" onClick={() => void cancelGoodsReceipt(receipt)}>Cancel</button></div> : <span className="text-xs text-muted-foreground">{receipt.status === 'approved' ? `Posted ${receipt.posted_movement_id ? '· movement linked' : ''}` : receipt.status === 'cancelled' ? `Cancelled: ${receipt.cancellation_reason ?? 'Reason recorded'}` : receipt.rejection_reason ?? 'Reviewed'}</span>}</td></tr>)}</tbody></table></div>}
+              {goodsReceipts.length === 0 && !goodsReceiptLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No Goods Receipts are recorded for this facility.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Received</th><th className="p-2">Medication</th><th className="p-2">Quantity</th><th className="p-2">Supplier invoice</th><th className="p-2">Status</th><th className="p-2">Review</th></tr></thead><tbody>{goodsReceipts.map((receipt) => <tr key={receipt.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(receipt.created_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{receipt.drug_name}</p><p className="text-xs text-muted-foreground">{receipt.supplier ?? 'Supplier not recorded'} · expiry {receipt.expiry_date ?? 'not recorded'}</p></td><td className="p-2">{receipt.quantity}</td><td className="p-2">{receipt.invoice_number ?? '—'}</td><td className="p-2"><ClinicalStatusBadge status={receipt.status} /></td><td className="p-2"><div className="flex flex-col items-start gap-2">{receipt.status === 'pending' && canManageGoodsReceipts ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveGoodsReceipt(receipt)}>Approve & post</button><input aria-label={`Rejection reason for ${receipt.drug_name}`} className="input-medical h-8 min-w-40" value={receiptRejectReason} onChange={(event) => setReceiptRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectGoodsReceipt(receipt)}>Reject</button><button type="button" className="btn-secondary text-xs" onClick={() => void cancelGoodsReceipt(receipt)}>Cancel</button><label className="btn-secondary cursor-pointer text-xs">Attach invoice / delivery note<input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png" onChange={(event) => { void uploadGoodsReceiptEvidence(receipt,event.target.files?.[0]); event.target.value=''; }} /></label></div> : <span className="text-xs text-muted-foreground">{receipt.status === 'approved' ? `Posted ${receipt.posted_movement_id ? '· movement linked' : ''}` : receipt.status === 'cancelled' ? `Cancelled: ${receipt.cancellation_reason ?? 'Reason recorded'}` : receipt.rejection_reason ?? 'Reviewed'}</span>}<button type="button" className="text-xs font-semibold text-primary underline" onClick={() => void loadGoodsReceiptEvidence(receipt)} disabled={receiptEvidenceLoading[receipt.id]}>{receiptEvidenceLoading[receipt.id] ? 'Loading evidence…' : 'View supplier evidence'}</button>{(receiptEvidence[receipt.id] ?? []).map((evidence) => <div key={evidence.id} className="text-xs"><span>{evidence.original_filename} · v{evidence.version} · {(evidence.byte_size/1024).toFixed(1)} KB</span>{receiptEvidenceLinks[evidence.id] ? <a className="ml-2 font-semibold text-primary underline" href={receiptEvidenceLinks[evidence.id]} target="_blank" rel="noreferrer">Open securely</a> : <button type="button" className="ml-2 font-semibold text-primary underline" onClick={() => void openGoodsReceiptEvidence(evidence)}>Create secure link</button>}</div>)}</div></td></tr>)}</tbody></table></div>}
             </section>
           )}
 
