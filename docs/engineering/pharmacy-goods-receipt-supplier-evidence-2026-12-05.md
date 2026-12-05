@@ -22,6 +22,6 @@ New versions create new immutable objects and metadata rows. Posted/rejected/can
 
 ## Verification and deployment boundary
 
-A 16-assertion pgTAP contract is staged. Static source-contract coverage and UI upload/list/download integration are still required. The migration has not been applied; no bucket, Storage policy, metadata table, function, or hosted row was changed.
+A 16-assertion pgTAP contract is staged. The Pharmacy Goods Receipts UI now accepts PDF/JPEG/PNG evidence on pending receipts, calculates a SHA-256 digest, uploads to the dedicated bucket without overwrite, registers a version through the RPC, lists version metadata and generates five-minute signed links for authorized viewing. A source contract is registered in the main test chain. Static and pgTAP tests have not yet been executed. The migration has not been applied; no bucket, Storage policy, metadata table, function, or hosted row was changed.
 
 The broader migration provenance and clean-replay blockers remain active. Do not deploy this candidate until the complete migration chain is reconciled and a disposable clean replay passes.
