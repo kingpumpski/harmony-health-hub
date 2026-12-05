@@ -19,7 +19,7 @@ The first CI pass after the pharmacy and invoice workflow additions exposed ten 
 - `update_insurance_claim_financials(uuid,numeric,numeric,text,text)`
 - `transition_insurance_claim_canonical(uuid,text,numeric,numeric,text,text)`
 
-The correction changes only function configuration. It does not replace function bodies, change signatures, alter grants, or change application behavior. A ten-assertion pgTAP contract verifies SECURITY DEFINER status and the empty search_path for each exact signature. The source contract is updated to recognize these explicit forward overrides while continuing to reject uncorrected SECURITY DEFINER declarations.
+The correction changes only function configuration. It does not replace function bodies, change signatures, alter grants, or change application behavior. A ten-assertion pgTAP contract verifies SECURITY DEFINER status and the empty search_path for each exact signature. The source contract recognizes only these exact forward overrides while continuing to reject uncorrected SECURITY DEFINER declarations. Both the source contract and pgTAP file are registered as required Migration-contract assets and included in migration-parity validation.
 
 ## Deployment boundary
 
