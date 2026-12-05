@@ -26,6 +26,6 @@ for (const token of [
   "stock-reversals", "get_pharmacy_stock_reversal_requests",
   "create_pharmacy_stock_reversal_request", "approve_pharmacy_stock_reversal_request",
   "reject_pharmacy_stock_reversal_request", "request.requested_by === user?.id",
-  "Request reversal", "Reverses original movement", "stockReversalRequests.map"
+  "Request reversal", "movement.reverses_movement_id.slice(0,12)", "movement.reversed_by_movement_id.slice(0,12)", "stockReversalRequests.map"
 ]) assert.ok(pharmacyUi.includes(token), `Missing Pharmacy reversal UI contract: ${token}`);
 console.log('Pharmacy stock-movement reversal source and UI contract passed.');
