@@ -25,7 +25,7 @@ const pharmacyUi = readFileSync('src/pages/Pharmacy.tsx','utf8');
 for (const token of [
   "pharmacy-supplier-evidence", 'register_pharmacy_goods_receipt_evidence',
   'get_pharmacy_goods_receipt_evidence', 'Attach invoice / delivery note',
-  'Create secure link', 'SHA-256', 'crypto.subtle.digest'
+  'Create secure link', 'sha256', 'crypto.subtle.digest'
 ]) assert.ok(pharmacyUi.includes(token), `Missing supplier-evidence UI contract: ${token}`);
 
 console.log('Pharmacy Goods Receipt supplier-evidence source and UI contract passed.');
