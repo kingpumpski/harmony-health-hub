@@ -9,7 +9,7 @@ for (const token of [
   'reject_pharmacy_stock_control_request','get_pharmacy_stock_control_requests',
   'SET search_path = \'\'','FOR UPDATE','requested_by = uid',
   'stock_quantity + req.quantity_delta','posted_movement_id=movement_id',
-  'FROM PUBLIC,anon,authenticated,service_role','FROM PUBLIC,anon',
+  'FROM PUBLIC, anon, authenticated, service_role','FROM PUBLIC,anon',
   'GRANT EXECUTE ON FUNCTION public.approve_pharmacy_stock_control_request(uuid) TO authenticated'
 ]) assert.ok(migration.includes(token), `Missing stock-control safeguard: ${token}`);
 assert.ok(ledger.includes("'adjustment'") && ledger.includes("'wastage'") && ledger.includes("'expiry'"),
