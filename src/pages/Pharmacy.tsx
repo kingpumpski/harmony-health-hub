@@ -18,6 +18,7 @@ type Alternative = Pick<InventoryItem, 'id' | 'drug_name' | 'brand_name' | 'gene
 type PosSale = { id: string; medication: string; quantity: number; total_amount: number; status: string; service_order_id: string | null };
 type GoodsReceipt = { id: string; inventory_id: string; facility_id: string | null; drug_name: string; quantity: number; unit_cost: number | null; supplier: string | null; invoice_number: string | null; expiry_date: string | null; status: string; received_by: string | null; approved_by: string | null; approved_at: string | null; rejection_reason: string | null; notes: string | null; created_at: string; posted_movement_id: string | null; cancelled_by?: string | null; cancelled_at?: string | null; cancellation_reason?: string | null };
 type StockControlRequest = { id: string; inventory_id: string; facility_id: string; request_type: 'adjustment' | 'wastage' | 'expiry'; quantity_delta: number; reason: string; status: 'pending' | 'approved' | 'rejected'; requested_by: string; requested_at: string; reviewed_by: string | null; reviewed_at: string | null; rejection_reason: string | null; posted_movement_id: string | null };
+type StockReversalRequest = { id: string; inventory_id: string; facility_id: string; original_movement_id: string; quantity_delta: number; reason: string; status: 'pending' | 'approved' | 'rejected'; requested_by: string; requested_at: string; reviewed_by: string | null; reviewed_at: string | null; rejection_reason: string | null; posted_movement_id: string | null };
 const db = supabase as any;
 const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | 'generic_name' | 'brand_name'>, medication: string) => {
   const prescribed = medication.trim().toLowerCase();
@@ -29,7 +30,7 @@ const medicationMatchesPrescription = (item: Pick<InventoryItem, 'drug_name' | '
 
 export default function Pharmacy() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory' | 'goods-receipts' | 'stock-control'>('dispense');
+  const [tab, setTab] = useState<'dispense' | 'pos' | 'inventory' | 'goods-receipts' | 'stock-control' | 'stock-reversals'>('dispense');
   const [patients, setPatients] = useState<Patient[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [unassignedInventory, setUnassignedInventory] = useState<InventoryItem[]>([]);
@@ -84,6 +85,9 @@ export default function Pharmacy() {
   const [stockControlDelta, setStockControlDelta] = useState(-1);
   const [stockControlReason, setStockControlReason] = useState('');
   const [stockControlRejectReason, setStockControlRejectReason] = useState('');
+  const [stockReversalRequests, setStockReversalRequests] = useState<StockReversalRequest[]>([]);
+  const [stockReversalLoading, setStockReversalLoading] = useState(false);
+  const [stockReversalRejectReason, setStockReversalRejectReason] = useState('');
   const [prescriptionColumns, setPrescriptionColumns] = useState({ medication: false, dosage: false, status: false });
   const [columnsOpen, setColumnsOpen] = useState(false);
   const inventoryFormRef = useRef<HTMLFormElement | null>(null);
@@ -187,6 +191,36 @@ export default function Pharmacy() {
     toast.success('Request rejected. Inventory was not changed.');
     setStockControlRejectReason('');
     void loadStockControlRequests();
+  };
+  const loadStockReversalRequests = async () => {
+    setStockReversalLoading(true);
+    const { data, error } = await db.rpc('get_pharmacy_stock_reversal_requests', { _limit: 200 });
+    setStockReversalLoading(false);
+    if (error) return toast.error(error.message || 'Stock reversal requests could not be loaded.');
+    setStockReversalRequests((data ?? []) as StockReversalRequest[]);
+  };
+  const createStockReversalRequest = async (movementId: string) => {
+    const reason = window.prompt('Explain why this posted stock movement must be reversed (at least ten characters):');
+    if (reason === null) return;
+    if (reason.trim().length < 10) return toast.error('Enter a reason of at least ten characters.');
+    const { error } = await db.rpc('create_pharmacy_stock_reversal_request', { _original_movement_id: movementId, _reason: reason.trim() });
+    if (error) return toast.error(error.message || 'Stock reversal request could not be created.');
+    toast.success('Reversal request submitted. Stock has not changed.');
+    void loadStockReversalRequests();
+  };
+  const approveStockReversalRequest = async (request: StockReversalRequest) => {
+    const { error } = await db.rpc('approve_pharmacy_stock_reversal_request', { _request_id: request.id });
+    if (error) return toast.error(error.message || 'Stock reversal could not be approved.');
+    toast.success('Reversal approved and compensating movement posted.');
+    void Promise.all([loadStockReversalRequests(), load(), stockCardItem ? loadStockCard(stockCardItem, 0, false) : Promise.resolve()]);
+  };
+  const rejectStockReversalRequest = async (request: StockReversalRequest) => {
+    if (stockReversalRejectReason.trim().length < 10) return toast.error('Enter a rejection reason of at least ten characters.');
+    const { error } = await db.rpc('reject_pharmacy_stock_reversal_request', { _request_id: request.id, _reason: stockReversalRejectReason.trim() });
+    if (error) return toast.error(error.message || 'Stock reversal request could not be rejected.');
+    toast.success('Reversal request rejected. Inventory was not changed.');
+    setStockReversalRejectReason('');
+    void loadStockReversalRequests();
   };
   const loadGoodsReceipts = async () => {
     setGoodsReceiptLoading(true);
@@ -350,25 +384,25 @@ export default function Pharmacy() {
             </div>
           )}
           <div className="flex flex-wrap gap-2 border-b border-border" role="tablist" aria-label="Pharmacy workspaces">
-            {(['dispense', 'pos', 'inventory', 'goods-receipts', 'stock-control'] as const).map((value) => (
+            {(['dispense', 'pos', 'inventory', 'goods-receipts', 'stock-control', 'stock-reversals'] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 role="tab"
                 aria-selected={tab === value}
                 tabIndex={tab === value ? 0 : -1}
-                onClick={() => { setTab(value); if (value === 'goods-receipts') void loadGoodsReceipts(); if (value === 'stock-control') void loadStockControlRequests(); }}
+                onClick={() => { setTab(value); if (value === 'goods-receipts') void loadGoodsReceipts(); if (value === 'stock-control') void loadStockControlRequests(); if (value === 'stock-reversals') void loadStockReversalRequests(); }}
                 className={`px-4 py-2 border-b-2 text-sm ${tab === value ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               >
-                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : value === 'goods-receipts' ? 'Goods Receipts' : value === 'stock-control' ? 'Stock control' : 'Prescription dispensing'}
+                {value === 'pos' ? 'Walk-in POS' : value === 'inventory' ? 'Pharmacy store' : value === 'goods-receipts' ? 'Goods Receipts' : value === 'stock-control' ? 'Stock control' : value === 'stock-reversals' ? 'Stock reversals' : 'Prescription dispensing'}
               </button>
             ))}
           </div>
         </>
       )}
-      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : tab === 'goods-receipts' ? 'Goods Receipt worklist' : tab === 'stock-control' ? 'Stock control review worklist' : 'Pharmacy inventory worklist'}
-      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : tab === 'goods-receipts' ? 'Record incoming stock as pending and post it only after an authorized approval.' : tab === 'stock-control' ? 'Submit adjustments, wastage and expiry write-offs for independent review.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
-      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : tab === 'goods-receipts' ? `${goodsReceipts.length} receipt${goodsReceipts.length === 1 ? '' : 's'}` : tab === 'stock-control' ? `${stockControlRequests.length} stock-control request${stockControlRequests.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
+      listTitle={tab === 'dispense' ? 'Prescription dispensing worklist' : tab === 'pos' ? 'Walk-in POS worklist' : tab === 'goods-receipts' ? 'Goods Receipt worklist' : tab === 'stock-control' ? 'Stock control review worklist' : tab === 'stock-reversals' ? 'Posted stock reversal worklist' : 'Pharmacy inventory worklist'}
+      listDescription={tab === 'dispense' ? 'Prepare prescriptions and dispense only after the authoritative payment/release state permits it.' : tab === 'pos' ? 'Create walk-in payment orders and dispense only after Accounts releases them.' : tab === 'goods-receipts' ? 'Record incoming stock as pending and post it only after an authorized approval.' : tab === 'stock-control' ? 'Submit adjustments, wastage and expiry write-offs for independent review.' : tab === 'stock-reversals' ? 'Request full compensating reversals for eligible posted Goods Receipt and stock-control movements. Approval is independent and never edits the original ledger entry.' : 'Search pharmacy stock, identify reorder risks and manage authorised store items.'}
+      listMeta={tab === 'dispense' ? `${visiblePrescriptions.length + plans.length} dispensing record${visiblePrescriptions.length + plans.length === 1 ? '' : 's'}` : tab === 'pos' ? `${posSales.length} POS sale${posSales.length === 1 ? '' : 's'}` : tab === 'goods-receipts' ? `${goodsReceipts.length} receipt${goodsReceipts.length === 1 ? '' : 's'}` : tab === 'stock-control' ? `${stockControlRequests.length} stock-control request${stockControlRequests.length === 1 ? '' : 's'}` : tab === 'stock-reversals' ? `${stockReversalRequests.length} reversal request${stockReversalRequests.length === 1 ? '' : 's'}` : `${visibleInventory.length} stock item${visibleInventory.length === 1 ? '' : 's'}`}
       loading={false}
       empty={false}
       listContent={(
@@ -521,6 +555,12 @@ export default function Pharmacy() {
             </section>
           )}
 
+          {tab === 'stock-reversals' && (
+            <section className="space-y-4 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Stock reversal requests and audit history</h3><p className="text-xs text-muted-foreground">Only eligible posted Goods Receipt and stock-control movements can be reversed. The original entry remains immutable; approval posts a linked compensating movement.</p></div><button type="button" className="btn-secondary text-xs" onClick={() => void loadStockReversalRequests()} disabled={stockReversalLoading}>{stockReversalLoading ? 'Refreshing…' : 'Refresh requests'}</button></div>
+              {stockReversalRequests.length === 0 && !stockReversalLoading ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No reversal requests are recorded for this facility. To request one, open the relevant stock card and select an eligible movement.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2">Requested</th><th className="p-2">Inventory batch</th><th className="p-2">Original movement</th><th className="p-2">Reversal quantity</th><th className="p-2">Reason</th><th className="p-2">Status</th><th className="p-2">Review / linked movement</th></tr></thead><tbody>{stockReversalRequests.map((request) => { const item = inventory.find((candidate) => candidate.id === request.inventory_id); const ownRequest = request.requested_by === user?.id; return <tr key={request.id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(request.requested_at).toLocaleString()}</td><td className="p-2"><p className="font-medium">{item?.drug_name ?? 'Inventory item'}</p><p className="text-xs text-muted-foreground">{item?.batch_number ?? request.inventory_id.slice(0,8)}</p></td><td className="p-2 font-mono text-xs">{request.original_movement_id.slice(0,12)}</td><td className="p-2 font-semibold">{request.quantity_delta > 0 ? '+' : ''}{request.quantity_delta}</td><td className="p-2 max-w-xs">{request.reason}{request.rejection_reason && <p className="text-xs text-critical">Rejected: {request.rejection_reason}</p>}</td><td className="p-2"><ClinicalStatusBadge status={request.status} /></td><td className="p-2">{request.status === 'pending' && canManageGoodsReceipts && !ownRequest ? <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-primary text-xs" onClick={() => void approveStockReversalRequest(request)}>Approve & post</button><input aria-label="Stock reversal rejection reason" className="input-medical h-8 min-w-40" value={stockReversalRejectReason} onChange={(event) => setStockReversalRejectReason(event.target.value)} placeholder="Rejection reason" /><button type="button" className="btn-secondary text-xs" onClick={() => void rejectStockReversalRequest(request)}>Reject</button></div> : <span className="text-xs text-muted-foreground">{ownRequest && request.status === 'pending' ? 'Awaiting independent reviewer' : request.posted_movement_id ? `Posted movement ${request.posted_movement_id.slice(0,12)}` : request.reviewed_at ? new Date(request.reviewed_at).toLocaleString() : 'Awaiting review'}</span>}</td></tr>; })}</tbody></table></div>}
+            </section>
+          )}
           {tab === 'inventory' && (
             <div>
               <div className="border-b border-border p-5">
@@ -575,7 +615,7 @@ export default function Pharmacy() {
                       </tr>
                       {expanded && <tr><td colSpan={7} className="bg-muted/20 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Stock movement card · {item.drug_name}</h4><p className="text-xs text-muted-foreground">Most recent movements first. Running balance is calculated from the full movement history.</p></div><span className="text-xs font-semibold">Current projection: {item.stock_quantity}</span></div>
-                        {stockCardLoading && <p className="py-2 text-xs text-muted-foreground">Loading stock movements…</p>}{stockCardRows.length === 0 && !stockCardLoading ? <p className="py-4 text-sm text-muted-foreground">No recorded movements are available for this item.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead><tr className="border-b border-border text-muted-foreground"><th className="p-2">Date</th><th className="p-2">Movement</th><th className="p-2">Change</th><th className="p-2">Balance after</th><th className="p-2">Source</th><th className="p-2">Reason</th></tr></thead><tbody>{stockCardRows.map((movement) => <tr key={movement.movement_id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(movement.occurred_at).toLocaleString()}</td><td className="p-2">{movement.movement_type.replaceAll('_', ' ')}</td><td className={`p-2 font-semibold ${movement.quantity_delta < 0 ? 'text-critical' : 'text-foreground'}`}>{movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}</td><td className="p-2 font-semibold">{movement.balance_after}</td><td className="p-2"><span>{movement.source_type.replaceAll('_', ' ')}</span><span className="block text-muted-foreground">{movement.source_id.slice(0, 8)}</span></td><td className="p-2 max-w-xs">{movement.reason ?? '—'}</td></tr>)}</tbody></table></div>}
+                        {stockCardLoading && <p className="py-2 text-xs text-muted-foreground">Loading stock movements…</p>}{stockCardRows.length === 0 && !stockCardLoading ? <p className="py-4 text-sm text-muted-foreground">No recorded movements are available for this item.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead><tr className="border-b border-border text-muted-foreground"><th className="p-2">Date</th><th className="p-2">Movement</th><th className="p-2">Change</th><th className="p-2">Balance after</th><th className="p-2">Source / linkage</th><th className="p-2">Reason / action</th></tr></thead><tbody>{stockCardRows.map((movement) => <tr key={movement.movement_id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(movement.occurred_at).toLocaleString()}</td><td className="p-2">{movement.movement_type.replaceAll('_', ' ')}</td><td className={`p-2 font-semibold ${movement.quantity_delta < 0 ? 'text-critical' : 'text-foreground'}`}>{movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}</td><td className="p-2 font-semibold">{movement.balance_after}</td><td className="p-2"><span>{movement.source_type.replaceAll('_', ' ')}</span><span className="block text-muted-foreground">{movement.source_id.slice(0, 8)}</span>{movement.source_type === 'stock_movement_reversal' && <span className="block font-semibold text-primary">Reverses original movement</span>}</td><td className="p-2 max-w-xs"><p>{movement.reason ?? '—'}</p>{['goods_receipt','stock_control_request'].includes(movement.source_type) && movement.movement_type !== 'reversal' && <button type="button" className="mt-1 text-xs font-semibold text-primary underline" onClick={() => void createStockReversalRequest(movement.movement_id)}>Request reversal</button>}</td></tr>)}</tbody></table></div>}
                         <div className="mt-3 flex justify-end">{stockCardHasMore && <button type="button" className="btn-secondary text-xs" disabled={stockCardLoading} onClick={() => void loadStockCard(item, stockCardRows.length, true)}>{stockCardLoading ? 'Loading…' : 'Load older movements'}</button>}</div>
                       </td></tr>}
                     </Fragment>
