@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(16);
+SELECT plan(17);
 SELECT ok(EXISTS(SELECT 1 FROM storage.buckets WHERE id='pharmacy-supplier-evidence' AND public=false AND file_size_limit=10485760 AND allowed_mime_types=ARRAY['application/pdf','image/jpeg','image/png']::text[]),'supplier evidence bucket is private and bounded');
 SELECT ok(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='pharmacy_goods_receipt_evidence' AND column_name='sha256'),'evidence metadata records SHA-256');
 SELECT ok(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='pharmacy_goods_receipt_evidence' AND column_name='version'),'evidence metadata is versioned');
@@ -16,5 +16,6 @@ SELECT ok(pg_get_functiondef('private.can_access_pharmacy_goods_receipt_evidence
 SELECT ok(pg_get_functiondef('private.can_access_pharmacy_goods_receipt_evidence(text,boolean)'::regprocedure) LIKE '%gr.facility_id = path_facility%' AND pg_get_functiondef('private.can_access_pharmacy_goods_receipt_evidence(text,boolean)'::regprocedure) LIKE '%gr.status = ''pending''%','upload authorization is receipt- and pending-state-bound');
 SELECT ok(pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%storage.objects%' AND pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%MAX(e.version)%','registration verifies the uploaded object and serializes version assignment');
 SELECT ok(pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%_byte_size > 10485760%' AND pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%_mime_type NOT IN%','registration enforces file size and MIME allowlist');
+SELECT ok(pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%o.metadata->>''size''%' AND pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%o.metadata->>''mimetype''%' AND pg_get_functiondef('public.register_pharmacy_goods_receipt_evidence(uuid,uuid,text,text,bigint,text)'::regprocedure) LIKE '%o.owner = uid%', 'registration verifies actual storage size, MIME metadata and uploader identity');
 SELECT * FROM finish();
 ROLLBACK;
