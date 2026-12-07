@@ -14,3 +14,15 @@ This is the schema foundation, not the entire end-to-end feature. The React dash
 
 ## Deployment
 Do not apply automatically to the connected database. Review the existing role resolver, tariff schema, active-facility helper, policies, and migration history first; then apply migrations in order in a controlled environment and verify with authenticated users from each role and facility.
+
+## Shared workflow-readiness evaluator
+
+`src/lib/himsWorkflow.ts` now exposes a pure `evaluateClinicalWorkflowReadiness` function for configurable encounter, assessment, results-review, treatment, medication, documentation, disposition, follow-up and specialty steps.
+
+- Required steps and all of their transitive prerequisites must be complete before an open record is reported ready to sign.
+- A signed record is reported ready to close only when the same required workflow dependency set is complete; signed and closed records are read-only in this evaluator.
+- An unrelated optional step does not block completion. An optional step used as a prerequisite still blocks its dependent required workflow until it is completed or explicitly marked not applicable.
+- Unknown dependencies, duplicate step IDs, duplicate dependency edges, invalid states/domains, and dependency cycles fail closed.
+- The evaluator returns readiness information only. It does not persist steps, sign/close records, or replace server-side authorization, audit, clinician judgment, or approved clinical protocols.
+
+The focused source contract is `scripts/clinical-workflow-readiness-contract.mjs`, registered as `npm run test:clinical-workflow-readiness` and in the Quality workflow. Persistence, specialty-specific configuration, server-side sign/close enforcement, and end-to-end workflow integration remain separate future work and must use the existing facility-aware clinical lifecycle RPCs.
