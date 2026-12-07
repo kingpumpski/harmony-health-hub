@@ -25,3 +25,16 @@ New versions create new immutable objects and metadata rows. Posted/rejected/can
 A 16-assertion pgTAP contract is staged. The Pharmacy Goods Receipts UI now accepts PDF/JPEG/PNG evidence on pending receipts, calculates a client-side SHA-256 digest, uploads to the dedicated bucket without overwrite, registers a version through the RPC, lists version metadata and generates five-minute signed links for authorized viewing. The database verifies the uploaded object's recorded size, MIME type and uploader against the submitted metadata. The digest itself is client-supplied and is not independently recomputed by PostgreSQL; a trusted server-side checksum verifier remains a production-hardening item. A source contract is registered in the main and migration-parity test chains. Static and pgTAP tests have not yet been executed. The migration has not been applied; no bucket, Storage policy, metadata table, function, or hosted row was changed.
 
 The broader migration provenance and clean-replay blockers remain active. Do not deploy this candidate until the complete migration chain is reconciled and a disposable clean replay passes.
+
+## Server-side checksum verification — 2026-12-07
+
+Supplier evidence upload now delegates verification and metadata registration to the authenticated Edge Function `verify-pharmacy-supplier-evidence`.
+
+- The function validates the caller's JWT with Supabase Auth and accepts only bounded UUID, filename, MIME and size inputs.
+- It downloads the just-uploaded object through the caller's authenticated Storage client, so the existing private-bucket read policy and facility/receipt path checks still apply.
+- It verifies the downloaded byte count and computes SHA-256 from the actual downloaded bytes using Web Crypto on the server.
+- It then calls the existing authenticated `register_pharmacy_goods_receipt_evidence` RPC with the server-computed digest. The database continues to verify uploader ownership, Storage metadata, active facility, receipt state and version assignment.
+- No service-role key or privileged bypass is used by this function. JWT verification is explicitly enabled in `supabase/config.toml`.
+- The browser no longer computes or supplies the trusted digest.
+
+This closes the client-supplied-checksum trust gap. It does not yet close the separate orphan-object cleanup gap if verification or registration fails after the Storage upload. No production function was deployed; this remains a repository candidate pending migration provenance, clean replay and approved deployment.
