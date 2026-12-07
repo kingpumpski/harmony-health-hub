@@ -249,15 +249,15 @@ export default function Pharmacy() {
     try {
       const evidenceId = window.crypto.randomUUID();
       const objectPath = `${receipt.facility_id}/${receipt.id}/${evidenceId}`;
-      const digest = await window.crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2,'0')).join('');
       const { error: uploadError } = await db.storage.from('pharmacy-supplier-evidence').upload(objectPath, file, { contentType: file.type, upsert: false });
       if (uploadError) return toast.error(uploadError.message || 'Supplier evidence upload failed.');
-      const { error: registerError } = await db.rpc('register_pharmacy_goods_receipt_evidence', {
-        _receipt_id: receipt.id, _evidence_id: evidenceId, _original_filename: file.name,
-        _mime_type: file.type, _byte_size: file.size, _sha256: sha256,
+      const { data: verification, error: verifyError } = await db.functions.invoke('verify-pharmacy-supplier-evidence', {
+        body: {
+          receiptId: receipt.id, evidenceId, facilityId: receipt.facility_id,
+          originalFilename: file.name, mimeType: file.type, byteSize: file.size,
+        },
       });
-      if (registerError) return toast.error(`File uploaded but evidence registration failed. Do not retry with the same file; contact an administrator. ${registerError.message}`);
+      if (verifyError || !verification?.ok) return toast.error(`File uploaded but server verification/registration failed. Do not reuse this evidence ID; contact an administrator. ${verifyError?.message ?? verification?.error ?? 'Verification failed'}`);
       toast.success('Supplier evidence uploaded and versioned.');
       void loadGoodsReceiptEvidence(receipt);
     } catch (error) {
