@@ -94,3 +94,25 @@ The dependency audit artifact reports unresolved advisories, including high-seve
 8. Re-run live catalog/security-advisor checks after any authorized deployment and compare against this read-only baseline.
 
 **Gate:** production migration deployment remains blocked. This checkpoint does not authorize migration apply, ledger repair, Auth/Storage changes, or merge.
+
+## 8. Clinical workflow readiness algorithm tranche (2026-12-07)
+
+The governance branch did not yet include the clinical workflow-readiness evaluator present on the main branch. A validated, pure evaluator has now been added to `src/lib/himsWorkflow.ts` and is explicitly limited to readiness reporting.
+
+- Supports configurable encounter, treatment, review, medication, documentation, disposition, follow-up and specialty steps.
+- Requires all required steps and their transitive prerequisites to be complete before reporting an open record as ready to sign.
+- Allows unrelated optional work to remain incomplete; optional prerequisites still block dependent required work until completed or marked not applicable.
+- Rejects unknown dependencies, duplicate step IDs, duplicate dependency edges, malformed IDs, unsupported domains/statuses, and dependency cycles.
+- Reports sign/close readiness and read-only state; does not sign, close, persist, prescribe, administer, diagnose, or authorize any clinical action.
+- Added 36 focused assertions in `scripts/clinical-workflow-readiness-contract.mjs`, registered in the aggregate npm test and the Quality workflow.
+- Documented the boundary in `docs/SPECIALIST_CLINICAL_WORKFLOWS.md`.
+
+Verification on commit `fc9a02e7017e143556e7093f83a50c6ae6268016`:
+- Clinical workflow readiness contract: passed in GitHub Actions.
+- All 15 forward-only insurance/pharmacy source contracts: passed in the same Quality run.
+- Typecheck, lint, remaining Quality steps and production build: passed.
+- Vercel status: success.
+- No PostgreSQL migration replay or pgTAP database contract execution is implied by this run.
+- No hosted database changes or migration deployments were made.
+
+Persistence of workflow steps, facility-aware server-side sign/close enforcement, specialty-specific configuration and end-to-end UI integration remain unimplemented and must be developed against the existing clinical lifecycle RPC and authorization model.
