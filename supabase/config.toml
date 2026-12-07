@@ -2,3 +2,6 @@
 
 [db]
 password = "postgres"
+
+[functions.verify-pharmacy-supplier-evidence]
+verify_jwt = true
