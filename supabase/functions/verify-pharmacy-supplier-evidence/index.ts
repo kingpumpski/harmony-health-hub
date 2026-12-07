@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
 
     if (![receiptId, evidenceId, facilityId].every((value) => UUID.test(value))
       || originalFilename.length < 1 || originalFilename.length > 255
+      // eslint-disable-next-line no-control-regex -- reject ASCII control characters in untrusted filenames
       || /[\u0000-\u001f\u007f]/.test(originalFilename)
       || !ALLOWED_MIME.has(mimeType)
       || !Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES) {
