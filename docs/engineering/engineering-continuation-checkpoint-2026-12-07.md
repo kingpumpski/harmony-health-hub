@@ -116,3 +116,26 @@ Verification on commit `fc9a02e7017e143556e7093f83a50c6ae6268016`:
 - No hosted database changes or migration deployments were made.
 
 Persistence of workflow steps, facility-aware server-side sign/close enforcement, specialty-specific configuration and end-to-end UI integration remain unimplemented and must be developed against the existing clinical lifecycle RPC and authorization model.
+
+## 8. Encounter submission and clinical workflow readiness — hosted verification
+
+A separate read-only catalog inspection of the hosted `public.submit_encounter_workflow(uuid,text,timestamptz,text)` confirmed that the deployed SECURITY DEFINER function has an empty pinned search path and currently:
+
+- Requires an authenticated caller, locks the encounter row, runs encounter facility attribution, re-reads the encounter, and asserts patient facility context.
+- Rejects unresolved or mismatched encounter/patient facility attribution.
+- Restricts submission to the encounter creator or the explicitly recognized elevated roles.
+- Enforces the existing facility configuration flag for a principal diagnosis.
+- Requires a non-empty treatment plan when prescriptions exist.
+- Creates a versioned document snapshot, materializes patient billable items, locks/completes the encounter, and writes a system audit event.
+
+The hosted function does **not** yet consume the new multi-step `evaluateClinicalWorkflowReadiness` model, and no persisted facility/specialty workflow-step configuration was established by this inspection. The current server-side principal-diagnosis and prescription/treatment-plan checks must therefore remain authoritative; the client evaluator must not be represented as a sign-off control.
+
+### Next safe implementation sequence
+
+1. Recover and reconcile the canonical migration baseline and duplicate historical identities; this remains the release blocker.
+2. Define an evidence-backed, facility-scoped workflow configuration model with explicit versioning, ownership, allowed step domains/statuses, and audit semantics. Reuse the existing facility configuration and encounter lifecycle patterns only after schema and authorization review; do not add a second ungoverned configuration source.
+3. Map actual persisted clinical facts to workflow steps using authoritative server reads. Missing, ambiguous, cross-facility, or stale evidence must remain incomplete; do not infer completion from UI state or order creation alone.
+4. Extend the existing submission RPC transactionally so the server re-evaluates the active configuration and all required prerequisites under the encounter row lock before finalization. Preserve existing facility, creator/role, diagnosis, prescription, billable-item, document-version and audit boundaries.
+5. Add clean PostgreSQL 17 replay, pgTAP authorization/lineage/concurrency tests, UI contract tests and browser tests before deployment.
+
+No schema, function, row, ACL, Auth setting, Storage object, or migration-ledger change was made during this verification. No migration was deployed.
