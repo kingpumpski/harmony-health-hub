@@ -51,3 +51,11 @@ A forward-only candidate migration, `20261207100000_allow_owner_cleanup_of_unreg
 - A five-assertion pgTAP contract and source checks cover the owner, facility/receipt, pending-state and registered-evidence guards.
 
 This migration and its database assertions are candidates only; they have not been applied to the hosted database. If cleanup is denied or unavailable, the UI tells the operator to contact an administrator rather than claiming that the object was removed.
+
+## Verifier input-validation correction — 2026-12-07
+
+A source-level security review found that the Edge Function's bearer-token and filename-control-character regular expressions were over-escaped. The bearer expression could leave the `Bearer ` scheme attached to the token passed to Supabase Auth, causing legitimate verification requests to fail. The filename expression did not reliably express the intended ASCII control-character range.
+
+The verifier now parses the Authorization header with a case-insensitive bearer-scheme expression, requires exactly one non-whitespace token, and passes only the captured token to Auth. Filename validation now uses the intended control-character range. The supplier-evidence source contract pins both expressions to prevent regression.
+
+The correction is committed to the governance branch only. CI and deployment verification are pending; no Edge Function was deployed and no hosted database or Storage configuration was changed.
