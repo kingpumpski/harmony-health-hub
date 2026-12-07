@@ -119,6 +119,9 @@ jobs:
       - name: Clinical report-only access contract
         run: npm run test:clinical-report-access
 
+      - name: Clinical workflow readiness algorithm contract
+        run: npm run test:clinical-workflow-readiness
+
       - name: Reports Center read-only submission contract
         run: npm run test:report-submissions-readonly-contract
 
