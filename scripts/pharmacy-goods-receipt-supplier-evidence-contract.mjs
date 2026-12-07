@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const migration = readFileSync('supabase/migrations/20261205210000_add_pharmacy_goods_receipt_supplier_evidence.sql','utf8');
+const verifier = readFileSync('supabase/functions/verify-pharmacy-supplier-evidence/index.ts','utf8');
 for (const token of [
   "'pharmacy-supplier-evidence'", 'public', '10485760',
   "ARRAY['application/pdf','image/jpeg','image/png']",
@@ -32,7 +33,17 @@ const pharmacyUi = readFileSync('src/pages/Pharmacy.tsx','utf8');
 for (const token of [
   "pharmacy-supplier-evidence", 'register_pharmacy_goods_receipt_evidence',
   'get_pharmacy_goods_receipt_evidence', 'Attach invoice / delivery note',
-  'Create secure link', 'sha256', 'crypto.subtle.digest'
+  'Create secure link', 'verify-pharmacy-supplier-evidence', 'byteSize'
 ]) assert.ok(pharmacyUi.includes(token), `Missing supplier-evidence UI contract: ${token}`);
 
 console.log('Pharmacy Goods Receipt supplier-evidence source and UI contract passed.');
+
+for (const token of [
+  "req.headers.get('Authorization')", "auth.getUser(token)",
+  "SUPABASE_ANON_KEY", "storage.from('pharmacy-supplier-evidence').download(objectPath)",
+  "crypto.subtle.digest('SHA-256'", "blob.size !== byteSize",
+  "register_pharmacy_goods_receipt_evidence", "_sha256: sha256",
+  "mimeType", "MAX_BYTES", "return json({ ok: true"
+]) assert.ok(verifier.includes(token), `Missing server-side evidence verification safeguard: ${token}`);
+assert.ok(!pharmacyUi.includes('crypto.subtle.digest'), 'Browser must not be the trusted checksum source');
+assert.ok(!pharmacyUi.includes('register_pharmacy_goods_receipt_evidence'), 'Browser must register evidence only through the verifier');
