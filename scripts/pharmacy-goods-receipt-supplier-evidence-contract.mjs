@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 const migration = readFileSync('supabase/migrations/20261205210000_add_pharmacy_goods_receipt_supplier_evidence.sql','utf8');
 const verifier = readFileSync('supabase/functions/verify-pharmacy-supplier-evidence/index.ts','utf8');
+const cleanupMigration = readFileSync('supabase/migrations/20261207100000_allow_owner_cleanup_of_unregistered_pharmacy_evidence.sql','utf8');
+const cleanupTest = readFileSync('supabase/tests/database/pharmacy-goods-receipt-supplier-evidence-cleanup-contract.sql','utf8');
 for (const token of [
   "'pharmacy-supplier-evidence'", 'public', '10485760',
   "ARRAY['application/pdf','image/jpeg','image/png']",
@@ -47,3 +49,15 @@ for (const token of [
 ]) assert.ok(verifier.includes(token), `Missing server-side evidence verification safeguard: ${token}`);
 assert.ok(!pharmacyUi.includes('crypto.subtle.digest'), 'Browser must not be the trusted checksum source');
 assert.ok(!pharmacyUi.includes('register_pharmacy_goods_receipt_evidence'), 'Browser must register evidence only through the verifier');
+
+for (const token of [
+  'private.can_cleanup_pharmacy_goods_receipt_evidence',
+  'o.owner = uid', 'o.owner_id = uid::text',
+  'NOT EXISTS', 'public.pharmacy_goods_receipt_evidence',
+  'ON storage.objects FOR DELETE TO authenticated',
+  'FROM PUBLIC, anon', 'SET search_path = \'\''
+]) assert.ok(cleanupMigration.includes(token), `Missing orphan cleanup safeguard: ${token}`);
+assert.ok(cleanupTest.includes('SELECT plan(5)'), 'Cleanup pgTAP plan must be five');
+assert.equal((cleanupTest.match(/SELECT ok\(/g) ?? []).length, 5, 'Expected five cleanup pgTAP assertions');
+assert.ok(pharmacyUi.includes(".from('pharmacy-supplier-evidence').remove([objectPath])"), 'UI must attempt policy-limited cleanup after verifier failure');
+assert.ok(pharmacyUi.includes('unregistered upload was safely removed'), 'UI must report safe orphan cleanup');
