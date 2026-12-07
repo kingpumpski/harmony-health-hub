@@ -41,8 +41,8 @@ for (const token of [
 
 for (const token of [
   "req.headers.get('Authorization')", "auth.getUser(token)",
-  String.raw`authorization?.match(/^Bearer\\s+(\\S+)$/i)`, "const token = bearerMatch[1]",
-  String.raw`/[\\u0000-\\u001f\\u007f]/.test(originalFilename)`,
+  String.raw`authorization?.match(/^Bearer\s+(\S+)$/i)`, "const token = bearerMatch[1]",
+  String.raw`/[\u0000-\u001f\u007f]/.test(originalFilename)`,
   "SUPABASE_ANON_KEY", 'storage.from(BUCKET).download(objectPath)',
   "crypto.subtle.digest('SHA-256'", "file.size !== byteSize",
   "register_pharmacy_goods_receipt_evidence", "_sha256: sha256",
