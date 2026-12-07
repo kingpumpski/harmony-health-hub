@@ -35,3 +35,25 @@ A destination batch cannot be selected by drug name alone. The current inventory
 - Design and test destination batch resolution and unit/pack conversions before writing transfer migrations or UI.
 
 This is a readiness assessment only. No transfer table, RPC, policy, stock mutation, migration apply or hosted data repair was performed.
+
+## Follow-up hosted catalog verification — 2026-12-07
+
+A second read-only catalog pass confirmed the transfer blockers and added the following exact aggregate observations:
+
+- `public.pharmacy_stock_movements` does not exist in the hosted schema. The repository candidate that introduces the stock movement ledger is not deployed, so no hosted transfer movement history or paired transfer lineage exists.
+- Hosted `pharmacy_inventory` still has 10 rows: 5 have NULL `facility_id`; all 10 have no usable `batch_number`; all 10 have NULL `pack_size`; 4 have NULL `expiry_date`. Catalogue identity is populated on all 10 rows.
+- Hosted `facility_memberships` has 16 rows; all 16 active rows use the generic `facility` access scope. No pharmacy-specific dispatch/receive scope is represented by this relation.
+- The live `current_user_has_facility_access(uuid)` helper allows an OR path through `has_facility_access` and `private.current_user_has_facility_data_scope(...,'patient_read')` after its test-facility branch. This is a general facility-read helper, not proof of pharmacy transfer authority.
+- The live `has_facility_access(uuid,uuid)` still grants the superuser and membership paths as OR alternatives to its test-user branch. The live `current_user_facility_id()` still evaluates the superuser branch before the test-user branch.
+
+The attempted read of `pharmacy_stock_movements` returned PostgreSQL `42P01` (relation does not exist); no fallback or schema creation was attempted. No rows, schema, grants, functions or migration ledger were changed.
+
+## Revised implementation gate
+
+Transfer development remains blocked on three independently testable prerequisites:
+
+1. Resolve and verify the facility-helper migration through the repository's historical provenance gate and a clean disposable replay; do not assume the staged fix is active.
+2. Establish an explicit pharmacy dispatch/receive authorization model with independent source and destination checks. Generic facility membership and patient-read scope are insufficient.
+3. Reconcile existing inventory into batch-aware records using authoritative source evidence. Current missing batch/pack metadata and five unassigned facility records prevent safe automatic source/destination batch matching.
+
+Only after those gates pass should the transfer lifecycle be implemented. It must use the stock movement ledger and preserve append-only transfer-out/transfer-in pairing, in-transit state, independent receiving quantity, and explicit discrepancy handling.
