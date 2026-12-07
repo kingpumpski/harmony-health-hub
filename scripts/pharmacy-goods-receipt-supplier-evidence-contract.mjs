@@ -33,18 +33,16 @@ assert.equal((test.match(/SELECT (?:has_|ok\()/g) ?? []).length, 17, 'Expected 1
 
 const pharmacyUi = readFileSync('src/pages/Pharmacy.tsx','utf8');
 for (const token of [
-  "pharmacy-supplier-evidence", 'register_pharmacy_goods_receipt_evidence',
+  "pharmacy-supplier-evidence",
   'get_pharmacy_goods_receipt_evidence', 'Attach invoice / delivery note',
   'Create secure link', 'Refresh secure link', 'Secure links expire after five minutes', 'verify-pharmacy-supplier-evidence', 'byteSize',
   'unregistered upload was safely removed'
 ]) assert.ok(pharmacyUi.includes(token), `Missing supplier-evidence UI contract: ${token}`);
 
-console.log('Pharmacy Goods Receipt supplier-evidence source and UI contract passed.');
-
 for (const token of [
   "req.headers.get('Authorization')", "auth.getUser(token)",
-  "SUPABASE_ANON_KEY", "storage.from('pharmacy-supplier-evidence').download(objectPath)",
-  "crypto.subtle.digest('SHA-256'", "blob.size !== byteSize",
+  "SUPABASE_ANON_KEY", 'storage.from(BUCKET).download(objectPath)',
+  "crypto.subtle.digest('SHA-256'", "file.size !== byteSize",
   "register_pharmacy_goods_receipt_evidence", "_sha256: sha256",
   "mimeType", "MAX_BYTES", "return json({ ok: true"
 ]) assert.ok(verifier.includes(token), `Missing server-side evidence verification safeguard: ${token}`);
@@ -62,3 +60,5 @@ assert.ok(cleanupTest.includes('SELECT plan(5)'), 'Cleanup pgTAP plan must be fi
 assert.equal((cleanupTest.match(/SELECT ok\(/g) ?? []).length, 5, 'Expected five cleanup pgTAP assertions');
 assert.ok(pharmacyUi.includes(".from('pharmacy-supplier-evidence').remove([objectPath])"), 'UI must attempt policy-limited cleanup after verifier failure');
 assert.ok(pharmacyUi.includes('unregistered upload was safely removed'), 'UI must report safe orphan cleanup');
+
+console.log('Pharmacy Goods Receipt supplier-evidence source, server verification, cleanup and UI contracts passed.');
