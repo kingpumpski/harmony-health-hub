@@ -257,7 +257,13 @@ export default function Pharmacy() {
           originalFilename: file.name, mimeType: file.type, byteSize: file.size,
         },
       });
-      if (verifyError || !verification?.ok) return toast.error(`File uploaded but server verification/registration failed. Do not reuse this evidence ID; contact an administrator. ${verifyError?.message ?? verification?.error ?? 'Verification failed'}`);
+      if (verifyError || !verification?.ok) {
+        const { error: cleanupError } = await db.storage.from('pharmacy-supplier-evidence').remove([objectPath]);
+        if (cleanupError) {
+          return toast.error(`Server verification failed and safe cleanup was denied or unavailable. If registration already succeeded, the evidence is protected. Contact an administrator. ${verifyError?.message ?? verification?.error ?? cleanupError.message}`);
+        }
+        return toast.error(`Server verification failed. The unregistered upload was safely removed. ${verifyError?.message ?? verification?.error ?? 'Verification failed'}`);
+      }
       toast.success('Supplier evidence uploaded and versioned.');
       void loadGoodsReceiptEvidence(receipt);
     } catch (error) {
