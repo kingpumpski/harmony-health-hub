@@ -76,3 +76,13 @@ for (const needle of [
   'Request reversal', 'Reverses '
 ]) assert.ok(pharmacyPage.includes(needle), 'Reversal linkage UI missing: ' + needle);
 console.log('Pharmacy stock card RPC, UI and reversal-link source contracts passed');
+
+for (const needle of [
+  "const [stockCardFrom, setStockCardFrom] = useState('')",
+  "const [stockCardTo, setStockCardTo] = useState('')",
+  "_from: fromBoundary, _to: toBoundary",
+  'To date (inclusive, UTC)',
+  'Export loaded rows (CSV)',
+  'const exportStockCardCsv = () =>',
+  'stockCardRows.map((movement) => columns.map((column) => escapeCsv(movement[column]))',
+]) assert.ok(pharmacyPage.includes(needle), 'Stock-card filtering/export UI missing: ' + needle);
