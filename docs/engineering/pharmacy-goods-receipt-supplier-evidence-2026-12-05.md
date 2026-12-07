@@ -38,3 +38,16 @@ Supplier evidence upload now delegates verification and metadata registration to
 - The browser no longer computes or supplies the trusted digest.
 
 This closes the client-supplied-checksum trust gap. It does not yet close the separate orphan-object cleanup gap if verification or registration fails after the Storage upload. No production function was deployed; this remains a repository candidate pending migration provenance, clean replay and approved deployment.
+
+## Safe orphan-object cleanup — 2026-12-07
+
+A forward-only candidate migration, `20261207100000_allow_owner_cleanup_of_unregistered_pharmacy_evidence.sql`, adds a narrowly scoped Storage DELETE policy for failed uploads:
+
+- The caller must be authenticated and pass the existing pharmacy-role, active-facility and pending Goods Receipt path helper.
+- The Storage object must belong to the caller (`owner` or `owner_id`).
+- The object must not already have a row in `pharmacy_goods_receipt_evidence`.
+- Registered evidence therefore remains immutable through this cleanup path.
+- The Pharmacy UI attempts removal only after the verifier reports failure. Storage policy enforcement protects an object if registration actually succeeded despite an uncertain client response.
+- A five-assertion pgTAP contract and source checks cover the owner, facility/receipt, pending-state and registered-evidence guards.
+
+This migration and its database assertions are candidates only; they have not been applied to the hosted database. If cleanup is denied or unavailable, the UI tells the operator to contact an administrator rather than claiming that the object was removed.
