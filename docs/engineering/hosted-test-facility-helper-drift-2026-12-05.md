@@ -42,3 +42,14 @@ The branch already contains `supabase/migrations/20261203150000_enforce_test_use
 ## Related candidate
 
 `supabase/migrations/20261203150000_enforce_test_user_facility_helper_boundaries.sql`
+
+## Follow-up exact-definition verification — 2026-12-07
+
+A read-only `pg_get_functiondef` inspection reconfirmed the deployed function bodies:
+
+- `current_user_facility_id()` selects the `system_superuser` path before evaluating `hms_current_user_is_test_user()`.
+- `has_facility_access(uuid,uuid)` uses an OR expression: the TEST facility check is one branch, with system-superuser and active-membership checks as additional branches.
+- `current_user_has_facility_access(uuid)` has a test-facility branch but also ORs in `has_facility_access(...)` and private `patient_read` facility-data scope. It is a broad facility-read helper, not a transfer-specific permission.
+- `has_facility_access` and `current_user_has_facility_access` retain `search_path = 'pg_catalog, public'` in the hosted definitions. The branch's forward correction for these exact function identities is not deployed.
+
+No function definitions, ACLs, schemas, data or migration ledger were changed. The staged correction remains a candidate until migration provenance and clean replay are resolved.
