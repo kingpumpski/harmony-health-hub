@@ -23,10 +23,11 @@ Deno.serve(async (req) => {
 
   try {
     const authorization = req.headers.get('Authorization');
-    if (!authorization?.startsWith('Bearer ')) {
+    const bearerMatch = authorization?.match(/^Bearer\s+(\S+)$/i);
+    if (!bearerMatch) {
       return json({ error: 'Authentication required' }, 401, cors);
     }
-    const token = authorization.replace(/^Bearer\\s+/i, '');
+    const token = bearerMatch[1];
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
     if (!supabaseUrl || !anonKey) {
@@ -51,7 +52,7 @@ Deno.serve(async (req) => {
 
     if (![receiptId, evidenceId, facilityId].every((value) => UUID.test(value))
       || originalFilename.length < 1 || originalFilename.length > 255
-      || /[\\u0000-\\u001f\\u007f]/.test(originalFilename)
+      || /[\u0000-\u001f\u007f]/.test(originalFilename)
       || !ALLOWED_MIME.has(mimeType)
       || !Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > MAX_BYTES) {
       return json({ error: 'Supplier evidence metadata is invalid or outside the permitted file limits' }, 400, cors);
