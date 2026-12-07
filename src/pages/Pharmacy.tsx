@@ -70,6 +70,8 @@ export default function Pharmacy() {
   const [stockCardRows, setStockCardRows] = useState<Array<{ movement_id: string; movement_type: string; quantity_delta: number; source_type: string; source_id: string; actor_id: string | null; reason: string | null; occurred_at: string; balance_after: number; reverses_movement_id: string | null; reversed_by_movement_id: string | null }>>([]);
   const [stockCardLoading, setStockCardLoading] = useState(false);
   const [stockCardHasMore, setStockCardHasMore] = useState(false);
+  const [stockCardFrom, setStockCardFrom] = useState('');
+  const [stockCardTo, setStockCardTo] = useState('');
   const stockCardRequest = useRef(0);
   const [goodsReceipts, setGoodsReceipts] = useState<GoodsReceipt[]>([]);
   const [goodsReceiptLoading, setGoodsReceiptLoading] = useState(false);
@@ -311,9 +313,20 @@ export default function Pharmacy() {
   };
   const loadStockCard = async (item: InventoryItem, offset = 0, append = false) => {
     const request = ++stockCardRequest.current;
+    const toUtcBoundary = (value: string, exclusiveEnd = false) => {
+      if (!value) return null;
+      const [year, month, day] = value.split('-').map(Number);
+      return new Date(Date.UTC(year, month - 1, day + (exclusiveEnd ? 1 : 0))).toISOString();
+    };
+    const fromBoundary = toUtcBoundary(stockCardFrom);
+    const toBoundary = toUtcBoundary(stockCardTo, true);
+    if (fromBoundary && toBoundary && fromBoundary >= toBoundary) {
+      toast.error('The stock-card end date must not be earlier than the start date.');
+      return;
+    }
     setStockCardLoading(true);
     const { data, error } = await db.rpc('get_pharmacy_stock_card_with_reversal_links', {
-      _inventory_id: item.id, _from: null, _to: null, _limit: 51, _offset: offset,
+      _inventory_id: item.id, _from: fromBoundary, _to: toBoundary, _limit: 51, _offset: offset,
     });
     if (request !== stockCardRequest.current) return;
     if (error) {
@@ -339,6 +352,30 @@ export default function Pharmacy() {
     setStockCardRows([]);
     setStockCardHasMore(false);
     void loadStockCard(item, 0, false);
+  };
+  const exportStockCardCsv = () => {
+    if (!stockCardItem || stockCardRows.length === 0) {
+      toast.error('Load stock movements before exporting.');
+      return;
+    }
+    const columns: Array<keyof (typeof stockCardRows)[number]> = [
+      'movement_id', 'occurred_at', 'movement_type', 'quantity_delta', 'balance_after',
+      'source_type', 'source_id', 'actor_id', 'reason', 'reverses_movement_id', 'reversed_by_movement_id',
+    ];
+    const escapeCsv = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const csv = '\uFEFF' + [
+      columns.map(escapeCsv).join(','),
+      ...stockCardRows.map((movement) => columns.map((column) => escapeCsv(movement[column])).join(',')),
+    ].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `stock-card-${stockCardItem.id}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
   };
   const dispense = async (plan: Plan) => { const { error } = await db.rpc('confirm_pharmacy_dispense', { _plan_id: plan.id }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success(`${plan.medication_name} dispensed.`); void load(); };
   const createPosSale = async (event: React.FormEvent) => { event.preventDefault(); if (!posItem || posQuantity < 1) return toast.error('Select a product and quantity.'); const { error } = await db.rpc('create_pharmacy_pos_sale', { _patient_id: posPatient || null, _inventory_id: posItem, _quantity: posQuantity }); if (error) { playWorkflowSound('error'); return toast.error(error.message); } playWorkflowSound('success'); toast.success('Walk-in sale created and sent for payment release.'); setPosItem(''); setPosPatient(''); setPosQuantity(1); void load(); };
@@ -653,6 +690,12 @@ export default function Pharmacy() {
                       </tr>
                       {expanded && <tr><td colSpan={7} className="bg-muted/20 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Stock movement card · {item.drug_name}</h4><p className="text-xs text-muted-foreground">Most recent movements first. Running balance is calculated from the full movement history.</p></div><span className="text-xs font-semibold">Current projection: {item.stock_quantity}</span></div>
+                        <div className="mt-3 flex flex-wrap items-end gap-2">
+                          <label className="grid gap-1 text-xs"><span className="font-medium">From date (UTC)</span><input type="date" value={stockCardFrom} onChange={(event) => setStockCardFrom(event.target.value)} className="input-medical h-9" /></label>
+                          <label className="grid gap-1 text-xs"><span className="font-medium">To date (inclusive, UTC)</span><input type="date" value={stockCardTo} onChange={(event) => setStockCardTo(event.target.value)} className="input-medical h-9" /></label>
+                          <button type="button" className="btn-secondary text-xs" disabled={stockCardLoading} onClick={() => void loadStockCard(item, 0, false)}>Apply dates</button>
+                          <button type="button" className="btn-secondary text-xs" disabled={stockCardRows.length === 0 || stockCardLoading} onClick={exportStockCardCsv}>Export loaded rows (CSV)</button>
+                        </div>
                         {stockCardLoading && <p className="py-2 text-xs text-muted-foreground">Loading stock movements…</p>}{stockCardRows.length === 0 && !stockCardLoading ? <p className="py-4 text-sm text-muted-foreground">No recorded movements are available for this item.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead><tr className="border-b border-border text-muted-foreground"><th className="p-2">Date</th><th className="p-2">Movement</th><th className="p-2">Change</th><th className="p-2">Balance after</th><th className="p-2">Source / linkage</th><th className="p-2">Reason / action</th></tr></thead><tbody>{stockCardRows.map((movement) => <tr key={movement.movement_id} className="border-b border-border/60"><td className="p-2 whitespace-nowrap">{new Date(movement.occurred_at).toLocaleString()}</td><td className="p-2">{movement.movement_type.replaceAll('_', ' ')}</td><td className={`p-2 font-semibold ${movement.quantity_delta < 0 ? 'text-critical' : 'text-foreground'}`}>{movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}</td><td className="p-2 font-semibold">{movement.balance_after}</td><td className="p-2"><span>{movement.source_type.replaceAll('_', ' ')}</span><span className="block text-muted-foreground">{movement.source_id.slice(0, 8)}</span>{movement.reverses_movement_id && <span className="block font-semibold text-primary">Reverses {movement.reverses_movement_id.slice(0,12)}</span>}{movement.reversed_by_movement_id && <span className="block font-semibold text-warning">Reversed by {movement.reversed_by_movement_id.slice(0,12)}</span>}</td><td className="p-2 max-w-xs"><p>{movement.reason ?? '—'}</p>{['goods_receipt','stock_control_request'].includes(movement.source_type) && movement.movement_type !== 'reversal' && <button type="button" className="mt-1 text-xs font-semibold text-primary underline" onClick={() => void createStockReversalRequest(movement.movement_id)}>Request reversal</button>}</td></tr>)}</tbody></table></div>}
                         <div className="mt-3 flex justify-end">{stockCardHasMore && <button type="button" className="btn-secondary text-xs" disabled={stockCardLoading} onClick={() => void loadStockCard(item, stockCardRows.length, true)}>{stockCardLoading ? 'Loading…' : 'Load older movements'}</button>}</div>
                       </td></tr>}
