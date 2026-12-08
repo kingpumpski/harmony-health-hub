@@ -57,3 +57,20 @@ Transfer development remains blocked on three independently testable prerequisit
 3. Reconcile existing inventory into batch-aware records using authoritative source evidence. Current missing batch/pack metadata and five unassigned facility records prevent safe automatic source/destination batch matching.
 
 Only after those gates pass should the transfer lifecycle be implemented. It must use the stock movement ledger and preserve append-only transfer-out/transfer-in pairing, in-transit state, independent receiving quantity, and explicit discrepancy handling.
+
+## Follow-up authorization-function verification — 2026-12-08
+
+A fresh read-only inspection of the live function definitions confirms the authorization limitation more precisely:
+
+- `public.has_facility_access(uuid,uuid)` is a SECURITY DEFINER helper that accepts an arbitrary user ID and facility ID. It returns true through separate OR branches for an enabled test identity at the configured test facility, a `system_superuser` role, an active selected-facility/membership pair, or the single-active-membership fallback. Its current test-user branch is not an overriding restriction on the other branches.
+- `public.current_user_facility_id()` checks `system_superuser` before `hms_current_user_is_test_user()`. A test identity that also acquires a superuser role could therefore take the superuser branch rather than the test-facility branch.
+- `public.current_user_has_facility_access(uuid)` is also not a transfer authorization primitive: after its test-facility expression it can return true through generic `has_facility_access` or the private `patient_read` data-scope helper. Patient-read scope does not establish pharmacy dispatch or receiving authority.
+- `public.set_active_facility_context(uuid)` writes one active facility selection per user (`ON CONFLICT(user_id)`). It checks test-facility restriction before the final authorization expression, but its current expression still accepts global admin/superuser roles and the generic facility helper. A single selected facility cannot by itself represent simultaneous independent source and destination authorization.
+
+These live definitions are evidence from the hosted database at the time of inspection, not a recommendation to call these functions from a future transfer RPC. They must be revalidated after the facility-helper migration is reconciled and replayed in a disposable database.
+
+### Required authorization design decision
+
+Before transfer implementation, define and test dedicated source and destination checks that bind the authenticated caller to the exact facility, the relevant pharmacy capability (dispatch or receive), and the transfer's current state. A role that can dispatch at the source must not thereby gain receiving authority at the destination. Test identities must be constrained to the configured test facility before any superuser or administrative bypass. Do not expose arbitrary-user authorization probes through client-executable RPCs.
+
+No helper, grant, role, policy, migration or hosted data was changed during this review.
