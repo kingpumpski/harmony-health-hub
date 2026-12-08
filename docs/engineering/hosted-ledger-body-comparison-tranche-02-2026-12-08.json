@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-12-08",
+  "branch_head": "00e3cbd7c5e45be1b8a15ba9bdfdb58111376614",
+  "ledger_records": 417,
+  "local_migrations": 712,
+  "candidate_files": 258,
+  "candidate_pairs": 261,
+  "tranche": {
+    "start": 10,
+    "end": 19,
+    "files": [
+      "supabase/migrations/20260917150000_clinical_admission_referral_document_lifecycle.sql",
+      "supabase/migrations/20260917151000_facility_financial_override_configuration.sql",
+      "supabase/migrations/20260917152000_specialist_referral_queue_security.sql",
+      "supabase/migrations/20260917153000_encounter_workflow_workspace_rpc.sql",
+      "supabase/migrations/20260917154000_default_streamlined_clinical_routing.sql",
+      "supabase/migrations/20260917160000_specialist_referral_appointment_bridge.sql",
+      "supabase/migrations/20260917163000_admission_override_queue_reconciliation.sql",
+      "supabase/migrations/20260917170000_billing_tariff_adjustment_workflow.sql",
+      "supabase/migrations/20260917200000_imaging_result_clinician_notification.sql",
+      "supabase/migrations/20260917210000_discharge_accounts_reconciliation_handoff.sql"
+    ],
+    "comparisons": [
+      {
+        "file": "supabase/migrations/20260917150000_clinical_admission_referral_document_lifecycle.sql",
+        "local_version": "20260917150000",
+        "hosted_version": "20260918064407",
+        "hosted_name": "clinical_admission_referral_document_lifecycle",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260917151000_facility_financial_override_configuration.sql",
+        "local_version": "20260917151000",
+        "hosted_version": "20260918064421",
+        "hosted_name": "facility_financial_override_configuration",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917152000_specialist_referral_queue_security.sql",
+        "local_version": "20260917152000",
+        "hosted_version": "20260918064426",
+        "hosted_name": "specialist_referral_queue_security",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917153000_encounter_workflow_workspace_rpc.sql",
+        "local_version": "20260917153000",
+        "hosted_version": "20260918064432",
+        "hosted_name": "encounter_workflow_workspace_rpc",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917154000_default_streamlined_clinical_routing.sql",
+        "local_version": "20260917154000",
+        "hosted_version": "20260918064438",
+        "hosted_name": "default_streamlined_clinical_routing",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917160000_specialist_referral_appointment_bridge.sql",
+        "local_version": "20260917160000",
+        "hosted_version": "20260918064444",
+        "hosted_name": "specialist_referral_appointment_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917163000_admission_override_queue_reconciliation.sql",
+        "local_version": "20260917163000",
+        "hosted_version": "20260918064451",
+        "hosted_name": "admission_override_queue_reconciliation",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260917170000_billing_tariff_adjustment_workflow.sql",
+        "local_version": "20260917170000",
+        "hosted_version": "20260918064501",
+        "hosted_name": "billing_tariff_adjustment_workflow",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260917200000_imaging_result_clinician_notification.sql",
+        "local_version": "20260917200000",
+        "hosted_version": "20260918064509",
+        "hosted_name": "imaging_result_clinician_notification",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917210000_discharge_accounts_reconciliation_handoff.sql",
+        "local_version": "20260917210000",
+        "hosted_version": "20260918064515",
+        "hosted_name": "discharge_accounts_reconciliation_handoff",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      }
+    ],
+    "match_count": 7,
+    "difference_count": 3,
+    "fetch_errors": []
+  }
+}
