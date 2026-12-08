@@ -1,0 +1,137 @@
+{
+  "generated_at": "2026-12-08",
+  "branch_head": "e4136f9d2e468edb6c0094645eb0a28dd55791e2",
+  "ledger_records": 417,
+  "local_migrations": 712,
+  "candidate_files": 258,
+  "candidate_pairs": 261,
+  "tranche": {
+    "start": 0,
+    "end": 9,
+    "files": [
+      "supabase/migrations/20260916100000_harden_service_order_override_and_release_contract.sql",
+      "supabase/migrations/20260916103212_add_missing_foreign_key_indexes.sql",
+      "supabase/migrations/20260916110000_optimize_rls_auth_uid_initplans.sql",
+      "supabase/migrations/20260916112000_harden_internal_trigger_function_execute_boundary.sql",
+      "supabase/migrations/20260916113000_harden_authorization_helper_execute_boundary.sql",
+      "supabase/migrations/20260916114500_harden_record_system_audit_execute_boundary.sql",
+      "supabase/migrations/20260917073704_normalize_multiple_permissive_rls_policies.sql",
+      "supabase/migrations/20260917120000_expand_master_data_migration_and_legacy_records.sql",
+      "supabase/migrations/20260917120500_add_reference_data_import_rpcs.sql",
+      "supabase/migrations/20260917130000_legacy_migration_reconciliation_approval.sql"
+    ],
+    "comparisons": [
+      {
+        "file": "supabase/migrations/20260916100000_harden_service_order_override_and_release_contract.sql",
+        "local_version": "20260916100000",
+        "hosted_version": "20260916094245",
+        "hosted_name": "harden_service_order_override_and_release_contract",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260916103212_add_missing_foreign_key_indexes.sql",
+        "local_version": "20260916103212",
+        "hosted_version": "20260916103212",
+        "hosted_name": "add_missing_foreign_key_indexes",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260916110000_optimize_rls_auth_uid_initplans.sql",
+        "local_version": "20260916110000",
+        "hosted_version": "20260916103904",
+        "hosted_name": "optimize_rls_auth_uid_initplans",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260916112000_harden_internal_trigger_function_execute_boundary.sql",
+        "local_version": "20260916112000",
+        "hosted_version": "20260916105508",
+        "hosted_name": "harden_internal_trigger_function_execute_boundary",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260916113000_harden_authorization_helper_execute_boundary.sql",
+        "local_version": "20260916113000",
+        "hosted_version": "20260916110729",
+        "hosted_name": "harden_authorization_helper_execute_boundary",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260916114500_harden_record_system_audit_execute_boundary.sql",
+        "local_version": "20260916114500",
+        "hosted_version": "20260916205934",
+        "hosted_name": "harden_record_system_audit_execute_boundary",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917073704_normalize_multiple_permissive_rls_policies.sql",
+        "local_version": "20260917073704",
+        "hosted_version": "20260917073704",
+        "hosted_name": "normalize_multiple_permissive_rls_policies",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917120000_expand_master_data_migration_and_legacy_records.sql",
+        "local_version": "20260917120000",
+        "hosted_version": "20260917112143",
+        "hosted_name": "expand_master_data_migration_and_legacy_records",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917120500_add_reference_data_import_rpcs.sql",
+        "local_version": "20260917120500",
+        "hosted_version": "20260917112203",
+        "hosted_name": "add_reference_data_import_rpcs",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917120000_expand_master_data_migration_and_legacy_records.sql",
+        "local_version": "20260917120000",
+        "hosted_version": "20260918064318",
+        "hosted_name": "expand_master_data_migration_and_legacy_records",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917120500_add_reference_data_import_rpcs.sql",
+        "local_version": "20260917120500",
+        "hosted_version": "20260918064331",
+        "hosted_name": "add_reference_data_import_rpcs",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917130000_legacy_migration_reconciliation_approval.sql",
+        "local_version": "20260917130000",
+        "hosted_version": "20260918064345",
+        "hosted_name": "legacy_migration_reconciliation_approval",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      }
+    ],
+    "match_count": 10,
+    "difference_count": 2,
+    "fetch_errors": []
+  }
+}
