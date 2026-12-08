@@ -58,3 +58,9 @@ After recovering the historical statement, the current hosted catalog was inspec
 - has execute ACL for `authenticated` and `service_role`, with no PUBLIC or anon execute grant in the inspected ACL.
 
 The inspected live function body matches the hardened behavior represented by repository candidate `20261003120000_harden_patient_emergency_imaging_facility_context.sql`, not the recovered historical body from `20260916003113`. This is a live catalog observation; it is not proof that a particular local migration file was the exact deployment artifact. The repository's migration identity and replay blockers remain unchanged.
+
+## Additional version/name mismatch source recovery
+
+The seven hosted SQL bodies that differed from their same-version repository files were also recovered and archived under the same evidence directory. The manifest now contains nine verified hosted SQL exports: the two previously missing canonical identities plus these seven body-different version/name cases. Three other version/name mismatch cases were exact normalized SQL body matches and therefore remain represented by their local migration files rather than duplicate recovered copies.
+
+The expanded reconciliation contract now checks the complete nine-version evidence set, each recovered file's UTF-8 byte length and SHA-256, and the prohibition against placing recovered files in `supabase/migrations`.
