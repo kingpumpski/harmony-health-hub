@@ -117,9 +117,11 @@ Before adding a general ledger, document the existing payment provider callbacks
 
 ### E. Database security and operational hygiene
 
-Current Supabase advisors reported:
-- 279 public SECURITY DEFINER functions executable by `authenticated`;
-- one mutable function search path (`public.ensure_updated_at`);
+Current Supabase advisor and catalog review reported:
+- 313 public `SECURITY DEFINER` functions in total;
+- 279 of those functions executable by `authenticated`, 310 executable by `service_role`, and none executable by `anon`;
+- one mutable function search path (`public.ensure_updated_at`), which is a `SECURITY INVOKER` trigger helper rather than a `SECURITY DEFINER` RPC;
+- a forward-only candidate remediation at `20261208120000_pin_ensure_updated_at_search_path.sql`, with an existing pgTAP contract at `supabase/tests/database/ensure_updated_at_search_path_contract.sql`.
 - one duplicate index pair on `lab_result_attachments`;
 - 12 tables with multiple permissive SELECT policies;
 - four RLS initialization-plan warnings;
