@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Read-only GitHub source review of the two earliest duplicate-version groups in the active migration tree. The current branch is `chore/forward-only-migration-governance`, at the time of review `2e572c4fda3cd8ed1d750887d0153ef9ae05197b`.
+Read-only GitHub source review of nine duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
 
 This review records the current Git blob SHA, first observed introducing commit, commit date, object footprint, and source-level contract risks. It does not establish that either candidate was applied to the hosted database. No SQL was applied and no historical migration was edited.
 
@@ -233,7 +233,60 @@ The same lifecycle migration inserts transfusion values into `component`, while 
 **Unresolved — critical schema-contract dependency.** Preserve both files. Resolve the theatre/transfusion column and status mismatch against the canonical table lineage and exact deployed function definitions before any attempt to replay or reconcile this lifecycle migration. Do not patch historical files or guess which duplicate schema family is authoritative.
 
 
-## 8. Provenance interpretation
+## 8. Version 20260914150000 — admission/bed boundary and claim/nursing direct-mutation hardening
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260914150000_admission_bed_direct_mutation_reconciliation.sql` | `cd3407985dcd220ca6e940ecac6201eddb7f8ce2` | `4a536575bfa5b5a47ab18b9281d8b2a3e0e16d64` | 2026-09-14 11:42:59 UTC | 1,428 bytes |
+| `20260914150000_clinical_claim_nursing_direct_mutation_hardening.sql` | `ada4b0e11fff5eb7e7aa9c4c5f98bbf195128529` | `56a74fa59972893051743a9175dd78e95c37ef35` | 2026-09-14 11:41:23 UTC | 379 bytes |
+
+These files address separate mutation domains and are cumulative, not alternate schema definitions.
+
+### Admission, encounter and bed boundary
+
+- Revokes authenticated INSERT/UPDATE/DELETE on encounters, beds, ward_beds and admissions.
+- Retains authenticated execution of `create_encounter_workflow(uuid, text, text)` and removes anon execution.
+- Documents that admission/bed mutations remain locked until authoritative lifecycle RPCs are available.
+- Later migrations introduce admission creation/discharge and bed assignment/release/transfer workflows, including row/advisory locking and facility-aware ward/bed validation.
+- Later source review found a legacy `transfer_patient_ward_bed_workflow` path that did not fully align admission and patient facility on initial placement. A separate forward-only repair at `20261201150000_enforce_patient_facility_on_legacy_bed_movement.sql` adds fail-closed patient/admission/destination/source facility checks and a focused source contract.
+
+### Claim, nursing and ward boundary
+
+- Revokes authenticated direct DML on insurance_claims.
+- Revokes authenticated INSERT on nursing_care_plans and ward_units.
+- Later nursing and insurance hardening must be evaluated cumulatively; this migration does not define the full lifecycle RPC surface.
+
+### Validation and disposition
+
+**Preserve both files; ordered partial-order review with runtime blockers.** The source review recorded in `migration-collision-20260914150000-source-review-2026-12-01.md` identifies later admission and bed workflow dependencies and the legacy bed-transfer facility gap/forward repair. Remaining validation is to prove the final deployed RPC definitions, effective inherited table/function ACLs, RLS, facility lineage, frontend mutation callsites, and concurrent/idempotent bed transitions. Verify that no UI still attempts direct writes to the locked tables. The shared timestamp is not a basis for deleting either source, and the hosted ledger does not prove which exact source body was applied.
+
+## 9. Version 20260914170000 — insurance-case and triage/medication mutation hardening
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260914170000_clinical_insurance_case_direct_mutation_hardening.sql` | `c86f3516fdd591d30af2c4d0704a2ae030f44c6c` | `5b2bfb48dde9e7832ebc8e3e26bb5ecf8b36bc17` | 2026-09-14 12:04:46 UTC | 475 bytes |
+| `20260914170000_clinical_triage_medication_mutation_hardening.sql` | `15b29b3c675c0c5b2b95e856c03a69ea93bbdb7d` | `8d1295a8363a0ada4cbca2f12b571fc456abfa98` | 2026-09-14 12:01:34 UTC | 1,332 bytes |
+
+These files define separate security boundaries and should both be preserved.
+
+### Insurance-case mutation
+
+- Revokes authenticated direct DML on insurance_cases.
+- Revokes PUBLIC execution on the seven-argument `update_insurance_case` function and grants authenticated execution.
+- A later insurance facility-hardening migration attempted a brittle literal declaration rewrite that did not match the multiline source declaration. The resulting function body referenced undeclared variables.
+- A forward-only repair at `20261201140000_repair_insurance_case_facility_rpc_declaration.sql` uses a whitespace-aware, fail-closed rewrite, verifies the facility guard, and reasserts search_path and EXECUTE ACLs. Its source contract is wired into `test:insurance-claim-facility`.
+
+### Triage and medication-administration mutation
+
+- Revokes authenticated direct DML on triage_assessments and medication_administrations.
+- Exposes explicit authenticated RPCs for triage recording and medication-administration scheduling, transition and reopening, while revoking PUBLIC EXECUTE on those entrypoints.
+- Later triage migrations add patient-scoped history, reference validation, priority authority, table API lockdown, offline idempotency, vital-sign requirement parity and replay race safety. Medication-administration migrations reconcile inventory assumptions.
+
+### Validation and disposition
+
+**Preserve both files; ordered review with validation blockers.** The source review recorded in `migration-collision-20260914170000-source-review-2026-12-01.md` documents the insurance declaration-rewrite defect and its forward-only source repair. Remaining validation is to execute the relevant Node contracts and prove the final deployed insurance function definition, role/amount/status transition rules, facility denial/allow cases, and ACLs. For triage, validate the final RPC signatures and frontend callers, server-side vital checks, priority authority, patient/facility scope, and offline idempotency under concurrent retries. For medication administration, validate patient/facility/prescription scope, medication safety invariants and audit history. Clean-bootstrap and existing-install upgrade replay remain unproven.
+
+## 10. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -244,16 +297,18 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 9. Disposition
+## 11. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
 | `20260912003000` | Unresolved; preserve both | Distinct triage and pharmacy/imaging contracts; static risks need live-object comparison |
 | `20260912010000` | Unresolved; preserve both | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need live-object comparison |
+| `20260914150000` | Ordered partial-order review; preserve both | Separate admission/bed and claim/nursing DML boundaries; later facility-aware RPCs and forward repair require runtime validation |
+| `20260914170000` | Ordered review with validation blockers; preserve both | Separate insurance and triage/medication boundaries; later insurance declaration repair and clinical RPC validation remain pending |
 
 Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
 
-## Release and safety status
+## 12. Release and safety status
 
 This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
 
