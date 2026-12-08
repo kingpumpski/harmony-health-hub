@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-12-08",
+  "branch_head": "ccbe0c21c1e6a4dfed1e36ffa9eb5b50cb7a38ea",
+  "ledger_records": 417,
+  "local_migrations": 712,
+  "candidate_files": 258,
+  "candidate_pairs": 261,
+  "tranche": {
+    "start": 20,
+    "end": 29,
+    "files": [
+      "supabase/migrations/20260917223000_discharge_billing_reconciliation_rpc.sql",
+      "supabase/migrations/20260917230000_discharge_insurance_claim_bridge.sql",
+      "supabase/migrations/20260917233000_insurance_claim_lifecycle_reconciliation.sql",
+      "supabase/migrations/20260917240000_financial_settlement_notifications.sql",
+      "supabase/migrations/20260917241000_consolidate_insurance_settlement_notifications.sql",
+      "supabase/migrations/20260918060000_add_radiologist_role.sql",
+      "supabase/migrations/20260918070000_staff_patient_notification_access_bridge.sql",
+      "supabase/migrations/20260918073000_pharmacy_read_workspace_security_bridge.sql",
+      "supabase/migrations/20260918073500_laboratory_read_workspace_security_bridge.sql",
+      "supabase/migrations/20260918074000_emergency_read_workspace_security_bridge.sql"
+    ],
+    "comparisons": [
+      {
+        "file": "supabase/migrations/20260917223000_discharge_billing_reconciliation_rpc.sql",
+        "local_version": "20260917223000",
+        "hosted_version": "20260918064522",
+        "hosted_name": "discharge_billing_reconciliation_rpc",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917230000_discharge_insurance_claim_bridge.sql",
+        "local_version": "20260917230000",
+        "hosted_version": "20260918064528",
+        "hosted_name": "discharge_insurance_claim_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917233000_insurance_claim_lifecycle_reconciliation.sql",
+        "local_version": "20260917233000",
+        "hosted_version": "20260918064630",
+        "hosted_name": "insurance_claim_lifecycle_reconciliation",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260917240000_financial_settlement_notifications.sql",
+        "local_version": "20260917240000",
+        "hosted_version": "20260918064639",
+        "hosted_name": "financial_settlement_notifications",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260917241000_consolidate_insurance_settlement_notifications.sql",
+        "local_version": "20260917241000",
+        "hosted_version": "20260918064645",
+        "hosted_name": "consolidate_insurance_settlement_notifications",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918060000_add_radiologist_role.sql",
+        "local_version": "20260918060000",
+        "hosted_version": "20260918064652",
+        "hosted_name": "add_radiologist_role",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918070000_staff_patient_notification_access_bridge.sql",
+        "local_version": "20260918070000",
+        "hosted_version": "20260918064659",
+        "hosted_name": "staff_patient_notification_access_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918073000_pharmacy_read_workspace_security_bridge.sql",
+        "local_version": "20260918073000",
+        "hosted_version": "20260918073627",
+        "hosted_name": "pharmacy_read_workspace_security_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918073500_laboratory_read_workspace_security_bridge.sql",
+        "local_version": "20260918073500",
+        "hosted_version": "20260918073713",
+        "hosted_name": "laboratory_read_workspace_security_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260918074000_emergency_read_workspace_security_bridge.sql",
+        "local_version": "20260918074000",
+        "hosted_version": "20260918084852",
+        "hosted_name": "emergency_read_workspace_security_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      }
+    ],
+    "match_count": 7,
+    "difference_count": 3,
+    "fetch_errors": []
+  }
+}
