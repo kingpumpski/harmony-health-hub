@@ -69,4 +69,27 @@ const expectedCounts = {
 for (const [key, value] of Object.entries(counts)) assert.equal(value, expectedCounts[key], `count drift: ${key}`);
 assert.equal(counts.exact_identity_source_present + counts.version_present_name_mismatch + counts.version_absent, ledger.migration_count);
 
+// Verify recovered hosted SQL evidence remains outside the active migration tree.
+const recoveredManifest = JSON.parse(readFileSync(path.join(root, 'docs/engineering/recovered-sql-ledger/manifest.json'), 'utf8'));
+assert.equal(recoveredManifest.hosted_project_ref, ledger.project_ref, 'recovered SQL must belong to the captured hosted project');
+assert.equal(recoveredManifest.policy.active_migrations_directory_modified, false);
+assert.equal(recoveredManifest.policy.hosted_database_modified, false);
+assert.equal(recoveredManifest.policy.hosted_migration_ledger_modified, false);
+assert.equal(recoveredManifest.policy.replay_authorized, false);
+assert.equal(recoveredManifest.policy.promotion_authorized, false);
+for (const item of recoveredManifest.exports) {
+  const absolute = path.resolve(root, item.file);
+  const evidenceRoot = path.resolve(root, 'docs/engineering/recovered-sql-ledger') + path.sep;
+  assert.ok(absolute.startsWith(evidenceRoot), 'recovered SQL must remain in the evidence directory');
+  assert.ok(!absolute.startsWith(migrationDir + path.sep), 'recovered SQL must never enter supabase/migrations');
+  const bytes = readFileSync(absolute);
+  assert.equal(bytes.length, item.recovered_sql_characters, 'recovered SQL length drift: ' + item.version);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), item.recovered_sql_sha256, 'recovered SQL content hash drift: ' + item.version);
+}
+const imagingEvidence = recoveredManifest.exports.find(item => item.version === '20260916003113');
+assert.ok(imagingEvidence, 'historical imaging source must be present');
+const recoveredImaging = readFileSync(path.join(root, imagingEvidence.file), 'utf8');
+assert.match(recoveredImaging, /set search_path = public/i, 'historical imaging source must retain its original search_path evidence');
+assert.doesNotMatch(recoveredImaging, /current_user_has_facility_access|assert_patient_facility/i, 'historical imaging source must not be mistaken for the later facility-hardened implementation');
+
 console.log(`[migration-ledger-source-reconciliation] PASS: ${counts.exact_identity_source_present} exact source identities, ${counts.version_present_name_mismatch} same-version/name mismatches, ${counts.version_absent} absent hosted versions; candidate matches are not treated as proven deployed SQL.`);
