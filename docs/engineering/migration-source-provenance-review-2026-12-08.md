@@ -60,7 +60,7 @@ These are also different primary object sets. The anaesthesia file creates `anes
 
 The above are static source observations. Because the duplicate-version candidates are not proven to be the deployed source, they must not be treated as confirmed live vulnerabilities without comparing the hosted catalog's exact policies, trigger definitions, function bodies, and ACLs.
 
-## 3. Provenance interpretation
+## 4. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -71,7 +71,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 4. Disposition
+## 5. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
@@ -83,3 +83,31 @@ Do not delete, rename, merge, or renumber either file. Do not fabricate a single
 ## Release and safety status
 
 This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
+
+
+## 3. Version 20260912021000 — attending history RPC and global HIMS operations
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260912021000_attending_patient_history_summary.sql` | `9fe1a0179d8dbb80f521fb9e308e99ce23408f8d` | `a34225c25ad8fe59c013b187240a0d17fb152aa9` | 2026-09-12 00:56:04 UTC | 5,246 bytes |
+| `20260912021000_global_hims_operations.sql` | `31023d0902e49c44e00a029265e8a55132718f4e` | `2327065dfb9a2a7b1843e4f49d5f71d47a9f10c0` | 2026-09-12 01:21:06 UTC | 8,241 bytes |
+
+The first file defines a SECURITY DEFINER RPC, `get_attending_patient_history(UUID, UUID)`, that returns patient demographics, allergies, chronic conditions, prior encounters, diagnoses, abnormal laboratory results, prescriptions, latest observations, and active admission details. It grants execution to authenticated after revoking PUBLIC. The second creates facility configuration, system audit, maternity episode and observation tables, RLS policies, timestamp triggers, and `record_system_audit()`.
+
+### Source-level review findings (candidate risks, not deployed-state assertions)
+
+1. The attending-history RPC checks that the caller has one of a set of broad clinical roles, but it does not check facility membership, care-team assignment, encounter relationship, or another patient-level authorization before returning sensitive clinical history. If this is not an intentional global clinical access model, add a server-authoritative patient-access predicate before any future deployment.
+2. The attending-history RPC's role check queries `user_roles` directly and compares `role::text`; verify this remains consistent with the authoritative role helper, role revocation behavior, and facility scoping.
+3. The global operations migration permits authenticated users to INSERT directly into `system_audit_log` when `actor_id = auth.uid()`, while also exposing `record_system_audit()`. Confirm that direct inserts cannot bypass required event shape, severity validation, immutable attribution, or metadata controls.
+4. The maternity write policies use broad clinical roles. Their WITH CHECK clauses constrain `created_by` / `recorded_by` only on writes, while the UPDATE path may permit modification of records beyond the original author. Confirm whether this is the intended shared-care model and whether facility scoping is required.
+5. The `facility_configuration` read policy intentionally allows all authenticated users to read all configuration fields. Review whether future configuration additions could accidentally expose secrets or internal-only settings through this broad row policy.
+6. The RPCs and trigger functions use `SET search_path = public`; their exact deployed definitions, ownership, and grants require the same SECURITY DEFINER review as the wider 279-function set.
+
+The source-level observations are not proof of a deployed vulnerability. The hosted catalog's exact function bodies, RLS policies, grants, and application authorization paths must be compared before a corrective migration is designed.
+
+### Disposition
+
+**Unresolved — high impact.** The two files introduce distinct clinical-history and maternity/administrative object families. Preserve both candidates. The history RPC's patient-level authorization boundary is a priority for live-object comparison because it returns a wide set of sensitive patient data.
+
+## 4. Provenance interpretation
+
