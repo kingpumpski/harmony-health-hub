@@ -85,7 +85,51 @@ The source-level observations are not proof of a deployed vulnerability. The hos
 **Unresolved — high impact.** The two files introduce distinct clinical-history and maternity/administrative object families. Preserve both candidates. The history RPC's patient-level authorization boundary is a priority for live-object comparison because it returns a wide set of sensitive patient data.
 
 
-## 4. Provenance interpretation
+
+## 4. Version 20260912200000 — laboratory catalogue/audit and prescription payment lifecycle
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260912200000_phase5_lab_catalogue_and_audit.sql` | `7221598a48b769379a77a7af03632a1d7107a3dc` | `2d2d727e71d57004dfb559d6e8636499d18cf1b1` | 2026-09-12 00:04:39 UTC | 5,405 bytes |
+| `20260912200000_prescription_payment_lifecycle_reconciliation.sql` | `0957a2449233d715b4ae29d2bfb526f05c6e3d37` | `e73d28ff227bf00cdc30753f09318973da9aae0b` | 2026-09-12 19:49:22 UTC | 3,534 bytes |
+
+These are separate contracts: the first adds structured laboratory catalogue/result fields and patient-change audit; the second reconciles prescription status with invoice payments and pharmacy dispensing plans.
+
+### Phase 5 laboratory and patient-audit source contract
+
+- Creates `lab_test_catalogue`, links it to `lab_orders`, and adds structured numeric result, unit, reference-range, and abnormal-flag fields to `lab_results`.
+- Creates `patient_audit_log`, its patient/time index, RLS policies, and an AFTER INSERT/UPDATE/DELETE patient trigger.
+- Defines `audit_patient_changes()` as SECURITY DEFINER with `search_path = public`.
+- Seeds six common laboratory catalogue entries using `ON CONFLICT DO NOTHING`.
+
+### Prescription lifecycle source contract
+
+- Defines SECURITY DEFINER trigger functions to synchronize prescription state after invoice payment changes and pharmacy dispensing-plan changes.
+- Resolves a prescription from a pharmacy service order or the invoice item's prescription source.
+- Marks prescriptions paid when summed invoice-item payments meet or exceed the invoice-item amount.
+- Marks prescriptions dispensed or cancelled from dispensing-plan state.
+- Includes a one-time UPDATE to reconcile already-paid prescription invoice lines.
+
+### Source-level review findings (candidate risks, not deployed-state assertions)
+
+1. The payment synchronizer sums every row in `invoice_item_payments` without an explicit payment-state, reversal, refund, or void filter. If the table stores reversals or non-settled payment events, a raw sum can overstate settled value. Confirm the canonical payment ledger semantics and use only verified, non-reversed amounts.
+2. The trigger fires after INSERT or UPDATE OF amount, but not DELETE. A deleted payment row therefore does not recalculate prescription status. Confirm whether payment rows are immutable and whether reversals are represented as separate records; if not, the lifecycle must handle every supported mutation and refund path.
+3. The synchronizer does not visibly demote a previously paid prescription if the net settled amount later falls below the invoice item amount. Refund/chargeback behavior and status transitions need an explicit state machine, not only a one-way threshold update.
+4. The lab catalogue policies include a SELECT policy for active rows and an overlapping FOR ALL policy for admins. This is not necessarily incorrect, but it contributes to permissive-policy overlap and should be reviewed as a combined effective policy.
+5. The patient audit table references patients with ON DELETE CASCADE. Deleting a patient deletes the audit history associated with that patient. Confirm legal retention, privacy erasure, and clinical-record retention requirements before accepting this as the authoritative audit design.
+6. The audit trigger records `auth.uid()`; service-role, background, and other non-user initiated changes may have a null actor. Ensure system actor attribution is represented explicitly where required.
+7. Both audit and lifecycle SECURITY DEFINER functions pin `search_path = public`. Their exact owner, ACLs, caller authorization, table grants, and deployed function bodies need function-by-function review.
+8. The prescription lifecycle uses the invoice item's amount as its threshold and does not visibly validate that the invoice item belongs to the same patient, facility, currency, or prescription before changing status. Confirm these relationships and tenant boundaries are enforced by the linked schema and trusted write paths.
+9. The migration's one-time reconciliation UPDATE is data-changing. It must be validated against production-like fixtures and payment semantics in an isolated replay; do not rerun it manually or apply it to hosted data as a repair shortcut.
+
+These are static observations from the candidate SQL, not assertions that the deployed schema has these exact behaviors.
+
+### Disposition
+
+**Unresolved — high impact.** Preserve both files. The prescription lifecycle affects billing-to-dispensing state and must be compared with the current payment ledger, refunds/reversals, and stock dispensing transactions before any correction. The audit design must be reconciled with the current patient audit implementation and retention requirements.
+
+
+## 5. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -96,7 +140,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 5. Disposition
+## 6. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
