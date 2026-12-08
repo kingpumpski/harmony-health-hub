@@ -200,7 +200,40 @@ The two migrations define independent workflows. The appointment migration adds 
 **Unresolved — high impact, with later-hardening dependency.** Preserve both files. The appointment functions must be reviewed alongside all later appointment/facility hardening migrations to establish the final server-authoritative contract. The report-submission function should be checked against the current Reports Center workflow and facility access model.
 
 
-## 7. Provenance interpretation
+
+## 7. Version 20260914140000 — clinical DML lockdown and theatre/emergency/transfusion lifecycle
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260914140000_clinical_direct_mutation_surface_hardening.sql` | `30a670d730ff7bf713e3e5ef5f3cc6f6a822a26b` | `a1c344bcffc88c298addf543ff2d7332e5f520dc` | 2026-09-14 11:35:48 UTC | 2,567 bytes |
+| `20260914140000_theatre_emergency_transfusion_lifecycle_hardening.sql` | `2320f914bc08655648f422f514450b17ba7402d6` | `28da941416b6c4d3eb3f426cd455b70eebe6db51` | 2026-09-14 11:30:57 UTC | 10,534 bytes |
+
+These migrations share a timestamp but have different responsibilities. The first removes direct authenticated mutation from several clinical tables and introduces a pharmacy inventory creation RPC. The second adds encounter links and server-side lifecycle RPCs for theatre, emergency, and transfusion records, then revokes direct table mutation and establishes authenticated RPC execution.
+
+### Source-level contract mismatch requiring priority investigation
+
+The earlier `20260912024500` collision contains two different theatre/transfusion table contracts. The inpatient/emergency/theatre/insurance variant defines theatre fields `scheduled_start`, `theatre_name`, `urgency`, and a status CHECK limited to `requested`, `approved`, `scheduled`, `in_progress`, `completed`, `cancelled`, and `postponed`. The later `create_theatre_case` function in this 20260914140000 migration instead inserts into `scheduled_at` and `theatre`, and places the supplied urgency value (`emergency`, `urgent`, or `elective`) into the `status` column. Against the second table contract, those column names and status values do not match and the insert would fail.
+
+The same lifecycle migration inserts transfusion values into `component`, while the second 20260912024500 schema variant defines `blood_product`. This is another indication that the later RPC source is coupled to the alternate schema family. The live database's combined compatibility columns do not establish which exact source was applied or whether later replacements corrected these function bodies.
+
+**This is a source-to-source incompatibility finding, not a confirmed hosted runtime failure.** The exact deployed `create_theatre_case` and `create_transfusion_record` definitions and live table constraints must be inspected before designing any correction.
+
+### Additional source-level review findings (candidate risks, not deployed-state assertions)
+
+1. The theatre transition RPC checks that a status is in the allowed set and prevents reopening completed/cancelled cases, but does not enforce a complete transition graph (for example, approval before scheduling or scheduling before in-progress). Confirm whether workflow policy is enforced in a later version.
+2. The emergency transition RPC similarly blocks reopening selected terminal states but permits other state changes without a formal transition matrix. Confirm the emergency pathway and audit/event requirements.
+3. Theatre, emergency, and transfusion RPCs check broad clinical roles but do not visibly check active-facility membership in these function bodies. Later facility-scope migrations may provide replacements; compare the final definitions.
+4. The theatre and transfusion creation RPCs validate patient/encounter linkage when an encounter is supplied, but encounter linkage is optional. Confirm that the application is permitted to create unlinked episodes and that patient/facility ownership is checked.
+5. The transfusion creation RPC requires consent confirmation, which is a useful gate, but creates the record with status `issued`. Confirm that compatibility testing, product issue validation, traceability, and required pre-administration checks are represented in the broader workflow.
+6. The pharmacy inventory RPC checks non-negative stock, reorder level, and price but does not visibly require supplier, batch, expiry, or facility ownership. This is only an item-creation helper; it must not substitute for a stock movement ledger or lot-level receipt controls.
+7. The first migration revokes authenticated direct DML and grants execution on selected workflow RPCs. Confirm that function ACLs, table ACLs (including PUBLIC), RLS, and all application mutation paths form one coherent boundary.
+
+### Disposition
+
+**Unresolved — critical schema-contract dependency.** Preserve both files. Resolve the theatre/transfusion column and status mismatch against the canonical table lineage and exact deployed function definitions before any attempt to replay or reconcile this lifecycle migration. Do not patch historical files or guess which duplicate schema family is authoritative.
+
+
+## 8. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -211,7 +244,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 8. Disposition
+## 9. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
