@@ -74,3 +74,20 @@ These live definitions are evidence from the hosted database at the time of insp
 Before transfer implementation, define and test dedicated source and destination checks that bind the authenticated caller to the exact facility, the relevant pharmacy capability (dispatch or receive), and the transfer's current state. A role that can dispatch at the source must not thereby gain receiving authority at the destination. Test identities must be constrained to the configured test facility before any superuser or administrative bypass. Do not expose arbitrary-user authorization probes through client-executable RPCs.
 
 No helper, grant, role, policy, migration or hosted data was changed during this review.
+
+## Follow-up permission-model inventory — 2026-12-08
+
+A read-only schema and permission-catalog review found:
+
+- `facility_memberships` contains only `facility_id`, `user_id`, generic `access_scope`, and active-state/timestamp fields. It has no pharmacy dispatch/receive capability columns or facility-scoped pharmacy role relation.
+- The hosted `permissions` catalogue contains one pharmacy-related key: `pharmacy`, described as a navigation capability.
+- The hosted `role_permissions` mapping grants that single `pharmacy` key to global roles `admin`, `pharmacist`, and `system_superuser`. There are no separate dispatch, receive, transfer-review or transfer-exception capabilities in the inspected permission catalogue.
+- `user_roles` assigns global application roles to users; it does not bind those roles to a facility.
+
+### Design consequence
+
+The existing permission is sufficient to expose the pharmacy workspace but is not sufficient authorization for stock movement between facilities. Do not reuse `pharmacy` as a dispatch or receive grant, and do not infer facility-scoped authority from a global `pharmacist` role.
+
+A future permission model should explicitly bind the authenticated principal to a facility and capability, with distinct operations for at least source dispatch, destination receipt, independent review/exception resolution, and read access to each side of the transfer. The database must enforce both facility bindings and transfer-state transitions; hiding UI actions is not an authorization control.
+
+This remains a design gate, not a schema change. No permissions, roles, memberships, grants, policies, rows or migration history were changed.
