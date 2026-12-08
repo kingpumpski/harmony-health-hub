@@ -1,0 +1,119 @@
+{
+  "generated_at": "2026-12-08",
+  "branch_head": "a2f7adba680b6b16a6e44122dff9aca712e392c5",
+  "ledger_records": 417,
+  "local_migrations": 712,
+  "candidate_files": 258,
+  "candidate_pairs": 261,
+  "tranche": {
+    "start": 30,
+    "end": 39,
+    "files": [
+      "supabase/migrations/20260918100000_maternity_read_workspace.sql",
+      "supabase/migrations/20260918143000_operational_workspace_security_bridge.sql",
+      "supabase/migrations/20260918163330_add_remaining_runtime_fk_indexes.sql",
+      "supabase/migrations/20260918163430_optimize_remaining_auth_rls_initplans_20260918.sql",
+      "supabase/migrations/20260918170000_harden_service_order_actor_boundary_20260918.sql",
+      "supabase/migrations/20260918171000_optimize_remaining_auth_rls_initplans_20260918.sql",
+      "supabase/migrations/20260918172000_optimize_service_order_event_rls_initplan_20260918.sql",
+      "supabase/migrations/20260918173000_tighten_clinical_admission_anesthetic_rls_20260918.sql",
+      "supabase/migrations/20260918180000_bind_anesthetic_clearance_actor_20260918.sql",
+      "supabase/migrations/20260918181500_consolidate_overlapping_select_rls_20260918.sql"
+    ],
+    "comparisons": [
+      {
+        "file": "supabase/migrations/20260918100000_maternity_read_workspace.sql",
+        "local_version": "20260918100000",
+        "hosted_version": "20260918072351",
+        "hosted_name": "maternity_read_workspace",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918143000_operational_workspace_security_bridge.sql",
+        "local_version": "20260918143000",
+        "hosted_version": "20260918085811",
+        "hosted_name": "operational_workspace_security_bridge",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260918163330_add_remaining_runtime_fk_indexes.sql",
+        "local_version": "20260918163330",
+        "hosted_version": "20260918163330",
+        "hosted_name": "add_remaining_runtime_fk_indexes_20260918",
+        "same_version": true,
+        "same_name": false,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918163430_optimize_remaining_auth_rls_initplans_20260918.sql",
+        "local_version": "20260918163430",
+        "hosted_version": "20260918163526",
+        "hosted_name": "optimize_remaining_auth_rls_initplans_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918171000_optimize_remaining_auth_rls_initplans_20260918.sql",
+        "local_version": "20260918171000",
+        "hosted_version": "20260918163526",
+        "hosted_name": "optimize_remaining_auth_rls_initplans_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260918170000_harden_service_order_actor_boundary_20260918.sql",
+        "local_version": "20260918170000",
+        "hosted_version": "20260918164042",
+        "hosted_name": "harden_service_order_actor_boundary_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260918172000_optimize_service_order_event_rls_initplan_20260918.sql",
+        "local_version": "20260918172000",
+        "hosted_version": "20260918164759",
+        "hosted_name": "optimize_service_order_event_rls_initplan_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918173000_tighten_clinical_admission_anesthetic_rls_20260918.sql",
+        "local_version": "20260918173000",
+        "hosted_version": "20260918221434",
+        "hosted_name": "tighten_clinical_admission_anesthetic_rls_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918180000_bind_anesthetic_clearance_actor_20260918.sql",
+        "local_version": "20260918180000",
+        "hosted_version": "20260918222218",
+        "hosted_name": "bind_anesthetic_clearance_actor_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260918181500_consolidate_overlapping_select_rls_20260918.sql",
+        "local_version": "20260918181500",
+        "hosted_version": "20260918222257",
+        "hosted_name": "consolidate_overlapping_select_rls_20260918",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      }
+    ],
+    "match_count": 7,
+    "difference_count": 3,
+    "fetch_errors": []
+  }
+}
