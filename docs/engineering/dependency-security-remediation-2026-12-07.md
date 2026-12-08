@@ -37,3 +37,30 @@ No dependency versions, package manifest, lockfile, application routes, validati
 - Operational source contracts and production build: successful in that workflow.
 - Vercel preview status: successful.
 - Database migration replay: still blocked independently by duplicate migration versions; no pgTAP execution is implied by this Quality result.
+
+## Compatibility gate refinement — 2026-12-08
+
+A fresh inspection of the branch's current `package.json`, `package-lock.json`, Vite config, Drizzle config and application route root refined the proposed remediation order. This is a source/lockfile inspection, not a fresh network audit; the ten advisory count above remains the last verified audit result until a new CI audit artifact is available.
+
+### Verified dependency relationships
+
+| Area | Current lock/config evidence | Engineering consequence |
+|---|---|---|
+| Vite | Vite `5.4.21`; `@vitejs/plugin-react-swc` `3.11.0` declares peer support for Vite `^4 || ^5 || ^6 || ^7`; `vite.config.ts` uses this plugin plus the MCP plugin and two custom build plugins | Do not upgrade Vite to 8 while retaining this plugin version. First identify a compatible React/SWC plugin and validate MCP plugin compatibility, custom `writeBundle`/ `closeBundle` hooks, compression artifacts, GitHub Pages fallback and Vercel output. |
+| React Router | `react-router-dom` and `react-router` `6.30.6`, `@remix-run/router` `1.23.4`; `src/App.tsx` uses `BrowserRouter`, `Routes`, `Route`, `Navigate` and 78 lazy page declarations | This is a declarative route tree with extensive lazy loading. Keep the v6 baseline until a route-by-route compatibility inventory and regression suite cover nested guards, redirects, basename behavior, deep links and chunk recovery. |
+| Zod | Root runtime dependency is `^3.25.76`; the lock also contains nested Zod `4.6.7` under MCP packages | The presence of nested Zod 4 does not prove application compatibility. Application imports and schema/resolver boundaries must be inventoried separately before changing the root major. |
+| Drizzle Kit | `drizzle-kit` `0.31.11` depends on `@esbuild-kit/esm-loader` `^2.5.5`; that package resolves `@esbuild-kit/core-utils` `3.3.2`, which pins nested esbuild `~0.18.20`. Drizzle config is a small PostgreSQL schema/output/URL configuration. | The vulnerable nested esbuild path is introduced by a deprecated loader chain. A safe fix must remove that chain through a maintained Drizzle Kit release or a verified compatible alternative; do not downgrade Drizzle Kit merely because npm proposes it. |
+| Tailwind Typography | `@tailwindcss/typography` `0.5.20` depends on `postcss-selector-parser` `6.0.10`; root parser is `6.1.6` | A narrowly scoped override may be possible because both are v6, but first verify the advisory's fixed range and plugin regression behavior. Do not assume the root copy fixes the nested copy. |
+
+### Revised remediation sequence
+
+1. Resolve the deprecated Drizzle loader/esbuild chain first, after selecting a maintained compatible Drizzle Kit release and validating the existing schema/output workflow. Keep the migration URL environment-only; never add credentials to config or CI logs.
+2. Validate the Tailwind Typography parser fix independently. Prefer a compatible maintained plugin release; use an explicit override only when its semver range, package tests and production CSS output are verified.
+3. Complete the application-wide Zod v3 usage inventory, including form resolvers, CSV/bulk imports, RPC/API payloads and error formatting. Migrate schema groups with fixture tests before changing the root version.
+4. Complete React Router v7 compatibility inventory and tests before changing either router package. Preserve the current v6 lock until deep-link, route-guard and lazy-chunk tests pass.
+5. Resolve Vite only after the SWC plugin and MCP integration explicitly support the target major. Vite 8 is not currently a drop-in change with the locked SWC plugin peer range.
+6. After each isolated dependency group: regenerate the lock with the repository's Node 24 toolchain, run clean `npm ci`, typecheck, lint, focused contracts, full Quality, fresh `npm audit --json`, and a deployment preview.
+
+### Scope and non-actions
+
+This review made no dependency, lockfile, source, build, route, migration or deployment changes. It does not declare any advisory remediated. The latest PR preview status was successful at the time of inspection, but a successful preview does not validate npm advisory closure or database replay.
