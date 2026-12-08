@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Read-only GitHub source review of fourteen duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
+Read-only GitHub source review of twenty-one duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
 
 This review records the current Git blob SHA, first observed introducing commit, commit date, object footprint, and source-level contract risks. It does not establish that either candidate was applied to the hosted database. No SQL was applied and no historical migration was edited.
 
@@ -393,7 +393,87 @@ The canteen data-minimization repair has a source contract and pgTAP contract wi
 
 **Disposition: preserve all three; ordered partial-order review with runtime validation blockers.** See `migration-collision-20260929150000-source-review-2026-12-01.md`.
 
-## 15. Provenance interpretation
+## 15. Version 20260912024500 — incompatible clinical schema families
+
+| File | Blob SHA |
+|---|---|
+| `20260912024500_global_hims_enterprise_operations.sql` | `9c941341bfe686985e225e5edc2fc4ad2fa132f0` |
+| `20260912024500_global_hims_inpatient_emergency_theatre_insurance.sql` | `9daefaa428cd0051001ecb5a485e083c5e219444` |
+
+Both sources use `CREATE TABLE IF NOT EXISTS` for five shared clinical table names but define incompatible columns, nullability, foreign keys and state vocabularies. They also create separate ward/bed and insurance models. PostgreSQL does not merge the second table definition into an already-created table. The resulting schema depends on which source ran first, and later application code uses the inpatient vocabulary (`ward_units`, `ward_beds`, `acuity`, `scheduled_start`, `blood_product`, `insurance_claims`). This is a **critical schema/replay blocker**, not a filename-only collision.
+
+**Disposition: preserve both; do not replay until original deployment provenance and canonical schema are established.** Any forward reconciliation must include data-preserving column/constraint mapping, policy/trigger/ACL comparison and clean plus upgrade replay. Detailed evidence: `migration-collision-20260912024500-schema-source-review-2026-12-01.md`, `migration-collision-20260912024500-schema-reconciliation-2026-11-26.md`.
+
+## 16. Version 20260912162000 — clinical audit and incompatible HIMS workflow completion
+
+| File | Blob SHA |
+|---|---|
+| `20260912162000_clinical_change_audit_hardening.sql` | `4ae6b7310243ac28df51ba64069de3922186fd9f` |
+| `20260912162000_hims_workflow_completion.sql` | `d63e633546ce322afa0b0c9c5c4d462e694e8220` |
+
+The sources provide separate valid scopes: a shared clinical-change audit trigger and HIMS workflow structures. The HIMS source also introduces a second `service_orders` state representation (`payment_status` / `fulfillment_status`) beside the canonical `status` lifecycle, and reopens authenticated direct UPDATE through a `service_orders_release` policy after the canonical payment-gating migration established RPC-controlled transitions. Its follow-up compatibility file does not fully reconcile legacy facility-settings and laboratory catalogue shapes.
+
+Forward-only repairs already staged in the branch minimize future clinical audit payloads and restore the service-order RPC-only write boundary, including removal of inherited authenticated UPDATE privilege. They do not rewrite historical audit rows or prove hosted deployment state.
+
+**Disposition: preserve both; critical replay blocker until service-order state, legacy lab/facility schema and both audit streams are reconciled.** Run the source contracts and pgTAP only after disposable clean/upgrade replay becomes possible. Detailed evidence: `migration-collision-20260912162000-source-review-2026-12-01.md` and `migration-collision-service-order-schema-review-2026-11-26.md`.
+
+## 17. Version 20260929200000 — canteen RBAC, dashboard KPI and default function ACLs
+
+| File | Blob SHA |
+|---|---|
+| `20260929200000_fix_canteen_menu_rbac_realtime.sql` | `b5bdd12f31b00cce04ae3f0f2983af7b9960eb48` |
+| `20260929200000_role_dashboard_kpi_cleanup.sql` | `5452cd628a1e4e06a6db53c94a01d9bfdfb6384a` |
+| `20260929200000_secure_default_function_execute_privileges.sql` | `72a73298c03a49de2b588bf085a28f47429b9936` |
+
+The files target distinct concerns: canteen menu/realtime role policies, a SECURITY INVOKER role dashboard, and prospective default EXECUTE ACLs for functions created by postgres/supabase_admin. The canteen and dashboard changes have evolved in the hosted schema. The live default ACL inspection documented in the earlier collision review found that the proposed restrictive defaults were not reflected for either owner role; the migration affects future functions only and does not retroactively secure existing RPCs.
+
+**Disposition: preserve all three; validate the current dashboard/RLS contract and default ACLs by owner role before any prospective correction.** Do not replace the evolved live dashboard with the older candidate or assume this file retroactively fixes 313 existing SECURITY DEFINER routines. Detailed evidence: `migration-collision-20260929200000-source-review-2026-12-01.md` and `migration-collision-dashboard-default-acl-source-review-2026-11-26.md`.
+
+## 18. Version 20260929203000 — active dashboard role context and workspace search-path batch
+
+| File | Blob SHA |
+|---|---|
+| `20260929203000_active_dashboard_role_context.sql` | `bb346ad546c2c166b99e795f539d975e6eb46e26` |
+| `20260929203000_harden_security_definer_read_workspace_paths_batch6.sql` | `2f2041dac2858839031df9e8a82f30a79679aa39` |
+
+The active-role migration derives `get_role_dashboard_summary_for_role(text)` from the earlier dashboard function using literal `pg_get_functiondef` substitutions and requires the requested role to be assigned to the caller. The other migration changes search_path on a fixed batch of 14 workspace readers; it does not replace the dashboard RPC. Git ancestry orders the dashboard role-context change before the 14-function search-path batch. A later forward migration checks the active-role function's identity, SECURITY INVOKER property, role-membership predicate, search_path and ACL before hardening it.
+
+**Disposition: preserve both; partial order is evidenced but hosted application/replay is not.** The literal replacement markers and all 14 signatures must remain guarded; final dashboard source-table RLS and active-facility behavior need disposable database validation. Detailed evidence: `migration-collision-20260929203000-review-2026-12-02.md`.
+
+## 19. Version 20260930012000 — department queue facility boundary and high-risk RPC ACLs
+
+| File | Blob SHA |
+|---|---|
+| `20260930012000_harden_department_queue_multirole.sql` | `5ae3b8ba5c04cb7e610261ce324248a19082f8c8` |
+| `20260930012000_harden_high_risk_rpc_execution_boundaries.sql` | `0b87c17ded9b603daf8751ba3a25852188499ba1` |
+
+The sources change separate RPC sets. The department-queue SECURITY DEFINER reader returns patient-identifying information but its original predicate lacks active-facility consistency. A later forward-only facility repair exists; however, the historical queue/order facility attribution was incomplete, so safe data attribution and quarantine are required before the strict reader can safely expose legacy rows. The second source is stale against the inspected canonical function catalog: it references a six-argument lab-order RPC where the live function has seven arguments and would weaken several already-empty search_path settings.
+
+**Disposition: preserve both; neither historical candidate is approved for replay unchanged.** Finish queue lineage reconciliation and two-facility tests; retain current high-risk RPC signatures and empty search_path. Detailed evidence: `migration-collision-20260930012000-source-review-2026-12-01.md`.
+
+## 20. Version 20261002130000 — pharmacy global catalogue/stock and appointment facility workflows
+
+| File | Blob SHA |
+|---|---|
+| `20261002130000_pharmacy_global_catalogue_facility_stock_and_safety.sql` | `3a1079bea14f5e4f23e42676b3b11a07318143cf` |
+| `20261002130000_scope_appointment_workflows_to_active_facility.sql` | `65d46ab1db919b3f87544ea3a3b267ad59ab6909` |
+
+The pharmacy and appointment files address different object families. The appointment readers and creation RPCs are represented in the inspected live catalog with active-facility checks and both appointment/patient lineage. The pharmacy model correctly separates global non-patient catalogue visibility from facility-owned stock, but the original workspace function contained a facility-admin bypass for patient, prescription and dispensing-plan reads. A later forward-only repair narrows those reads to active facility, while retaining the platform-wide exception as a separate authorization path.
+
+**Disposition: preserve both; verify the final pharmacy workspace body, facility lineage, unassigned stock controls and appointment overloads in disposable PostgreSQL.** Do not replay the original pharmacy workspace definition as the final tenant boundary. Detailed evidence: `migration-collision-20261002130000-source-review-2026-12-01.md`.
+
+## 21. Version 20261002132500 — Patient Hub GET volatility and pharmacy category edit
+
+| File | Blob SHA |
+|---|---|
+| `20261002132500_patient_hub_read_rpc_get_compatibility.sql` | `98475fe2b86f64173af74665d1d4fa85e0f45634` |
+| `20261002132500_pharmacy_global_category_edit.sql` | `fb4f9ab98ae93c2468fa01265414ea2d8b384983` |
+
+The Patient Hub migration marks six read RPCs STABLE for PostgREST GET compatibility; this does not itself grant authorization. Later replacements must retain intended volatility, SECURITY DEFINER status, empty search_path and effective ACLs, and must enforce patient/facility scope. The pharmacy category migration adds the global catalogue category update and current inventory update RPC, plus audited legacy-stock assignment. It removes older overloads and overlaps RPC definitions with the preceding pharmacy catalogue migration. The two pharmacy migrations were touched by a shared Git commit, so Git ancestry does not establish their order; source dependencies show that the catalogue migration adds columns consumed by the category-edit migration, and their duplicated function definitions are currently equivalent.
+
+**Disposition: preserve both; keep the catalogue-before-category source dependency explicitly guarded and validate removed overloads against each environment's actual catalog.** Test PostgREST GET/POST behavior, final RPC volatility/ACL/search_path, concurrent stock updates, facility isolation and legacy assignment authorization. Detailed evidence: `migration-collision-20261002132500-source-review-2026-12-01.md` and `migration-collision-pharmacy-global-catalogue-category-edit-2026-11-27.md`.
+
+## 22. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -404,7 +484,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 16. Disposition
+## 23. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
@@ -420,7 +500,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 
 Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
 
-## 17. Release and safety status
+## 24. Release and safety status
 
 This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
 
