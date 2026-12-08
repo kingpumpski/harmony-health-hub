@@ -129,7 +129,37 @@ These are static observations from the candidate SQL, not assertions that the de
 **Unresolved — high impact.** Preserve both files. The prescription lifecycle affects billing-to-dispensing state and must be compared with the current payment ledger, refunds/reversals, and stock dispensing transactions before any correction. The audit design must be reconciled with the current patient audit implementation and retention requirements.
 
 
-## 5. Provenance interpretation
+
+## 5. Version 20260912250000 — laboratory write lockdown and HIMS reconciliation finalization
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260912250000_lab_direct_write_lockdown.sql` | `8bf5f79ed9a9dce2c73b2da99d09379d678ae476` | `cc9bd846f8275b6fc45cc85e21d3781a45592abe` | 2026-09-12 20:58:25 UTC | 926 bytes |
+| `20260912250000_reconciliation_finalization.sql` | `3dabeb8774e53d292d0dc26e0c2aeffc752517d9` | `f3414fb1765ce5f201e06c407392fc5509935e7b` | 2026-09-12 21:00:30 UTC | 1,929 bytes |
+
+The two files are overlapping security finalization steps, not competing schema definitions. The first removes authenticated direct-write privileges on laboratory orders/results and removes anon execution on selected laboratory RPCs. The second repeats the laboratory revokes and extends direct-write lockdown to emergency, theatre, transfusion, insurance, nursing, ward, medication-administration, and prescription tables, then explicitly grants authenticated SELECT on those operational tables.
+
+### Dependency and lexical-order observations
+
+- The preceding `20260912205000_clinical_write_compatibility.sql` grants authenticated UPDATE on `lab_orders` and INSERT/UPDATE on `lab_results` as a transitional compatibility path.
+- Lexical ordering places `lab_direct_write_lockdown` before `reconciliation_finalization`; both revoke the same laboratory writes, and the second extends the table set. The repeated laboratory revokes are idempotent.
+- The compatibility grant and the subsequent lockdown are a deliberate grant-then-revoke sequence in the migration source. Their actual hosted application sequence is not established by this source comparison alone.
+
+### Source-level review findings (candidate risks, not deployed-state assertions)
+
+1. Both migrations revoke table privileges from `authenticated`, but do not explicitly revoke from `PUBLIC`. Verify effective ACLs, including inherited PUBLIC privileges and any other granted roles, before concluding direct writes are impossible.
+2. The second migration grants SELECT on a fixed list of operational tables. RLS remains essential; table-level SELECT does not itself scope rows. Confirm each table has enabled and appropriately scoped RLS, and verify the policies do not create cross-facility or cross-patient visibility.
+3. The migrations revoke anon execution for selected laboratory RPCs but do not themselves establish the complete intended EXECUTE matrix for authenticated, service_role, and PUBLIC. Verify function ACLs, owner, SECURITY DEFINER behavior, and caller-side authorization separately.
+4. The migration list includes prescription write lockdown here, while the preceding prescription payment lifecycle migration updates prescriptions from SECURITY DEFINER triggers. Ensure the trigger functions retain only the privileges needed for their internal state transitions without exposing direct client execution.
+5. The finalization migration is broad and security-sensitive. Every table named in the revoke/grant list must be checked against the actual UI mutation path and secure RPCs; a missing replacement RPC could break legitimate workflows, while a permissive RLS policy could undermine the intended boundary.
+6. These migrations do not define the underlying workflow RPC implementations. Their safety depends on the earlier and later transition functions, including facility, patient, actor, payment, and audit validation.
+
+### Disposition
+
+**Source ordering understood; deployed disposition remains unverified.** Preserve both files. Their overlap is intentional-looking and idempotent, but the effective permission boundary must be proven from the hosted ACLs and RLS policies and from application call sites. Do not broaden grants or restore direct client writes as a workaround.
+
+
+## 6. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -140,7 +170,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 6. Disposition
+## 7. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
