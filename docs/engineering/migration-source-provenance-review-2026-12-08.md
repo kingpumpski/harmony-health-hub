@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Read-only GitHub source review of twenty-one duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
+Read-only GitHub source review consolidating all 21 duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`; the source tree reviewed for this consolidation was `a8d04f7c0847ff747d49404de9a964ad3d3d9603`.
 
 This review records the current Git blob SHA, first observed introducing commit, commit date, object footprint, and source-level contract risks. It does not establish that either candidate was applied to the hosted database. No SQL was applied and no historical migration was edited.
 
@@ -475,21 +475,29 @@ The Patient Hub migration marks six read RPCs STABLE for PostgREST GET compatibi
 
 ## 22. Provenance interpretation
 
-The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
+Git ancestry provides ordering evidence for some groups, a partial order for others, and no order where the sources share an introducing commit or are divergent. Even a proven Git commit order does not establish migration execution order in a deployed environment. Lexical filename order in a fresh migration replay is not historical deployment evidence.
 
-For both version groups, the Git source blobs and introducing commits are now recorded. The next required evidence is:
-1. full commit ancestry for each introducing commit relative to the canonical repository history;
-2. all later commits that modified each file (if any);
-3. matching migration ledger identity and environment-specific application evidence;
-4. hosted object-definition comparison for all objects created/altered by each candidate;
-5. dependency-ordered replay in an isolated PostgreSQL 17 database.
+For every group, retain exact source blob identities and distinguish source dependency from hosted application proof. Remaining evidence gates are:
+1. full commit ancestry and subsequent modifications for every candidate;
+2. exact hosted ledger version/name/body correlation and independent environment-specific deployment evidence;
+3. hosted object-definition comparison for every affected table, function, trigger, policy, index and effective ACL;
+4. explicit canonical schema and data-preserving compatibility decisions for incompatible contracts;
+5. dependency-ordered clean-bootstrap and existing-install upgrade replay in isolated PostgreSQL 17/Supabase environments.
 
 ## 23. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
-| `20260912003000` | Unresolved; preserve both | Distinct triage and pharmacy/imaging contracts; static risks need live-object comparison |
-| `20260912010000` | Unresolved; preserve both | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need live-object comparison |
+| `20260912003000` | Preserve both; unresolved | Distinct triage and pharmacy/imaging contracts; policy and payment-gate risks need runtime validation |
+| `20260912010000` | Preserve both; unresolved | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need runtime validation |
+| `20260912021000` | Preserve both; unresolved | Attending-history SECURITY DEFINER scope and global HIMS facility/audit policies require catalog and caller review |
+| `20260912024500` | Preserve both; critical schema blocker | Incompatible shared clinical table shapes and parallel ward/insurance models; order determines effective schema |
+| `20260912162000` | Preserve both; critical schema/lifecycle blocker | Competing service-order state representations, reopened direct UPDATE, partial legacy schema compatibility |
+| `20260912200000` | Preserve both; unresolved | Lab catalogue/audit and prescription payment lifecycle overlap requires effective trigger/ACL/payment-state review |
+| `20260912250000` | Preserve both; unresolved | Lab direct-write lockdown and reconciliation finalization require effective ACL and RPC path validation |
+| `20260913180000` | Preserve both; unresolved | Appointment workflow and Reports Center submission scopes need facility/transition verification |
+| `20260914140000` | Preserve both; critical source-contract mismatch | Theatre/transfusion RPC column and state values conflict with the alternate inpatient schema contract |
+
 | `20260914150000` | Ordered partial-order review; preserve both | Separate admission/bed and claim/nursing DML boundaries; later facility-aware RPCs and forward repair require runtime validation |
 | `20260914170000` | Ordered review with validation blockers; preserve both | Separate insurance and triage/medication boundaries; later insurance declaration repair and clinical RPC validation remain pending |
 | `20260915170000` | Preserve both; index-drop replay not approved | Internal function ACL hardening plus unproven duplicate-index equivalence/constraint dependencies |
@@ -497,6 +505,11 @@ For both version groups, the Git source blobs and introducing commits are now re
 | `20260929100000` | Preserve both; partial-order review | Ward table API lockdown and separate insurer master-data/RPC contract |
 | `20260929103000` | Preserve both; partial-order review | Search-path hardening and separate department-scoped service catalogue update |
 | `20260929150000` | Preserve all three; runtime validation pending | Canteen workspace, broad operational readers and canonical patient-insurer linkage; facility/data-minimization repairs need replay/runtime proof |
+| `20260929200000` | Preserve all three; unresolved | Canteen/menu RBAC, evolved role dashboard, prospective default function ACLs; live default ACLs did not reflect candidate |
+| `20260929203000` | Preserve both; partial order evidenced | Active-role dashboard derives from earlier dashboard function; 14-function search-path batch is separate |
+| `20260930012000` | Preserve both; neither replay candidate unchanged | Department queue facility gap and stale high-risk RPC signature/search_path statements |
+| `20261002130000` | Preserve both; forward repair required | Pharmacy workspace admin bypass requires facility-scoped correction; appointment facility workflows represented live |
+| `20261002132500` | Preserve both; dependency-ordered review | Patient Hub STABLE GET compatibility and pharmacy category edit; validate overload removals and shared-commit dependency |
 
 Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
 
