@@ -159,7 +159,48 @@ The two files are overlapping security finalization steps, not competing schema 
 **Source ordering understood; deployed disposition remains unverified.** Preserve both files. Their overlap is intentional-looking and idempotent, but the effective permission boundary must be proven from the hosted ACLs and RLS policies and from application call sites. Do not broaden grants or restore direct client writes as a workaround.
 
 
-## 6. Provenance interpretation
+
+## 6. Version 20260913180000 — appointment workflow and report-submission RBAC
+
+| File | Blob SHA | Introducing commit(s) | Commit date | Size |
+|---|---|---|---|---:|
+| `20260913180000_reconcile_appointments_operational_workflow.sql` | `250f2467811412020a35e3c8c2807e2eb270befa` | `8f1199767c5ddc449bff009d59f50551d18f7600` | 2026-09-13 17:11:38 UTC | 5,838 bytes |
+| `20260913180000_reports_center_submission_rbac.sql` | `f121cc90f409d99cd3ce9b5c5a0f2bc576475c73` | `c885357502bb2f2790db21978490cec91807d1dc`, followed by `95032b1281ff83497e097885320a606d9f8cb6ac` | 2026-09-13 23:03–23:09 UTC | 1,485 bytes |
+
+The two migrations define independent workflows. The appointment migration adds appointment assignment and treatment lifecycle fields and three SECURITY DEFINER RPCs. The report migration defines a facility-scoped, role-gated bulk submission RPC.
+
+### Appointment workflow source contract
+
+- Adds attending officer, claim timestamp, treatment status/notes, start, and completion timestamps.
+- Adds indexes for attending officer, treatment status, and patient schedule.
+- `create_appointment_workflow` permits admin, practitioner, nurse, midwife, specialist nurse, and front-desk roles; it verifies patient existence and schedule presence.
+- `claim_appointment` permits clinical roles and atomically claims an unassigned appointment or one already assigned to the caller.
+- `update_appointment_workflow` validates the status vocabulary and allows updates for the assigned officer, admin, or front desk.
+- Grants authenticated execution on all three RPCs.
+
+### Report-submission source contract
+
+- `mark_report_submissions_submitted(UUID[])` requires an authenticated caller with an admin or clinical role.
+- It updates only pending/overdue submissions in facilities accessible to the caller.
+- It stamps submitter and time and returns the number of rows updated.
+- It revokes PUBLIC execution and grants authenticated execution.
+
+### Source-level review findings (candidate risks, not deployed-state assertions)
+
+1. Appointment creation and claiming verify role and patient/appointment existence, but do not visibly enforce active-facility membership or a patient-to-facility relationship in these RPC bodies. Later facility-scope migrations may add that boundary; compare the final deployed definitions before determining whether a correction is needed.
+2. `claim_appointment` allows a qualifying clinical user to claim any unassigned appointment by ID without a facility predicate in this function. Confirm that RLS/underlying helper logic or later replacement RPCs provide the required facility boundary.
+3. `update_appointment_workflow` validates status membership but does not enforce a transition graph. A caller meeting the update predicate can potentially move between terminal and non-terminal treatment states; confirm whether later transition hardening supersedes this function.
+4. The update RPC accepts `_scheduled_at` without a null check, while create explicitly rejects a null scheduled time. Confirm database constraints and UI validation; enforce server-side schedule invariants in the authoritative final function.
+5. The report submission RPC has a useful facility predicate and limits source statuses to pending/overdue. Review whether submission requires additional completeness checks, whether the update is audited, and whether partial success is intentionally represented only by a row count.
+6. Both migrations define SECURITY DEFINER functions with `search_path = public`. Verify ownership, grants, pinned search path, facility scope, and whether later migrations replace the same signatures.
+7. The appointment workflow sets `practitioner_id` only when the caller has the practitioner role, but stores `attending_officer_id` through a separate claim step. Verify that scheduling and claim semantics remain aligned with the frontend and staffing model.
+
+### Disposition
+
+**Unresolved — high impact, with later-hardening dependency.** Preserve both files. The appointment functions must be reviewed alongside all later appointment/facility hardening migrations to establish the final server-authoritative contract. The report-submission function should be checked against the current Reports Center workflow and facility access model.
+
+
+## 7. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -170,7 +211,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 7. Disposition
+## 8. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
