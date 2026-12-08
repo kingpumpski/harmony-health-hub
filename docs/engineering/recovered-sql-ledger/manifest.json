@@ -13,7 +13,9 @@
       "statement_count": 2071,
       "serialized_statement_array_characters": 486779,
       "hosted_array_to_string_sha256": "8b4b1e9d5d88ca1fe8ca88f3c01b161bb83f05a38c9730b0f785b486dec87e92",
-      "recovered_sql_characters": 452597
+      "recovered_sql_characters": 452597,
+      "recovered_sql_sha256": "80e615342752bbbdb0bf154b779dc511fa74e0cff2d731635571a5944572b5aa",
+      "source_provenance": "Hosted ledger text[] array_to_string SHA-256 verified; archived output hash independently computed from the same stored statements with semicolon termination."
     },
     {
       "version": "20260916003113",
@@ -22,7 +24,9 @@
       "statement_count": 1,
       "serialized_statement_array_characters": 874,
       "hosted_array_to_string_sha256": "06b65cf967c45244456d78061efb77aba27e1c3cb03079065a5a5531f456be04",
-      "recovered_sql_characters": 844
+      "recovered_sql_characters": 844,
+      "recovered_sql_sha256": "b83b4100d3a3383d6644f3d2a0c3ff0a79b8ceb4c7a95ea7da3503b1e4c9b5be",
+      "source_provenance": "Hosted ledger text[] array_to_string SHA-256 verified; archived output hash independently computed from the same stored statement with semicolon termination."
     }
   ],
   "policy": {
