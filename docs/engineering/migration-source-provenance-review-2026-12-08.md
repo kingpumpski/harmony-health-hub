@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Read-only GitHub source review of twelve duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
+Read-only GitHub source review of fourteen duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
 
 This review records the current Git blob SHA, first observed introducing commit, commit date, object footprint, and source-level contract risks. It does not establish that either candidate was applied to the hosted database. No SQL was applied and no historical migration was edited.
 
