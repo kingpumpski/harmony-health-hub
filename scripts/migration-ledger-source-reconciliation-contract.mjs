@@ -92,4 +92,15 @@ const recoveredImaging = readFileSync(path.join(root, imagingEvidence.file), 'ut
 assert.match(recoveredImaging, /set search_path = public/i, 'historical imaging source must retain its original search_path evidence');
 assert.doesNotMatch(recoveredImaging, /current_user_has_facility_access|assert_patient_facility/i, 'historical imaging source must not be mistaken for the later facility-hardened implementation');
 
+const hardenedImagingPath = path.join(root, 'supabase/migrations/20261003120000_harden_patient_emergency_imaging_facility_context.sql');
+const hardenedImaging = readFileSync(hardenedImagingPath, 'utf8');
+const hardenedStart = hardenedImaging.slice(hardenedImaging.indexOf('CREATE OR REPLACE FUNCTION public.start_imaging_order'), hardenedImaging.indexOf('REVOKE ALL ON FUNCTION public.start_imaging_order'));
+assert.ok(hardenedStart.length > 0, 'later facility-hardened imaging start implementation must remain present');
+assert.match(hardenedStart, /SECURITY DEFINER SET search_path = ''/i, 'later imaging start must retain an empty search_path');
+assert.match(hardenedStart, /assert_patient_facility_context\(o\.patient_id\)/i, 'later imaging start must assert patient facility context');
+assert.match(hardenedStart, /o\.facility_id IS DISTINCT FROM/i, 'later imaging start must validate imaging-order facility lineage');
+assert.match(hardenedStart, /Imaging service order linkage is invalid/i, 'later imaging start must validate linked service-order lineage');
+assert.match(hardenedImaging, /REVOKE ALL ON FUNCTION public\.start_imaging_order\(uuid\) FROM PUBLIC,anon/i, 'later imaging start must deny PUBLIC and anonymous execution');
+assert.match(hardenedImaging, /GRANT EXECUTE ON FUNCTION public\.start_imaging_order\(uuid\) TO authenticated/i, 'later imaging start must preserve the authenticated workflow boundary');
+
 console.log(`[migration-ledger-source-reconciliation] PASS: ${counts.exact_identity_source_present} exact source identities, ${counts.version_present_name_mismatch} same-version/name mismatches, ${counts.version_absent} absent hosted versions; candidate matches are not treated as proven deployed SQL.`);
