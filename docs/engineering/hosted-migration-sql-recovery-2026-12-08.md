@@ -42,3 +42,19 @@ The recovered `start_imaging_order` function is especially important historical 
 ## Safety boundary
 
 This recovery was read-only against the hosted database. It did not change the hosted schema, data, functions, grants, migration ledger, active migration directory, or application runtime. No SQL was executed from the recovered files. Automatic renumbering, historical-file mutation, replay and promotion remain prohibited until their independent evidence gates pass.
+
+## Live imaging RPC cross-check — 2026-12-08
+
+After recovering the historical statement, the current hosted catalog was inspected read-only for `public.start_imaging_order(uuid)`. The live function is SECURITY DEFINER with an empty `search_path`; its current definition:
+
+- requires an authenticated radiology operational role;
+- locks the imaging order before transition;
+- asserts the patient's active facility context;
+- rejects imaging-order/patient facility mismatch;
+- requires the imaging order to be released and rejects closed encounters;
+- validates the linked service order's patient, facility, related entity and department;
+- locks the linked service order and requires its released state before transitioning;
+- updates the service order, department queue and imaging order together;
+- has execute ACL for `authenticated` and `service_role`, with no PUBLIC or anon execute grant in the inspected ACL.
+
+The inspected live function body matches the hardened behavior represented by repository candidate `20261003120000_harden_patient_emergency_imaging_facility_context.sql`, not the recovered historical body from `20260916003113`. This is a live catalog observation; it is not proof that a particular local migration file was the exact deployment artifact. The repository's migration identity and replay blockers remain unchanged.
