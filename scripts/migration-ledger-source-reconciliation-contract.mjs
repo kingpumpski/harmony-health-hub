@@ -77,13 +77,17 @@ assert.equal(recoveredManifest.policy.hosted_database_modified, false);
 assert.equal(recoveredManifest.policy.hosted_migration_ledger_modified, false);
 assert.equal(recoveredManifest.policy.replay_authorized, false);
 assert.equal(recoveredManifest.policy.promotion_authorized, false);
+assert.deepEqual(recoveredManifest.exports.map(item => item.version).sort(), [
+  '20260916002251', '20260916003113', '20261001094358', '20261001095001',
+  '20261001151540', '20261001151542', '20261001152608', '20261001152610', '20261001152932',
+].sort(), 'recovered SQL evidence set must cover the canonical sources and seven body-different hosted identities');
 for (const item of recoveredManifest.exports) {
   const absolute = path.resolve(root, item.file);
   const evidenceRoot = path.resolve(root, 'docs/engineering/recovered-sql-ledger') + path.sep;
   assert.ok(absolute.startsWith(evidenceRoot), 'recovered SQL must remain in the evidence directory');
   assert.ok(!absolute.startsWith(migrationDir + path.sep), 'recovered SQL must never enter supabase/migrations');
   const bytes = readFileSync(absolute);
-  assert.equal(bytes.length, item.recovered_sql_characters, 'recovered SQL length drift: ' + item.version);
+  assert.equal(bytes.length, item.recovered_sql_bytes, 'recovered SQL UTF-8 byte length drift: ' + item.version);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), item.recovered_sql_sha256, 'recovered SQL content hash drift: ' + item.version);
 }
 const imagingEvidence = recoveredManifest.exports.find(item => item.version === '20260916003113');
