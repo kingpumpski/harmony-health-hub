@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "recovered_on": "2026-12-08",
+  "hosted_project_ref": "ygqoptvezotdqhtimdkr",
+  "source_relation": "supabase_migrations.schema_migrations",
+  "source_field": "statements",
+  "extraction": "Read-only chunked extraction of text[] as JSON; serialized length and statement count validated; statements semicolon-terminated for archived SQL output.",
+  "exports": [
+    {
+      "version": "20260916002251",
+      "name": "canonical_remote_schema",
+      "file": "docs/engineering/recovered-sql-ledger/20260916002251_canonical_remote_schema.sql",
+      "statement_count": 2071,
+      "serialized_statement_array_characters": 486779,
+      "hosted_array_to_string_sha256": "8b4b1e9d5d88ca1fe8ca88f3c01b161bb83f05a38c9730b0f785b486dec87e92",
+      "recovered_sql_characters": 452597
+    },
+    {
+      "version": "20260916003113",
+      "name": "fix_start_imaging_order_queue_contract",
+      "file": "docs/engineering/recovered-sql-ledger/20260916003113_fix_start_imaging_order_queue_contract.sql",
+      "statement_count": 1,
+      "serialized_statement_array_characters": 874,
+      "hosted_array_to_string_sha256": "06b65cf967c45244456d78061efb77aba27e1c3cb03079065a5a5531f456be04",
+      "recovered_sql_characters": 844
+    }
+  ],
+  "policy": {
+    "active_migrations_directory_modified": false,
+    "hosted_database_modified": false,
+    "hosted_migration_ledger_modified": false,
+    "replay_authorized": false,
+    "promotion_authorized": false,
+    "automatic_renumbering": "prohibited"
+  },
+  "warning": "Historical evidence only. Do not copy into supabase/migrations or replay without provenance, ordering, schema/RLS/ACL review and clean disposable replay. The imaging-start source lacks later facility-context protections and is not a current implementation."
+}
