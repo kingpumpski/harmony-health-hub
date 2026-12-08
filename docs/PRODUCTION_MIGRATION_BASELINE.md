@@ -60,7 +60,7 @@ The repository contains source migrations whose SQL represents several of the pr
 - The service-order compatibility and payment-gating migrations remain the repository references for the production service-order contract.
 - The FK-index, RLS, trigger-boundary, pharmacy-boundary and authorization-helper hardening migrations are represented in `main` by their repository source files and should not be duplicated merely to mirror production-generated timestamps.
 
-The exact SQL behind `canonical_remote_schema` and `fix_start_imaging_order_queue_contract` has not been recovered. No replacement baseline migration has been fabricated.
+The hosted ledger's recorded SQL for `canonical_remote_schema` and `fix_start_imaging_order_queue_contract` was recovered on 2026-12-08 and is preserved, with statement counts and SHA-256 evidence, under `docs/engineering/recovered-sql-ledger/`. Neither recovered file has been promoted into `supabase/migrations`; no replacement or duplicate baseline migration has been fabricated. The recovered imaging-start body is historical and lacks the later facility-context and empty-search-path protections.
 
 ## Service-order reconciliation
 
@@ -97,7 +97,7 @@ The frontend service-order creation helper persists the optional `invoice_item_i
 
 The production schema has already been reconciled independently of the repository's historical migration ledger. The repository contains a large historical migration chain, while production is tracking a canonical remote schema baseline instead of those historical versions.
 
-Because the SQL for `canonical_remote_schema` and `fix_start_imaging_order_queue_contract` has not been recovered, the repository must not fabricate replacement migrations for them.
+Although the hosted ledger's recorded SQL for `canonical_remote_schema` and `fix_start_imaging_order_queue_contract` is now recoverable, those evidence files do not resolve the repository's duplicate-version groups, prove clean-bootstrap compatibility, or authorize replay. The repository must not fabricate replacement migrations or promote the recovered evidence into the active migration chain.
 
 ## Required rules
 
@@ -125,4 +125,4 @@ The desired end state is:
 
 The production schema has been verified for the operational read contracts used by Theatre, Insurance Claims, Pharmacy, and Accounts. The imaging lifecycle RPCs have been reconciled to server-authoritative execution and verified after application. The service-order compatibility contract and lifecycle metadata dependencies have also been reconciled and verified. The selected-invoice payment release path has been verified as authenticated-only and now has an authorization contract covering the existing front-desk billing workflow. The service-order override boundary has also been verified as authenticated-only and state-restricted to pending payment approval. FK coverage, RLS auth-expression optimization, internal trigger execution boundaries, pharmacy authorization boundaries, and arbitrary-user authorization-helper execution boundaries have subsequently been reconciled and recorded in production.
 
-The remaining migration-baseline task is therefore a **migration tracking reconciliation**, not a request to rebuild or overwrite the production schema.
+The remaining migration-baseline task is a **provenance, schema/RLS/ACL, and migration-tracking reconciliation**, not a request to rebuild or overwrite the production schema. The two recovered SQL files resolve only the missing-source evidence for those exact hosted ledger entries; all duplicate-version and clean-replay blockers remain.
