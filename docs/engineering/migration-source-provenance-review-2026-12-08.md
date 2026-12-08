@@ -2,7 +2,7 @@
 
 ## Scope and method
 
-Read-only GitHub source review of nine duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
+Read-only GitHub source review of twelve duplicate-version groups in the active migration tree, extended on 8 December 2026. The current branch is `chore/forward-only-migration-governance`, at the time of this extension `2a415c95dd6dc0487605608de223ec2fd0085b34`.
 
 This review records the current Git blob SHA, first observed introducing commit, commit date, object footprint, and source-level contract risks. It does not establish that either candidate was applied to the hosted database. No SQL was applied and no historical migration was edited.
 
@@ -330,7 +330,70 @@ These migrations form related but distinct notification contracts and should bot
 
 **Disposition: preserve both; validate webhook retry semantics and keep the inbox private.** Execute `notification-phase10-behavior-contract.mjs`, exercise signed provider duplicate/retry cases in an isolated environment, verify the deployed service-role Edge Function/configuration, inspect effective grants/RLS, and run clean/upgrade replay. Do not expose inbound-email rows to browser roles as a workaround. The detailed review is `migration-collision-20260915170000-and-20260925200000-review-2026-12-01.md`.
 
-## 12. Provenance interpretation
+## 12. Version 20260929100000 — ward Data API boundary and insurer master data
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260929100000_harden_ward_table_data_api_boundary.sql` | `fd47dfb5473b2003aa6d6e95ef8b0b4bd585bb51` | `3c41c79111c5cec8052748c2d2f1605730e8dd35` | 2026-09-29 06:28:28 UTC | 911 bytes |
+| `20260929100000_insurance_company_master_data.sql` | `f9309bf4cac93e7c9814373c11cff2cdb140c5bc` | `8b5f38a426ec8506c6509ed3211e69b8a00cb93b` | 2026-09-29 06:37:47 UTC | 6,983 bytes |
+
+The files operate on separate object sets and should both be preserved.
+
+### Ward table Data API boundary
+
+The migration revokes all anon/PUBLIC privileges and authenticated direct mutation privileges on `ward_units`, `ward_beds` and `wards`. It does not change table definitions, RLS policies or workflow RPCs. The intended mutation path is server-side ward/bed lifecycle RPCs.
+
+### Insurance-company master data
+
+The migration creates an RLS-enabled `insurance_companies` directory, adds nullable canonical company references to patients, insurance_cases, insurance_claims and insurance_service_tariffs, and exposes list/create/update functions through explicit authenticated EXECUTE grants with PUBLIC/anon revoked. Creation/update are SECURITY DEFINER and role-gated to admin/IT-admin; the read policy is likewise admin/IT-admin only.
+
+No same-object DDL collision or ordering dependency was found between these files. This remains a source-level partial-order finding, not proof of hosted application order. Validate final company RPC ownership/search_path/ACLs, RLS, linked-record consistency and the final facility-aware patient insurer linkage.
+
+## 13. Version 20260929103000 — operational workspace search_path and service-catalogue department control
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260929103000_harden_operational_workspace_search_path.sql` | `b7deac76cd2f42cc04647e114faa6d1df9a9e7fd` | `3ca89e688cf272f8fe00e6ca55e13f3b7ae0f36b` | 2026-09-29 06:30:43 UTC | 301 bytes |
+| `20260929103000_service_catalogue_department_control.sql` | `4c13481cb47c6d9732882b035a8d1f6414e1eafb` | `9253cdd870e3086fb86ff35af141c6cf1c2ddef0` | 2026-09-29 06:33:21 UTC | 2,954 bytes |
+
+The files are independent and should both be preserved.
+
+- The search-path migration pins `get_operational_workspace(text, integer)` to `pg_catalog, public` without replacing its body or changing its ACL.
+- The service-catalogue migration replaces `update_service_catalogue_item`, requires the service-catalogue create permission for non-admin actors, and constrains departmental users to modifying services whose existing and target department both match their profile department. It revokes PUBLIC/anon EXECUTE and grants authenticated EXECUTE.
+
+No same-object conflict was found. Verify the final deployed workspace function body and its facility/role filters, the service-catalogue permission helper and actor-department source, and all effective function ACLs. The existing source collision contract is a static guard only; it does not establish deployed behavior or replay success.
+
+## 14. Version 20260929150000 — canteen, operational workspace and canonical insurer linkage
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260929150000_canteen_dietary_operational_workspace.sql` | `2d252c80e114bc352335cd520ccabb790654d9e8` | `72b574de73d1f04fc547a458464d306dfad1581e` | 2026-09-29 09:55:21 UTC | 10,067 bytes |
+| `20260929150000_operational_workspace_scope_hardening.sql` | `7ec32659efa6c1fe56d8e96f66c5783ab07a6235` | `87e44de3bff71787cd670e51a35abbf9692335f2` | 2026-09-29 14:47:56 UTC | 17,672 bytes |
+| `20260929150000_patient_canonical_insurer_linkage.sql` | `388a17649cdca14aed198d6e402c85a388987418` | `6da424244894149aaf17fd944594fdfce2527c8a` | 2026-09-29 08:10:22 UTC | 2,114 bytes |
+
+These three files define distinct object families and must all be preserved. Their shared version remains unresolved as a historical migration identity.
+
+### Canteen dietary workspace
+
+The migration creates meal menus/items, menu-save and active-patient-order read paths, realtime refresh and a private broadcast policy. Later changes address realtime topic authorization, reduce free-text meal-note exposure, and add facility scoping. A forward-only correction at `20261201130000_minimize_canteen_patient_order_context.sql` narrows the canteen reader to meal-service identity and dietary-plan restrictions, validates patient/order/plan facility lineage, and removes diagnoses, chronic conditions and free-text notes. This is important data minimization: canteen staff need actionable dietary restrictions, not broad clinical history.
+
+The menu schema is centrally shared in the original source (date/meal-period uniqueness without facility_id). Do not convert it to branch-specific menus without confirming the intended operating model and updating writes, portal reads, RLS, realtime and uniqueness together.
+
+### Operational workspace scope hardening
+
+The source replaces multiple SECURITY DEFINER workspace readers for clinical and operational domains. Its first implementation has uneven facility scoping across branches. Later chronological corrections include role-resolution and facility filters, exact-count source replacements for appointments/patient-linked/ward/bed/AI-session predicates, and additional maternity/AI facility scoping. A remaining high-priority validation is to prove the final deployed definitions and all branches against the selected facility, including null/missing facility behavior and the explicit `system_superuser` cross-facility exception. The source-only replacement checks do not prove runtime tenant isolation.
+
+### Canonical patient-insurer linkage
+
+The migration defines `set_patient_insurance_company(uuid, uuid)`, locks the patient row, requires an active canonical insurer, updates the canonical insurer FK and legacy provider display field, and records an audit event. The initial function checks role but does not visibly enforce patient facility context. A later migration adds `assert_patient_facility_context` and an empty search_path; its dynamic `pg_get_functiondef` replacement must be verified against the exact function definition because the source does not fail closed when its replacement anchor is absent.
+
+### Forward-only canteen correction and validation status
+
+The canteen data-minimization repair has a source contract and pgTAP contract wired into the repository, with the pgTAP run deferred until an explicitly confirmed apply. The operational workspace and insurer-linkage repairs also have source-level guards. Execute the Node contracts, run pgTAP in isolated PostgreSQL, verify final RPC bodies/ACLs/RLS and facility-denial cases, and complete clean-bootstrap plus upgrade replay before merge. No hosted database changes are authorized by this source review.
+
+**Disposition: preserve all three; ordered partial-order review with runtime validation blockers.** See `migration-collision-20260929150000-source-review-2026-12-01.md`.
+
+## 15. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -341,7 +404,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 13. Disposition
+## 16. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
@@ -351,10 +414,13 @@ For both version groups, the Git source blobs and introducing commits are now re
 | `20260914170000` | Ordered review with validation blockers; preserve both | Separate insurance and triage/medication boundaries; later insurance declaration repair and clinical RPC validation remain pending |
 | `20260915170000` | Preserve both; index-drop replay not approved | Internal function ACL hardening plus unproven duplicate-index equivalence/constraint dependencies |
 | `20260925200000` | Preserve both; isolated webhook validation pending | Notification facility policies and private inbound-email persistence; webhook retry behavior needs isolated verification |
+| `20260929100000` | Preserve both; partial-order review | Ward table API lockdown and separate insurer master-data/RPC contract |
+| `20260929103000` | Preserve both; partial-order review | Search-path hardening and separate department-scoped service catalogue update |
+| `20260929150000` | Preserve all three; runtime validation pending | Canteen workspace, broad operational readers and canonical patient-insurer linkage; facility/data-minimization repairs need replay/runtime proof |
 
 Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
 
-## 14. Release and safety status
+## 17. Release and safety status
 
 This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
 
