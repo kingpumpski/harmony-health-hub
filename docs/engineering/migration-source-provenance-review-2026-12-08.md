@@ -286,7 +286,51 @@ These files define separate security boundaries and should both be preserved.
 
 **Preserve both files; ordered review with validation blockers.** The source review recorded in `migration-collision-20260914170000-source-review-2026-12-01.md` documents the insurance declaration-rewrite defect and its forward-only source repair. Remaining validation is to execute the relevant Node contracts and prove the final deployed insurance function definition, role/amount/status transition rules, facility denial/allow cases, and ACLs. For triage, validate the final RPC signatures and frontend callers, server-side vital checks, priority authority, patient/facility scope, and offline idempotency under concurrent retries. For medication administration, validate patient/facility/prescription scope, medication safety invariants and audit history. Clean-bootstrap and existing-install upgrade replay remain unproven.
 
-## 10. Provenance interpretation
+## 10. Version 20260915170000 — internal function ACL boundary and insurance-index cleanup
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260915170000_reassert_internal_security_definer_execute_hardening.sql` | `a123905d76f19bb7451c329359ffad55df8a8e1e` | `871d18de198bbda2cb3c0b9605decc0fa7026322` | 2026-09-15 15:50:00 UTC | 918 bytes |
+| `20260915170000_remove_duplicate_insurance_claim_indexes.sql` | `e7d8aa77049b93d85ed02071f57b60ac1034e40a` | `77f22a7639acef50e7a4dbabe8afa2e70b2c5e8e` | 2026-09-15 15:51:31 UTC | 430 bytes |
+
+The files have separate responsibilities: one closes direct client execution on internal SECURITY DEFINER routines; the other drops two indexes claimed to be duplicates.
+
+### Internal SECURITY DEFINER execution boundary
+
+The migration revokes EXECUTE from PUBLIC, anon and authenticated on `audit_patient_change()`, `notify_due_medications()` and `lock_overdue_medication_slots()`. It deliberately preserves the authenticated application RPC grants. Trigger invocation does not require clients to hold direct EXECUTE on trigger functions, but the final function ownership, trigger attachment, and all caller paths still need verification.
+
+### Insurance index cleanup
+
+The migration drops `insurance_claims_invoice_id_idx` and `insurance_claims_patient_id_idx`, while comments claim canonical `idx_*` equivalents remain. The source review did not establish exact equivalence or constraint dependencies.
+
+**Disposition: preserve both; do not replay the index-drop migration from comments alone.** Before any forward index cleanup, compare actual `pg_indexes` definitions and `pg_constraint` dependencies, including key order, uniqueness, predicate, expressions, included columns and operator classes. Also inspect the effective ACLs for the three internal functions and ensure trigger/scheduler invocation still works. The detailed collision review is `migration-collision-20260915170000-and-20260925200000-review-2026-12-01.md`.
+
+## 11. Version 20260925200000 — notification advisor policies and inbound-email storage
+
+| File | Blob SHA | Introducing commit | Commit date | Size |
+|---|---|---|---|---:|
+| `20260925200000_notification_advisor_finalization.sql` | `f4cd0d974958d6f97a5d46a943a23f420a5839a1` | `b7ea7773e6bbc22a7d8582edbddaf15cc7eedada` | 2026-09-25 16:30:43 UTC | 4,289 bytes |
+| `20260925200000_notification_inbound_email_store.sql` | `09e24398c95b438ef61412d072a8004fb8f8380b` | `e06e94d97046a9e2759c113d8a63de1c9a8864da` | 2026-09-25 20:52:57 UTC | 1,246 bytes |
+
+These migrations form related but distinct notification contracts and should both be preserved.
+
+### Notification advisor finalization
+
+- Replaces `prevent_notification_audit_mutation()` with a SECURITY DEFINER definition using `search_path = public, pg_temp`.
+- Replaces facility-scoped SELECT and admin mutation policies on `facility_notification_config` and `facility_notification_provider_connections`.
+- Requires authenticated active-facility access, with Admin/IT Admin restrictions for mutations and provider-connection reads.
+- Review the final deployed function owner/search_path and effective RLS policy set together; permissive policy composition can broaden access beyond any one policy's text.
+
+### Inbound-email storage and webhook behavior
+
+- Creates `notification_inbound_emails`, a provider-message idempotency index and facility/created-time index.
+- Enables RLS and revokes all table privileges from anon/authenticated; the Edge Function's service-role client is the intended persistence path.
+- The related application repair changes webhook retry handling: duplicate events are only acknowledged early when already processed; unprocessed events resume side effects; inbound-email persistence and delivery-status failures are returned; and the event is marked processed only after side effects succeed.
+- The source review identified that inbound-email rows do not receive `facility_id`. That is acceptable only while the inbox remains inaccessible to browser roles and no facility-specific inbox behavior assumes attribution. A future facility workflow needs trusted routing and validation.
+
+**Disposition: preserve both; validate webhook retry semantics and keep the inbox private.** Execute `notification-phase10-behavior-contract.mjs`, exercise signed provider duplicate/retry cases in an isolated environment, verify the deployed service-role Edge Function/configuration, inspect effective grants/RLS, and run clean/upgrade replay. Do not expose inbound-email rows to browser roles as a workaround. The detailed review is `migration-collision-20260915170000-and-20260925200000-review-2026-12-01.md`.
+
+## 12. Provenance interpretation
 
 The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
 
@@ -297,7 +341,7 @@ For both version groups, the Git source blobs and introducing commits are now re
 4. hosted object-definition comparison for all objects created/altered by each candidate;
 5. dependency-ordered replay in an isolated PostgreSQL 17 database.
 
-## 11. Disposition
+## 13. Disposition
 
 | Version | Candidate disposition | Why |
 |---|---|---|
@@ -305,10 +349,12 @@ For both version groups, the Git source blobs and introducing commits are now re
 | `20260912010000` | Unresolved; preserve both | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need live-object comparison |
 | `20260914150000` | Ordered partial-order review; preserve both | Separate admission/bed and claim/nursing DML boundaries; later facility-aware RPCs and forward repair require runtime validation |
 | `20260914170000` | Ordered review with validation blockers; preserve both | Separate insurance and triage/medication boundaries; later insurance declaration repair and clinical RPC validation remain pending |
+| `20260915170000` | Preserve both; index-drop replay not approved | Internal function ACL hardening plus unproven duplicate-index equivalence/constraint dependencies |
+| `20260925200000` | Preserve both; isolated webhook validation pending | Notification facility policies and private inbound-email persistence; webhook retry behavior needs isolated verification |
 
 Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
 
-## 12. Release and safety status
+## 14. Release and safety status
 
 This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
 
