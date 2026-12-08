@@ -60,31 +60,6 @@ These are also different primary object sets. The anaesthesia file creates `anes
 
 The above are static source observations. Because the duplicate-version candidates are not proven to be the deployed source, they must not be treated as confirmed live vulnerabilities without comparing the hosted catalog's exact policies, trigger definitions, function bodies, and ACLs.
 
-## 4. Provenance interpretation
-
-The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
-
-For both version groups, the Git source blobs and introducing commits are now recorded. The next required evidence is:
-1. full commit ancestry for each introducing commit relative to the canonical repository history;
-2. all later commits that modified each file (if any);
-3. matching migration ledger identity and environment-specific application evidence;
-4. hosted object-definition comparison for all objects created/altered by each candidate;
-5. dependency-ordered replay in an isolated PostgreSQL 17 database.
-
-## 5. Disposition
-
-| Version | Candidate disposition | Why |
-|---|---|---|
-| `20260912003000` | Unresolved; preserve both | Distinct triage and pharmacy/imaging contracts; static risks need live-object comparison |
-| `20260912010000` | Unresolved; preserve both | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need live-object comparison |
-
-Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
-
-## Release and safety status
-
-This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
-
-
 ## 3. Version 20260912021000 — attending history RPC and global HIMS operations
 
 | File | Blob SHA | Introducing commit | Commit date | Size |
@@ -109,5 +84,28 @@ The source-level observations are not proof of a deployed vulnerability. The hos
 
 **Unresolved — high impact.** The two files introduce distinct clinical-history and maternity/administrative object families. Preserve both candidates. The history RPC's patient-level authorization boundary is a priority for live-object comparison because it returns a wide set of sensitive patient data.
 
+
 ## 4. Provenance interpretation
+
+The introducing commits are distinct and chronologically ordered within each duplicate pair. That proves the files were independently committed, not that their migration execution order is known. The current migration tree's lexical ordering may cause one file to execute before the other in a fresh replay, but that does not recover the historical order or prove hosted application.
+
+For both version groups, the Git source blobs and introducing commits are now recorded. The next required evidence is:
+1. full commit ancestry for each introducing commit relative to the canonical repository history;
+2. all later commits that modified each file (if any);
+3. matching migration ledger identity and environment-specific application evidence;
+4. hosted object-definition comparison for all objects created/altered by each candidate;
+5. dependency-ordered replay in an isolated PostgreSQL 17 database.
+
+## 5. Disposition
+
+| Version | Candidate disposition | Why |
+|---|---|---|
+| `20260912003000` | Unresolved; preserve both | Distinct triage and pharmacy/imaging contracts; static risks need live-object comparison |
+| `20260912010000` | Unresolved; preserve both | Distinct anaesthesia and AI provenance contracts; policy/FK/attribution risks need live-object comparison |
+
+Do not delete, rename, merge, or renumber either file. Do not fabricate a single canonical historical migration. Keep the migration preflight fail-closed until all 21 collision groups, the missing canonical baseline source, and hosted ledger identity gaps have evidence-backed dispositions.
+
+## Release and safety status
+
+This is documentation-only forensic work. No hosted DDL, migration apply, ledger repair, reset, Auth/Storage configuration change, extension install, or merge was performed. Production migration deployment remains blocked pending identity recovery and successful isolated replay.
 
