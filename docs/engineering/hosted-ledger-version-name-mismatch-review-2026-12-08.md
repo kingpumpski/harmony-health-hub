@@ -53,3 +53,9 @@ The hosted name often embeds a different local timestamp-like prefix. That is ev
 5. Continue to block clean replay while the 21 duplicate-version groups remain unresolved.
 
 No hosted data, schema, functions, grants, migration ledger, or repository historical migration files were changed by this review.
+
+## Archived hosted SQL for the seven body-different cases
+
+The hosted SQL statement arrays for all seven body-different cases are preserved under `docs/engineering/recovered-sql-ledger/`, with source-array and recovered-file hashes in its manifest. This makes the exact historical bodies available for review alongside their local same-version candidates. The three exact normalized-body matches are not duplicated in the evidence directory.
+
+A difference limited to `search_path` is still a material SECURITY DEFINER source difference. Do not treat the seven files as equivalent, replace local files, or promote the recovered versions into the active migration chain. The expanded hash/byte-length evidence is enforced by `test:migration-ledger-source-reconciliation`.
