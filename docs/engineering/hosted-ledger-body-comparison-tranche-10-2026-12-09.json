@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "39628d0bce1eb84b641d528a430b8306068edb73",
+  "tranche": 10,
+  "candidate_file_slice": {
+    "start": 91,
+    "end": 100
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 3,
+    "normalized_differences": 7,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260929070000_ward_bed_facility_boundary.sql",
+      "candidate_version": "20260929070000",
+      "ledger_version": "20260929055841",
+      "ledger_name": "ward_bed_facility_boundary",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929073000_inpatient_facility_boundaries.sql",
+      "candidate_version": "20260929073000",
+      "ledger_version": "20260929061302",
+      "ledger_name": "inpatient_facility_boundaries",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929080000_ward_bed_management_control_plane.sql",
+      "candidate_version": "20260929080000",
+      "ledger_version": "20260929062036",
+      "ledger_name": "ward_bed_management_control_plane",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929081500_ward_management_facility_selection.sql",
+      "candidate_version": "20260929081500",
+      "ledger_version": "20260929062038",
+      "ledger_name": "ward_management_facility_selection",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929083000_ward_management_workspace_read_surface.sql",
+      "candidate_version": "20260929083000",
+      "ledger_version": "20260929062043",
+      "ledger_name": "ward_management_workspace_read_surface",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929084500_expand_department_service_creation_roles.sql",
+      "candidate_version": "20260929084500",
+      "ledger_version": "20260929062045",
+      "ledger_name": "expand_department_service_creation_roles",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929090000_harden_legacy_ward_visibility.sql",
+      "candidate_version": "20260929090000",
+      "ledger_version": "20260929062248",
+      "ledger_name": "harden_legacy_ward_visibility",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929100000_harden_ward_table_data_api_boundary.sql",
+      "candidate_version": "20260929100000",
+      "ledger_version": "20260929062847",
+      "ledger_name": "harden_ward_table_data_api_boundary",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929100000_insurance_company_master_data.sql",
+      "candidate_version": "20260929100000",
+      "ledger_version": "20260929063756",
+      "ledger_name": "insurance_company_master_data",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929102330_role_dashboard_kpi_semantic_alignment.sql",
+      "candidate_version": "20260929102330",
+      "ledger_version": "20260929102330",
+      "ledger_name": "role_dashboard_kpi_semantic_alignment",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    }
+  ]
+}
