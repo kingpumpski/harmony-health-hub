@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "3337dbd58c7c0f2d81e17ef85e1dccd5401e4783",
+  "tranche": 7,
+  "candidate_file_slice": {
+    "start": 61,
+    "end": 70
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 8,
+    "normalized_differences": 2,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260925180000_facility_notification_onboarding.sql",
+      "candidate_version": "20260925180000",
+      "ledger_version": "20260925150644",
+      "ledger_name": "facility_notification_onboarding",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925192000_notification_advisor_reconciliation.sql",
+      "candidate_version": "20260925192000",
+      "ledger_version": "20260925161337",
+      "ledger_name": "notification_advisor_reconciliation",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925193000_notification_performance_reconciliation.sql",
+      "candidate_version": "20260925193000",
+      "ledger_version": "20260925161522",
+      "ledger_name": "notification_performance_reconciliation",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925194000_notification_facility_policy_finalization.sql",
+      "candidate_version": "20260925194000",
+      "ledger_version": "20260925161542",
+      "ledger_name": "notification_facility_policy_finalization",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925200000_notification_advisor_finalization.sql",
+      "candidate_version": "20260925200000",
+      "ledger_version": "20260925163034",
+      "ledger_name": "notification_advisor_finalization",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925210500_notification_provider_priority_control_plane.sql",
+      "candidate_version": "20260925210500",
+      "ledger_version": "20260925210500",
+      "ledger_name": "notification_provider_priority_control_plane",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925233000_add_radiology_technician_role.sql",
+      "candidate_version": "20260925233000",
+      "ledger_version": "20260925230241",
+      "ledger_name": "add_radiology_technician_role",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925233500_seed_radiology_technician_permissions.sql",
+      "candidate_version": "20260925233500",
+      "ledger_version": "20260925233744",
+      "ledger_name": "seed_radiology_technician_permissions",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260926001056_fix_has_role_policy_execution_boundary.sql",
+      "candidate_version": "20260926001056",
+      "ledger_version": "20260926001056",
+      "ledger_name": "fix_has_role_policy_execution_boundary",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260926002111_appointment_clinician_rpc_reconciliation.sql",
+      "candidate_version": "20260926002111",
+      "ledger_version": "20260926002111",
+      "ledger_name": "appointment_clinician_rpc_reconciliation",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    }
+  ]
+}
