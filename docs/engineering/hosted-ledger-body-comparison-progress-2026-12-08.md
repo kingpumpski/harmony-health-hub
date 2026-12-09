@@ -1,10 +1,10 @@
-# Hosted migration ledger body-comparison progress — 2026-12-08
+# Hosted migration ledger body-comparison progress — 2026-12-09
 
 ## Current scope
 
 - Governance branch: `chore/forward-only-migration-governance`
-- Reviewed branch head at this progress update: `07510ae7e08cbe8f7e2d85b7151a8ee43820fb56`
-- Hosted ledger export: 417 records
+- Reviewed branch head at this progress update: `fe76b4baf64c4ad6b3eb0b5c36308efd17abb6bf`
+- Hosted ledger export: 417 records; read-only live identity check on 2026-12-09 confirmed all 417 version/name pairs still match the repository baseline.
 - Active versioned SQL migration files: 712
 - Candidate migration files identified with the repository's `normalizeName` rule: 258
 - Candidate-to-ledger pairings: 261
@@ -19,13 +19,15 @@ The candidate inventory is based on exact version matches and normalized migrati
 | 02 | 11–20 | 10 | 10 | 7 | 3 | 0 |
 | 03 | 21–30 | 10 | 10 | 7 | 3 | 0 |
 | 04 | 31–40 | 10 | 10 | 7 | 3 | 0 |
-| **Total** | **1–40** | **40** | **42** | **31** | **11** | **0** |
+| 05 | 41–50 | 10 | 10 | 3 | 7 | 0 |
+| **Total** | **1–50** | **50** | **52** | **34** | **18** | **0** |
 
 Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-01-2026-12-08.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-02-2026-12-08.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-03-2026-12-08.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-04-2026-12-08.json` / `.md`
+- `hosted-ledger-body-comparison-tranche-05-2026-12-09.json` / `.md`
 
 ## Comparison method
 
@@ -41,11 +43,11 @@ A normalized match is textual equality under this normalization only. It is not 
 
 ## Interpretation
 
-The 11 differences found in the first 42 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
+The 18 differences found in the first 52 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
 
 ## Remaining work
 
-- Fetch and compare the remaining 218 candidate files / 219 candidate-to-ledger pairings in bounded tranches.
+- Fetch and compare the remaining 208 candidate files / 209 candidate-to-ledger pairings in bounded tranches.
 - Triage all normalized differences by exact source diff, not by filename alone.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
 - Recover and independently verify the original `20260916002251 / canonical_remote_schema` source; the statement export alone is not accepted as byte-for-byte provenance.
