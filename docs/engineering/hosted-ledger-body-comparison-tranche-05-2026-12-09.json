@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "branch_head": "c1aef69bcf87934219645e337ccf9063da5b2dab",
+  "ledger_records": 417,
+  "local_migrations": 712,
+  "candidate_files": 258,
+  "candidate_pairs": 261,
+  "tranche": {
+    "start": 40,
+    "end": 49,
+    "files": [
+      "supabase/migrations/20260919054029_atomic_admin_role_update.sql",
+      "supabase/migrations/20260919054032_tighten_exposed_security_definers.sql",
+      "supabase/migrations/20260919054832_reconcile_canonical_service_tariff_codes.sql",
+      "supabase/migrations/20260919055127_reconcile_remaining_canonical_service_tariff_codes.sql",
+      "supabase/migrations/20260919055741_align_admission_override_with_canonical_facility_configuration.sql",
+      "supabase/migrations/20260921084058_add_patient_hub_clinical_snapshot.sql",
+      "supabase/migrations/20260921084116_lock_patient_hub_clinical_snapshot_execute.sql",
+      "supabase/migrations/20260921100000_clinical_read_context_linkage_hardening_clean.sql",
+      "supabase/migrations/20260921103000_notification_queue_worker_auth_fix.sql",
+      "supabase/migrations/20260921120000_post_merge_runtime_patient_history_rpcs.sql"
+    ],
+    "comparisons": [
+      {
+        "file": "supabase/migrations/20260919054029_atomic_admin_role_update.sql",
+        "local_version": "20260919054029",
+        "hosted_version": "20260919054029",
+        "hosted_name": "atomic_admin_role_update",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260919054032_tighten_exposed_security_definers.sql",
+        "local_version": "20260919054032",
+        "hosted_version": "20260919054032",
+        "hosted_name": "tighten_exposed_security_definers",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260919054832_reconcile_canonical_service_tariff_codes.sql",
+        "local_version": "20260919054832",
+        "hosted_version": "20260919054832",
+        "hosted_name": "reconcile_canonical_service_tariff_codes",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260919055127_reconcile_remaining_canonical_service_tariff_codes.sql",
+        "local_version": "20260919055127",
+        "hosted_version": "20260919055127",
+        "hosted_name": "reconcile_remaining_canonical_service_tariff_codes",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260919055741_align_admission_override_with_canonical_facility_configuration.sql",
+        "local_version": "20260919055741",
+        "hosted_version": "20260919055443",
+        "hosted_name": "align_admission_override_with_canonical_facility_configuration",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260921084058_add_patient_hub_clinical_snapshot.sql",
+        "local_version": "20260921084058",
+        "hosted_version": "20260921084058",
+        "hosted_name": "add_patient_hub_clinical_snapshot",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260921084116_lock_patient_hub_clinical_snapshot_execute.sql",
+        "local_version": "20260921084116",
+        "hosted_version": "20260921084116",
+        "hosted_name": "lock_patient_hub_clinical_snapshot_execute",
+        "same_version": true,
+        "same_name": true,
+        "result": "normalized_match"
+      },
+      {
+        "file": "supabase/migrations/20260921100000_clinical_read_context_linkage_hardening_clean.sql",
+        "local_version": "20260921100000",
+        "hosted_version": "20260921054344",
+        "hosted_name": "clinical_read_context_linkage_hardening_clean",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260921103000_notification_queue_worker_auth_fix.sql",
+        "local_version": "20260921103000",
+        "hosted_version": "20260921055221",
+        "hosted_name": "notification_queue_worker_auth_fix",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_difference"
+      },
+      {
+        "file": "supabase/migrations/20260921120000_post_merge_runtime_patient_history_rpcs.sql",
+        "local_version": "20260921120000",
+        "hosted_version": "20260928124839",
+        "hosted_name": "post_merge_runtime_patient_history_rpcs",
+        "same_version": false,
+        "same_name": true,
+        "result": "normalized_match"
+      }
+    ],
+    "match_count": 3,
+    "difference_count": 7,
+    "fetch_errors": []
+  },
+  "interpretation": "Normalized textual equality after comment removal, whitespace collapse and ASCII case-folding outside quoted tokens. Quoted identifiers, string literals and dollar-quoted bodies are preserved. A normalized match is not PostgreSQL semantic equivalence or proof of deployment provenance."
+}
