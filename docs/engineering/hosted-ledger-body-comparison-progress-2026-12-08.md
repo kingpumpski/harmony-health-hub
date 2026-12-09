@@ -3,7 +3,7 @@
 ## Current scope
 
 - Governance branch: `chore/forward-only-migration-governance`
-- Reviewed branch head at this progress update: `fe76b4baf64c4ad6b3eb0b5c36308efd17abb6bf`
+- Reviewed branch head at this progress update: `a14349d6353e86e27ad2d663ddb0b6987ba65b17`
 - Hosted ledger export: 417 records; read-only live identity check on 2026-12-09 confirmed all 417 version/name pairs still match the repository baseline.
 - Active versioned SQL migration files: 712
 - Candidate migration files identified with the repository's `normalizeName` rule: 258
@@ -20,7 +20,10 @@ The candidate inventory is based on exact version matches and normalized migrati
 | 03 | 21–30 | 10 | 10 | 7 | 3 | 0 |
 | 04 | 31–40 | 10 | 10 | 7 | 3 | 0 |
 | 05 | 41–50 | 10 | 10 | 3 | 7 | 0 |
-| **Total** | **1–50** | **50** | **52** | **34** | **18** | **0** |
+| 06 | 51–60 | 10 | 10 | 3 | 6 | 0 |
+| **Total** | **1–60** | **60** | **62** | **37** | **24** | **0** |
+
+Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source.
 
 Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-01-2026-12-08.json` / `.md`
@@ -28,6 +31,7 @@ Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-03-2026-12-08.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-04-2026-12-08.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-05-2026-12-09.json` / `.md`
+- `hosted-ledger-body-comparison-tranche-06-2026-12-09.json` / `.md`
 
 ## Comparison method
 
@@ -43,12 +47,13 @@ A normalized match is textual equality under this normalization only. It is not 
 
 ## Interpretation
 
-The 18 differences found in the first 52 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
+The 24 differences found in the first 62 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
 
 ## Remaining work
 
-- Fetch and compare the remaining 208 candidate files / 209 candidate-to-ledger pairings in bounded tranches.
-- Triage all normalized differences by exact source diff, not by filename alone.
+- Fetch and compare the remaining 198 candidate files / 199 candidate-to-ledger pairings in bounded tranches.
+- Triage all 24 normalized differences by exact source diff, not by filename alone.
+- Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
 - Recover and independently verify the original `20260916002251 / canonical_remote_schema` source; the statement export alone is not accepted as byte-for-byte provenance.
 - Reconcile all 21 duplicate timestamp groups without modifying historical migration identities.
