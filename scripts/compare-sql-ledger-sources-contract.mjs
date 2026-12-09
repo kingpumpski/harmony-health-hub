@@ -53,7 +53,7 @@ try {
   put('20261026141062_case_fold_probe.sql', caseFoldSql + '\n');
   put('20261026141063_quoted_case_probe.sql', quotedCaseSql + '\n');
   put('20261026141064_inpatient_dollar_body_case_variant.sql', taggedDollarBody + '\n');
-  put('20261026141065_malformed_dollar_quote.sql', "CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $ BEGIN RETURN 'x'; END; $;\n");
+  put('20261026141065_malformed_dollar_quote.sql', "CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $ BEGIN RETURN 'x'; END; $$;\n");
 
   const rows = [
     { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
@@ -67,7 +67,7 @@ try {
     { version: '20261026141062', name: 'case_fold_probe', statements: ['create table public.case_fold_probe (id uuid default null, label text);'] },
     { version: '20261026141063', name: 'quoted_case_probe', statements: ['CREATE TABLE public.quoted_case_probe ("mixed" TEXT DEFAULT \'keep CASE\');'] },
     { version: '20261026141064', name: 'inpatient_dollar_body_case_variant', statements: [changedDollarBodyCase] },
-    { version: '20261026141065', name: 'malformed_dollar_quote', statements: ["CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $ BEGIN RETURN 'x'; END; $;"] },
+    { version: '20261026141065', name: 'malformed_dollar_quote', statements: ["CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $$ BEGIN RETURN 'x'; END; $$;"] },
   ];
   const report = reportFile('ledger.json', rows);
   const output = path.join(root, 'comparison.json');
