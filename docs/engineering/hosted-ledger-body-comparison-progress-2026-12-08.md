@@ -30,9 +30,10 @@ The candidate inventory is based on exact version matches and normalized migrati
 | 13 | 121–130 | 10 | 10 | 9 | 1 | 0 |
 | 14 | 131–140 | 10 | 10 | 3 | 7 | 0 |
 | 15 | 141–150 | 10 | 10 | 2 | 8 | 0 |
-| **Total** | **1–150** | **150** | **152** | **90** | **61** | **0** |
+| 16 | 151–160 | 10 | 10 | 0 | 10 | 0 |
+| **Total** | **1–160** | **160** | **162** | **90** | **71** | **0** |
 
-Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07–15 had no normalization or fetch errors.
+Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07–16 had no normalization or fetch errors.
 
 Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-01-2026-12-08.json` / `.md`
@@ -50,6 +51,7 @@ Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-13-2026-12-09.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-14-2026-12-09.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-15-2026-12-09.json` / `.md`
+- `hosted-ledger-body-comparison-tranche-16-2026-12-09.json` / `.md`
 
 ## Comparison method
 
@@ -65,12 +67,12 @@ A normalized match is textual equality under this normalization only. It is not 
 
 ## Interpretation
 
-The 61 differences found in the first 152 pairings require source-level triage. Tranche 10's seven differences concern ward/inpatient facility boundaries, workspace visibility and role authorization and should be prioritized for exact source review. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
+The 71 differences found in the first 162 pairings require source-level triage. Tranche 10's seven differences concern ward/inpatient facility boundaries, workspace visibility and role authorization and should be prioritized for exact source review. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
 
 ## Remaining work
 
-- Fetch and compare the remaining 108 candidate files / 109 candidate-to-ledger pairings in bounded tranches.
-- Triage all 61 normalized differences by exact source diff, not by filename alone.
+- Fetch and compare the remaining 98 candidate files / 99 candidate-to-ledger pairings in bounded tranches.
+- Triage all 71 normalized differences by exact source diff, not by filename alone.
 - Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
 - Investigate the additional unledgered local parse blocker in `20260913002000_patient_hub_workflow_entrypoints.sql`; its `create_patient_admission` definition also uses a malformed single-dollar opener. The current live function is valid and later migrations re-establish its role checks and authenticated execution. See `admission-entrypoint-source-provenance-2026-12-09.md`.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
