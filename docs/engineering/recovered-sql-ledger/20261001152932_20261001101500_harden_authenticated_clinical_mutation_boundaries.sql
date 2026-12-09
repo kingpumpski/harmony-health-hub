@@ -375,3 +375,4 @@ REVOKE ALL ON FUNCTION public.transition_medication_administration(uuid,text,tex
 GRANT EXECUTE ON FUNCTION public.transition_medication_administration(uuid,text,text,text,uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.reopen_medication_administration(uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.reopen_medication_administration(uuid,text) TO authenticated;
+;
