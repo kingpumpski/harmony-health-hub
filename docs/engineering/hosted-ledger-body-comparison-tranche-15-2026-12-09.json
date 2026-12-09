@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "b833720edad26c161c43b555570b1b1c088dbaec",
+  "hosted_source": "Read-only live Supabase supabase_migrations.schema_migrations statement arrays fetched for all ten paired versions.",
+  "tranche": 15,
+  "candidate_file_slice": {
+    "start": 141,
+    "end": 150
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 2,
+    "normalized_differences": 8,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "path": "supabase/migrations/20260930104819_facility_identity_and_cross_facility_governance.sql",
+      "version": "20260930104819",
+      "name": "facility_identity_and_cross_facility_governance",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 13707,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930105125_enforce_facility_owned_record_read_boundaries.sql",
+      "version": "20260930105125",
+      "name": "enforce_facility_owned_record_read_boundaries",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 3542,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930105412_lock_facility_context_switching.sql",
+      "version": "20260930105412",
+      "name": "lock_facility_context_switching",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "local_bytes": 474,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930105508_derive_single_facility_context_for_users.sql",
+      "version": "20260930105425",
+      "name": "derive_single_facility_context_for_users",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 957,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930123719_fix_medication_administration_inventory_schema_mismatch.sql",
+      "version": "20260930123719",
+      "name": "fix_medication_administration_inventory_schema_mismatch",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 3988,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930123830_automate_medication_frequency_scheduling.sql",
+      "version": "20260930123830",
+      "name": "automate_medication_frequency_scheduling",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 8337,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930123849_current_patient_treatment_context.sql",
+      "version": "20260930123849",
+      "name": "current_patient_treatment_context",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 3730,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930135600_expand_current_treatment_admin_access.sql",
+      "version": "20260930144000",
+      "name": "expand_current_treatment_admin_access",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "local_bytes": 3870,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930152000_durable_medication_alert_acknowledgement.sql",
+      "version": "20260930160347",
+      "name": "durable_medication_alert_acknowledgement",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 3036,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930163000_harden_medication_alert_acknowledgement.sql",
+      "version": "20260930161253",
+      "name": "harden_medication_alert_acknowledgement",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 2759,
+      "hosted_statements": 1
+    }
+  ]
+}
