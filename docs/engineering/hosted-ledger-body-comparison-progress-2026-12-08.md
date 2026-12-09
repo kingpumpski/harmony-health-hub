@@ -58,6 +58,7 @@ The 24 differences found in the first 62 pairings require source-level triage. T
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
 - Recover and independently verify the original `20260916002251 / canonical_remote_schema` source; the statement export alone is not accepted as byte-for-byte provenance.
 - Reconcile all 21 duplicate timestamp groups without modifying historical migration identities.
+- Validate and schedule the existing nursing forward-repair pair only after migration gates: live `create_nursing_shift_handover` references a missing `ward_id` column, and authenticated direct table writes remain possible until `20261127103000` is applied. See `live-nursing-workflow-gap-2026-12-09.md`.
 - Only after the source/identity gates pass, execute clean bootstrap and upgrade replay in an isolated PostgreSQL 17/Supabase environment.
 
 ## Safety / disposition
