@@ -131,7 +131,20 @@ if (!fs.statSync(migrationsDir).isDirectory()) throw new Error(`Migration direct
 
 const local = walk(migrationsDir).map(file => {
   const sql = fs.readFileSync(file.path, 'utf8');
-  return { ...file, normalized_name: normalizeName(file.name), normalized_sql: normalizeSql(sql), raw_sha256: sha256(sql) };
+  let normalizedSql = null;
+  let normalizationError = null;
+  try {
+    normalizedSql = normalizeSql(sql);
+  } catch (error) {
+    normalizationError = error instanceof Error ? error.message : String(error);
+  }
+  return {
+    ...file,
+    normalized_name: normalizeName(file.name),
+    normalized_sql: normalizedSql,
+    normalization_error: normalizationError,
+    raw_sha256: sha256(sql),
+  };
 });
 const byVersion = new Map(), byName = new Map();
 for (const file of local) {
@@ -142,8 +155,14 @@ for (const file of local) {
 }
 
 const entries = ledger.map(row => {
-  const source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\s*$/, '')).join(';\n') + ';');
-  const sourceHash = sha256(source);
+  let source = null;
+  let ledgerNormalizationError = null;
+  try {
+    source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\\s*$/, '')).join(';\\n') + ';');
+  } catch (error) {
+    ledgerNormalizationError = error instanceof Error ? error.message : String(error);
+  }
+  const sourceHash = source === null ? null : sha256(source);
   const normalizedName = normalizeName(row.name);
   const versionCandidates = byVersion.get(row.version) || [];
   const nameCandidates = byName.get(normalizedName) || [];
@@ -154,27 +173,31 @@ const entries = ledger.map(row => {
     path: file.relative_path,
     same_version: file.version === row.version,
     same_name: file.normalized_name === normalizedName,
-    normalized_sql_match: file.normalized_sql === source,
-    normalized_sql_sha256: sha256(file.normalized_sql),
+    normalized_sql_match: source !== null && file.normalized_sql !== null && file.normalized_sql === source,
+    normalized_sql_sha256: file.normalized_sql === null ? null : sha256(file.normalized_sql),
+    normalization_error: file.normalization_error,
     raw_git_blob_sha256: null,
     file_sha256: file.raw_sha256,
   }));
   const exact = candidates.filter(c => c.same_version && c.same_name);
   const bodyMatches = candidates.filter(c => c.normalized_sql_match);
+  const hasNormalizationError = ledgerNormalizationError !== null ||
+    candidates.some(c => c.normalization_error !== null);
   return {
     version: row.version,
     name: row.name,
     statement_count: row.statements.length,
     ledger_normalized_sql_sha256: sourceHash,
+    ledger_normalization_error: ledgerNormalizationError,
     identity_status: exact.length ? 'exact-version-and-name-candidate' :
       versionCandidates.length ? 'same-version-different-name' :
       nameCandidates.length ? 'same-name-different-version' : 'no-filename-candidate',
     body_status: bodyMatches.length ? 'normalized-sql-match' :
+      hasNormalizationError ? 'normalization-error' :
       candidates.length ? 'candidate-sql-differs' : 'no-candidate-to-compare',
     candidates,
   };
 });
-
 const counts = {
   ledger_records: entries.length,
   local_versioned_sql_files: local.length,
@@ -184,6 +207,9 @@ const counts = {
   no_filename_candidate: entries.filter(e => e.identity_status === 'no-filename-candidate').length,
   records_with_normalized_sql_match: entries.filter(e => e.body_status === 'normalized-sql-match').length,
   candidates_with_different_sql: entries.filter(e => e.body_status === 'candidate-sql-differs').length,
+  local_files_with_normalization_errors: local.filter(file => file.normalization_error !== null).length,
+  ledger_records_with_normalization_errors: entries.filter(e => e.ledger_normalization_error !== null).length,
+  candidate_files_with_normalization_errors: [...new Set(entries.flatMap(e => e.candidates.filter(c => c.normalization_error !== null).map(c => c.path)))].length,
 };
 const result = {
   schema_version: 1,
@@ -192,7 +218,7 @@ const result = {
   input_sha256: sha256(fs.readFileSync(input)),
   migration_directory: path.relative(process.cwd(), migrationsDir),
   counts,
-  interpretation: 'Filename identity and normalized SQL equality are separate signals. Normalized SQL equality removes SQL comments, collapses whitespace, and folds ASCII case in unquoted SQL text; quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. This is not a PostgreSQL semantic-equivalence proof or proof of deployment provenance.',
+  interpretation: 'Filename identity and normalized SQL equality are separate signals. Normalized SQL equality removes SQL comments, collapses whitespace, and folds ASCII case in unquoted SQL text; quoted strings, quoted identifiers, and dollar-quoted bodies are preserved. Candidate or ledger sources that cannot be tokenized are reported as normalization-error rather than aborting the complete comparison. This is not a PostgreSQL semantic-equivalence proof or proof of deployment provenance.',
   entries,
 };
 fs.mkdirSync(path.dirname(output), { recursive: true });
