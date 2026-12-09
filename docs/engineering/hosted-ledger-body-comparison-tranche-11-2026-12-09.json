@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "c665ab9f106e770c35b72a50aa0d535125af1363",
+  "tranche": 11,
+  "candidate_file_slice": {
+    "start": 101,
+    "end": 110
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 7,
+    "normalized_differences": 3,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260929103000_harden_operational_workspace_search_path.sql",
+      "candidate_version": "20260929103000",
+      "ledger_version": "20260929063050",
+      "ledger_name": "harden_operational_workspace_search_path",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929103000_service_catalogue_department_control.sql",
+      "candidate_version": "20260929103000",
+      "ledger_version": "20260929063454",
+      "ledger_name": "service_catalogue_department_control",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929110000_insurance_tariff_governance.sql",
+      "candidate_version": "20260929110000",
+      "ledger_version": "20260929063458",
+      "ledger_name": "insurance_tariff_governance",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929113000_reconcile_billing_canonical_tariffs.sql",
+      "candidate_version": "20260929113000",
+      "ledger_version": "20260929063506",
+      "ledger_name": "reconcile_billing_canonical_tariffs",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929120000_claim_invoice_reconciliation.sql",
+      "candidate_version": "20260929120000",
+      "ledger_version": "20260929064521",
+      "ledger_name": "claim_invoice_reconciliation",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929121500_claim_reconciliation_read_context.sql",
+      "candidate_version": "20260929121500",
+      "ledger_version": "20260929063848",
+      "ledger_name": "claim_reconciliation_read_context",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929150000_canteen_dietary_operational_workspace.sql",
+      "candidate_version": "20260929150000",
+      "ledger_version": "20260929094721",
+      "ledger_name": "canteen_dietary_operational_workspace",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929150000_patient_canonical_insurer_linkage.sql",
+      "candidate_version": "20260929150000",
+      "ledger_version": "20260929081044",
+      "ledger_name": "patient_canonical_insurer_linkage",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929150500_seed_patient_meal_menu_permission.sql",
+      "candidate_version": "20260929150500",
+      "ledger_version": "20260929094922",
+      "ledger_name": "seed_patient_meal_menu_permission",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929151000_enable_meal_menu_realtime.sql",
+      "candidate_version": "20260929151000",
+      "ledger_version": "20260929094950",
+      "ledger_name": "enable_meal_menu_realtime",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    }
+  ]
+}
