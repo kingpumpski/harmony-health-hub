@@ -931,3 +931,4 @@ REVOKE ALL ON FUNCTION public.get_appointment_worklist(integer) FROM PUBLIC,anon
 GRANT EXECUTE ON FUNCTION public.get_appointment_worklist(integer) TO authenticated;
 REVOKE ALL ON FUNCTION public.get_appointment_clinicians() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_appointment_clinicians() TO authenticated;
+;
