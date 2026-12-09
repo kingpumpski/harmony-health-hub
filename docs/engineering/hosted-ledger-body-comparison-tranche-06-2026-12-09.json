@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "a14349d6353e86e27ad2d663ddb0b6987ba65b17",
+  "tranche": 6,
+  "candidate_file_slice": {
+    "start": 51,
+    "end": 60
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Candidate SQL normalization failures are recorded explicitly and do not abort the tranche.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance. A normalization-error is not classified as a match or difference.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 3,
+    "normalized_differences": 6,
+    "normalization_errors": 1,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260921121000_post_merge_runtime_role_lookup_fix.sql",
+      "candidate_version": "20260921121000",
+      "ledger_version": "20260921064730",
+      "ledger_name": "post_merge_runtime_role_lookup_fix",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260922090000_operational_workspace_medication_read_minimization.sql",
+      "candidate_version": "20260922090000",
+      "ledger_version": "20260922083045",
+      "ledger_name": "operational_workspace_medication_read_minimization",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260924232338_inpatient_transfer_movement_integrity.sql",
+      "candidate_version": "20260924232338",
+      "ledger_version": "20260924232338",
+      "ledger_name": "inpatient_transfer_movement_integrity",
+      "identity": "exact-version-and-name",
+      "status": "normalization-error",
+      "hosted_statement_count": 1,
+      "local_error": "Unterminated SQL quoted token (state: dollar).",
+      "source_anomaly": "The local migration contains `AS $` at the create_patient_admission function definition, followed by `$$;`; the hosted ledger copy has a valid `AS $$` opener and `$$;` closer. This local file is malformed SQL and its body differs from the hosted record. The historical file was not modified."
+    },
+    {
+      "candidate": "supabase/migrations/20260925092107_grant_report_access_policy_functions.sql",
+      "candidate_version": "20260925092107",
+      "ledger_version": "20260925092107",
+      "ledger_name": "grant_report_access_policy_functions",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925092128_scope_report_policy_authorization_helpers.sql",
+      "candidate_version": "20260925092128",
+      "ledger_version": "20260925092128",
+      "ledger_name": "scope_report_policy_authorization_helpers",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925093526_scope_report_generation_run_rbac.sql",
+      "candidate_version": "20260925093526",
+      "ledger_version": "20260925093526",
+      "ledger_name": "scope_report_generation_run_rbac",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925115745_encounter_lifecycle_amendments.sql",
+      "candidate_version": "20260925115745",
+      "ledger_version": "20260925115745",
+      "ledger_name": "encounter_lifecycle_amendments",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925134409_clinical_encounter_continuity_configuration.sql",
+      "candidate_version": "20260925134409",
+      "ledger_version": "20260925134409",
+      "ledger_name": "clinical_encounter_continuity_configuration",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925141721_harden_clinical_order_linkage_and_result_notifications.sql",
+      "candidate_version": "20260925141721",
+      "ledger_version": "20260925141721",
+      "ledger_name": "harden_clinical_order_linkage_and_result_notifications",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    },
+    {
+      "candidate": "supabase/migrations/20260925145941_lab_result_attention_deeplink.sql",
+      "candidate_version": "20260925145941",
+      "ledger_version": "20260925145941",
+      "ledger_name": "lab_result_attention_deeplink",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "hosted_statement_count": 1
+    }
+  ]
+}
