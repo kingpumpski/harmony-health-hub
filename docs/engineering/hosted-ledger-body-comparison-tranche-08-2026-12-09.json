@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "51e2a26a558325e344259b2dc798273e657eeba8",
+  "tranche": 8,
+  "candidate_file_slice": {
+    "start": 71,
+    "end": 80
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 8,
+    "normalized_differences": 2,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260926002122_appointment_clinician_rpc_execute_hardening.sql",
+      "candidate_version": "20260926002122",
+      "ledger_version": "20260926002122",
+      "ledger_name": "appointment_clinician_rpc_execute_hardening",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260926003937_harden_report_generation_rls_policies.sql",
+      "candidate_version": "20260926003937",
+      "ledger_version": "20260926003937",
+      "ledger_name": "harden_report_generation_rls_policies",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260926004458_fix_prepare_patient_bill_amount_ambiguity.sql",
+      "candidate_version": "20260926004458",
+      "ledger_version": "20260926004458",
+      "ledger_name": "fix_prepare_patient_bill_amount_ambiguity",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260926223601_billing_window_insurance_credit_receipt.sql",
+      "candidate_version": "20260926223601",
+      "ledger_version": "20260926235425",
+      "ledger_name": "billing_window_insurance_credit_receipt",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260926230000_fix_pay_selected_no_conflict.sql",
+      "candidate_version": "20260926230000",
+      "ledger_version": "20260926225635",
+      "ledger_name": "fix_pay_selected_no_conflict",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260926233000_role_dashboard_server_summary.sql",
+      "candidate_version": "20260926233000",
+      "ledger_version": "20260926232847",
+      "ledger_name": "role_dashboard_server_summary",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260927001500_dashboard_role_resolution_production_reconciliation.sql",
+      "candidate_version": "20260927001500",
+      "ledger_version": "20260927001253",
+      "ledger_name": "dashboard_role_resolution_production_reconciliation",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260927073000_harden_patient_hub_clinical_snapshot_roles.sql",
+      "candidate_version": "20260927073000",
+      "ledger_version": "20260928124849",
+      "ledger_name": "harden_patient_hub_clinical_snapshot_roles",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260928145648_patient_scoped_triage_history.sql",
+      "candidate_version": "20260928145648",
+      "ledger_version": "20260928145648",
+      "ledger_name": "patient_scoped_triage_history",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260928170000_clinical_reference_values.sql",
+      "candidate_version": "20260928170000",
+      "ledger_version": "20260928171053",
+      "ledger_name": "clinical_reference_values",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    }
+  ]
+}
