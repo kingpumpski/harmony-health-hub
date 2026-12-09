@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "f2344f8afb626c122c544240e5aa646bc0900e4e",
+  "tranche": 13,
+  "candidate_file_slice": {
+    "start": 121,
+    "end": 130
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 9,
+    "normalized_differences": 1,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260929184500_harden_security_definer_auth_helper_paths_batch5.sql",
+      "candidate_version": "20260929184500",
+      "ledger_version": "20260929142353",
+      "ledger_name": "harden_security_definer_auth_helper_paths_batch5",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929190000_role_dashboard_radiologist_workflow_boundary.sql",
+      "candidate_version": "20260929190000",
+      "ledger_version": "20260929101220",
+      "ledger_name": "role_dashboard_radiologist_workflow_boundary",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929200000_fix_canteen_menu_rbac_realtime.sql",
+      "candidate_version": "20260929200000",
+      "ledger_version": "20260929143037",
+      "ledger_name": "fix_canteen_menu_rbac_realtime",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929200000_role_dashboard_kpi_cleanup.sql",
+      "candidate_version": "20260929200000",
+      "ledger_version": "20260929141826",
+      "ledger_name": "role_dashboard_kpi_cleanup",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929203000_active_dashboard_role_context.sql",
+      "candidate_version": "20260929203000",
+      "ledger_version": "20260929142436",
+      "ledger_name": "active_dashboard_role_context",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929203000_harden_security_definer_read_workspace_paths_batch6.sql",
+      "candidate_version": "20260929203000",
+      "ledger_version": "20260929143830",
+      "ledger_name": "harden_security_definer_read_workspace_paths_batch6",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929204500_harden_security_definer_clinical_context_paths_batch7.sql",
+      "candidate_version": "20260929204500",
+      "ledger_version": "20260929144302",
+      "ledger_name": "harden_security_definer_clinical_context_paths_batch7",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929233000_account_reporting_lab_document_foundations.sql",
+      "candidate_version": "20260929233000",
+      "ledger_version": "20260929235557",
+      "ledger_name": "account_reporting_lab_document_foundations",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929234000_scope_reports_to_role_audiences.sql",
+      "candidate_version": "20260929234000",
+      "ledger_version": "20260929235742",
+      "ledger_name": "scope_reports_to_role_audiences",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929238000_seed_departmental_reporting_catalogue.sql",
+      "candidate_version": "20260929238000",
+      "ledger_version": "20260930000158",
+      "ledger_name": "seed_departmental_reporting_catalogue",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    }
+  ]
+}
