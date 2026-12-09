@@ -54,6 +54,7 @@ The 24 differences found in the first 62 pairings require source-level triage. T
 - Fetch and compare the remaining 198 candidate files / 199 candidate-to-ledger pairings in bounded tranches.
 - Triage all 24 normalized differences by exact source diff, not by filename alone.
 - Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
+- Investigate the additional unledgered local parse blocker in `20260913002000_patient_hub_workflow_entrypoints.sql`; its `create_patient_admission` definition also uses a malformed single-dollar opener. The current live function is valid and later migrations re-establish its role checks and authenticated execution. See `admission-entrypoint-source-provenance-2026-12-09.md`.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
 - Recover and independently verify the original `20260916002251 / canonical_remote_schema` source; the statement export alone is not accepted as byte-for-byte provenance.
 - Reconcile all 21 duplicate timestamp groups without modifying historical migration identities.
