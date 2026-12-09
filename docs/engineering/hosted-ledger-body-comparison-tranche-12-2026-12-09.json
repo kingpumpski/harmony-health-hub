@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "bc5f491495cfb860c2aacc1c01e32ffee50de66e",
+  "tranche": 12,
+  "candidate_file_slice": {
+    "start": 111,
+    "end": 120
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 8,
+    "normalized_differences": 2,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260929151500_fix_canteen_realtime_topic_authorization.sql",
+      "candidate_version": "20260929151500",
+      "ledger_version": "20260929095050",
+      "ledger_name": "fix_canteen_realtime_topic_authorization",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929152000_restrict_canteen_patient_context_fields.sql",
+      "candidate_version": "20260929152000",
+      "ledger_version": "20260929095149",
+      "ledger_name": "restrict_canteen_patient_context_fields",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929163000_cover_unindexed_foreign_keys.sql",
+      "candidate_version": "20260929163000",
+      "ledger_version": "20260929095154",
+      "ledger_name": "cover_unindexed_foreign_keys",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929164500_harden_claim_security_definer_search_path.sql",
+      "candidate_version": "20260929164500",
+      "ledger_version": "20260929095507",
+      "ledger_name": "harden_claim_security_definer_search_path",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929170000_role_dashboard_workflow_kpi_alignment.sql",
+      "candidate_version": "20260929170000",
+      "ledger_version": "20260929100626",
+      "ledger_name": "role_dashboard_workflow_kpi_alignment",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929171500_harden_clinical_security_definer_search_paths.sql",
+      "candidate_version": "20260929171500",
+      "ledger_version": "20260929100439",
+      "ledger_name": "harden_clinical_security_definer_search_paths",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929174500_patient_workflow_field_authorization.sql",
+      "candidate_version": "20260929174500",
+      "ledger_version": "20260929100746",
+      "ledger_name": "patient_workflow_field_authorization",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929180000_harden_clinical_financial_security_definer_search_paths_batch2.sql",
+      "candidate_version": "20260929180000",
+      "ledger_version": "20260929101100",
+      "ledger_name": "harden_clinical_financial_security_definer_search_paths_batch2",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929181500_harden_security_definer_workflow_paths_batch3.sql",
+      "candidate_version": "20260929181500",
+      "ledger_version": "20260929141913",
+      "ledger_name": "harden_security_definer_workflow_paths_batch3",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929183000_harden_security_definer_workflow_paths_batch4.sql",
+      "candidate_version": "20260929183000",
+      "ledger_version": "20260929142135",
+      "ledger_name": "harden_security_definer_workflow_paths_batch4",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    }
+  ]
+}
