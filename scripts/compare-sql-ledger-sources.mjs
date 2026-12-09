@@ -158,7 +158,7 @@ const entries = ledger.map(row => {
   let source = null;
   let ledgerNormalizationError = null;
   try {
-    source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\\s*$/, '')).join(';\\n') + ';');
+    source = normalizeSql(row.statements.map(statement => statement.trim().replace(/;\s*$/, '')).join(';\n') + ';');
   } catch (error) {
     ledgerNormalizationError = error instanceof Error ? error.message : String(error);
   }
