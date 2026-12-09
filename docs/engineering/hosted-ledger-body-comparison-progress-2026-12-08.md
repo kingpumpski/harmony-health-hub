@@ -3,7 +3,7 @@
 ## Current scope
 
 - Governance branch: `chore/forward-only-migration-governance`
-- Reviewed branch head at this progress update: `b373fb42e92ac0609159e22d5c7f0fa0519f0a6c`
+- Reviewed branch head at this progress update: `787032f9d69fca4155cc0f40d5afc1fce0fa3236`
 - Hosted ledger export: 417 records; read-only live identity check on 2026-12-09 confirmed all 417 version/name pairs still match the repository baseline.
 - Active versioned SQL migration files: 712
 - Candidate migration files identified with the repository's `normalizeName` rule: 258
@@ -23,9 +23,10 @@ The candidate inventory is based on exact version matches and normalized migrati
 | 06 | 51–60 | 10 | 10 | 3 | 6 | 0 |
 | 07 | 61–70 | 10 | 10 | 8 | 2 | 0 |
 | 08 | 71–80 | 10 | 10 | 8 | 2 | 0 |
-| **Total** | **1–80** | **80** | **82** | **53** | **28** | **0** |
+| 09 | 81–90 | 10 | 10 | 5 | 5 | 0 |
+| **Total** | **1–90** | **90** | **92** | **58** | **33** | **0** |
 
-Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07 and 08 had no normalization or fetch errors.
+Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07, 08 and 09 had no normalization or fetch errors.
 
 Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-01-2026-12-08.json` / `.md`
@@ -36,6 +37,7 @@ Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-06-2026-12-09.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-07-2026-12-09.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-08-2026-12-09.json` / `.md`
+- `hosted-ledger-body-comparison-tranche-09-2026-12-09.json` / `.md`
 
 ## Comparison method
 
@@ -51,18 +53,20 @@ A normalized match is textual equality under this normalization only. It is not 
 
 ## Interpretation
 
-The 28 differences found in the first 82 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
+The 33 differences found in the first 92 pairings require source-level triage. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
 
 ## Remaining work
 
-- Fetch and compare the remaining 178 candidate files / 179 candidate-to-ledger pairings in bounded tranches.
-- Triage all 28 normalized differences by exact source diff, not by filename alone.
+- Fetch and compare the remaining 168 candidate files / 169 candidate-to-ledger pairings in bounded tranches.
+- Triage all 33 normalized differences by exact source diff, not by filename alone.
 - Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
 - Investigate the additional unledgered local parse blocker in `20260913002000_patient_hub_workflow_entrypoints.sql`; its `create_patient_admission` definition also uses a malformed single-dollar opener. The current live function is valid and later migrations re-establish its role checks and authenticated execution. See `admission-entrypoint-source-provenance-2026-12-09.md`.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
 - Recover and independently verify the original `20260916002251 / canonical_remote_schema` source; the statement export alone is not accepted as byte-for-byte provenance.
 - Reconcile all 21 duplicate timestamp groups without modifying historical migration identities.
 - Validate and schedule the existing nursing forward-repair pair only after migration gates: live `create_nursing_shift_handover` references a missing `ward_id` column, and authenticated direct table writes remain possible until `20261127103000` is applied. See `live-nursing-workflow-gap-2026-12-09.md`.
+- Resolve the laboratory panel live gap: hosted tables exist, but client table grants contradict source revokes, while encounter-ordering and paid-panel expansion RPCs/triggers are missing. See `live-laboratory-panel-gap-2026-12-09.md`.
+- Review the Supabase advisor findings in `security-performance-advisor-triage-2026-12-09.md`; avoid blanket SECURITY DEFINER revokes or index drops.
 - Only after the source/identity gates pass, execute clean bootstrap and upgrade replay in an isolated PostgreSQL 17/Supabase environment.
 
 ## Safety / disposition
