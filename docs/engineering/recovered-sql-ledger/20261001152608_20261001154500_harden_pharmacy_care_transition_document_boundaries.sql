@@ -89,3 +89,4 @@ REVOKE ALL ON FUNCTION public.upload_patient_document_metadata(uuid,text,text,te
 GRANT EXECUTE ON FUNCTION public.upload_patient_document_metadata(uuid,text,text,text,text,bigint,text) TO authenticated;
 
 COMMIT;
+;
