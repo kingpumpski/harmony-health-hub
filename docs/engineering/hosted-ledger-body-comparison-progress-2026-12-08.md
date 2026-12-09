@@ -3,7 +3,7 @@
 ## Current scope
 
 - Governance branch: `chore/forward-only-migration-governance`
-- Reviewed branch head at this progress update: `f964275f305fca6001aefb3b1560bfeb3b055b86`
+- Reviewed branch head at this progress update: `38036e2bce9b7ba2d2ac4d3539da477203caa7a5`
 - Hosted ledger export: 417 records; read-only live identity check on 2026-12-09 confirmed all 417 version/name pairs still match the repository baseline.
 - Active versioned SQL migration files: 712
 - Candidate migration files identified with the repository's `normalizeName` rule: 258
