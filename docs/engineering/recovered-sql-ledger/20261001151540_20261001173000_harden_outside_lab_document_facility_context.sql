@@ -58,3 +58,4 @@ REVOKE ALL ON FUNCTION public.register_outside_lab_document(uuid,text,text,text,
 GRANT EXECUTE ON FUNCTION public.register_outside_lab_document(uuid,text,text,text,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.complete_outside_lab_ai_analysis(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.complete_outside_lab_ai_analysis(uuid,text) TO authenticated;
+;
