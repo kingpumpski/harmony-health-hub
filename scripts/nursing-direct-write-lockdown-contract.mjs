@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const wardLinkMigrationPath = 'supabase/migrations/20261127100200_restore_nursing_handover_ward_link.sql';
 const migrationPath = 'supabase/migrations/20261127103000_lock_nursing_lifecycle_table_writes.sql';
+const wardLinkMigration = readFileSync(wardLinkMigrationPath, 'utf8');
 const migration = readFileSync(migrationPath, 'utf8');
 const ledger = JSON.parse(readFileSync('supabase/migration-ledger-baseline.json', 'utf8'));
-const migrationVersion = /^([0-9]{14})_/.exec(migrationPath.split('/').at(-1) ?? '')?.[1];
-assert.ok(migrationVersion && migrationVersion > ledger.latest_version, 'forward repair must sort after the verified hosted migration ledger');
+const versionOf = file => /^([0-9]{14})_/.exec(file.split('/').at(-1) ?? '')?.[1];
+const wardLinkVersion = versionOf(wardLinkMigrationPath);
+const migrationVersion = versionOf(migrationPath);
+assert.ok(wardLinkVersion && migrationVersion && wardLinkVersion > ledger.latest_version && migrationVersion > ledger.latest_version, 'both forward repairs must sort after the verified hosted migration ledger');
+assert.ok(wardLinkVersion < migrationVersion, 'restore the canonical ward link before locking nursing table writes');
+assert.match(wardLinkMigration, /ADD COLUMN IF NOT EXISTS ward_id uuid/i);
+assert.match(wardLinkMigration, /REFERENCES public\.ward_units\(id\)\s+ON DELETE SET NULL/i);
+assert.match(wardLinkMigration, /Existing nursing_shift_handovers_ward_id_fkey conflicts/i);
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 const handoverUi = readFileSync('src/pages/NursingHandover.tsx', 'utf8');
 const nurseDashboard = readFileSync('src/pages/dashboard/NurseDashboard.tsx', 'utf8');
