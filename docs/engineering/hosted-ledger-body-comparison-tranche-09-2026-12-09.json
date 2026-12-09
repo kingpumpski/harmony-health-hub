@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "cd51946a6d92768a0bfa00cc334ed405498060e3",
+  "tranche": 9,
+  "candidate_file_slice": {
+    "start": 81,
+    "end": 90
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators before normalization.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 5,
+    "normalized_differences": 5,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "candidate": "supabase/migrations/20260928171200_harden_clinical_reference_audit_trigger.sql",
+      "candidate_version": "20260928171200",
+      "ledger_version": "20260928171108",
+      "ledger_name": "harden_clinical_reference_audit_trigger",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260928183000_complete_triage_clinical_reference_coverage.sql",
+      "candidate_version": "20260928183000",
+      "ledger_version": "20260928172610",
+      "ledger_name": "complete_triage_clinical_reference_coverage",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260928185147_clinical_operations_lifecycle_role_parity.sql",
+      "candidate_version": "20260928185147",
+      "ledger_version": "20260928185147",
+      "ledger_name": "clinical_operations_lifecycle_role_parity",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260928210000_add_bmi_clinical_reference.sql",
+      "candidate_version": "20260928210000",
+      "ledger_version": "20260928220742",
+      "ledger_name": "add_bmi_clinical_reference",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260928220815_harden_triage_priority_authority.sql",
+      "candidate_version": "20260928220815",
+      "ledger_version": "20260928220815",
+      "ledger_name": "harden_triage_priority_authority",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260928224825_harden_triage_table_data_api_boundary.sql",
+      "candidate_version": "20260928224825",
+      "ledger_version": "20260928224825",
+      "ledger_name": "harden_triage_table_data_api_boundary",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260928233000_triage_offline_idempotency.sql",
+      "candidate_version": "20260928233000",
+      "ledger_version": "20260928234353",
+      "ledger_name": "triage_offline_idempotency",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260928234414_harden_triage_offline_execute_boundary.sql",
+      "candidate_version": "20260928234414",
+      "ledger_version": "20260928234414",
+      "ledger_name": "harden_triage_offline_execute_boundary",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference"
+    },
+    {
+      "candidate": "supabase/migrations/20260929060000_triage_server_vital_requirement_parity.sql",
+      "candidate_version": "20260929060000",
+      "ledger_version": "20260929055007",
+      "ledger_name": "triage_server_vital_requirement_parity",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match"
+    },
+    {
+      "candidate": "supabase/migrations/20260929062000_triage_offline_replay_race_safety.sql",
+      "candidate_version": "20260929062000",
+      "ledger_version": "20260929055513",
+      "ledger_name": "triage_offline_replay_race_safety",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference"
+    }
+  ]
+}
