@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09",
+  "governance_branch": "chore/forward-only-migration-governance",
+  "source_branch_head": "eae25e81b176cf1c4f2527b01c5391e42cb09c1f",
+  "hosted_source": "Read-only Supabase supabase_migrations.schema_migrations statement arrays fetched live for the ten listed versions.",
+  "tranche": 14,
+  "candidate_file_slice": {
+    "start": 131,
+    "end": 140
+  },
+  "comparison_method": "Repository normalizeSql rules: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quotes; preserve quoted identifiers, string literals, escape strings, and dollar-quoted bodies. Hosted statement arrays are joined with semicolon/newline separators.",
+  "interpretation": "Normalized equality is textual equality under this normalizer only. It is not PostgreSQL semantic equivalence or proof of deployed source provenance.",
+  "counts": {
+    "candidate_files": 10,
+    "pair_comparisons": 10,
+    "normalized_matches": 3,
+    "normalized_differences": 7,
+    "normalization_errors": 0,
+    "fetch_errors": 0
+  },
+  "results": [
+    {
+      "path": "supabase/migrations/20260929234000_scope_reports_to_role_audiences.sql",
+      "version": "20260929235742",
+      "name": "scope_reports_to_role_audiences",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "local_bytes": 1959,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260929238000_seed_departmental_reporting_catalogue.sql",
+      "version": "20260930000158",
+      "name": "seed_departmental_reporting_catalogue",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-match",
+      "local_bytes": 2536,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930001351_atomic_account_profile_save_audit.sql",
+      "version": "20260930001351",
+      "name": "atomic_account_profile_save_audit",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 1506,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930001902_structured_lab_parameter_result_workflow.sql",
+      "version": "20260930001902",
+      "name": "structured_lab_parameter_result_workflow",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 5590,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930012000_harden_department_queue_multirole.sql",
+      "version": "20260930011120",
+      "name": "harden_department_queue_multirole",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 5772,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930012647_canonical_clinical_facility_reconciliation_control_plane.sql",
+      "version": "20260930012647",
+      "name": "canonical_clinical_facility_reconciliation_control_plane",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 12410,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930013529_remove_abandoned_clinical_facility_reconciliation.sql",
+      "version": "20260930013529",
+      "name": "remove_abandoned_clinical_facility_reconciliation",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-difference",
+      "local_bytes": 554,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930017000_complete_remaining_facility_attribution.sql",
+      "version": "20260930014945",
+      "name": "complete_remaining_facility_attribution",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 16252,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930017200_harden_facility_reconciliation_audit.sql",
+      "version": "20260930101956",
+      "name": "harden_facility_reconciliation_audit",
+      "identity": "same-name-different-version",
+      "status": "normalized-sql-difference",
+      "local_bytes": 6069,
+      "hosted_statements": 1
+    },
+    {
+      "path": "supabase/migrations/20260930104743_system_superuser_role.sql",
+      "version": "20260930104743",
+      "name": "system_superuser_role",
+      "identity": "exact-version-and-name",
+      "status": "normalized-sql-match",
+      "local_bytes": 70,
+      "hosted_statements": 1
+    }
+  ]
+}
