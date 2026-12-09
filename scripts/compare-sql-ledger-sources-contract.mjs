@@ -53,6 +53,7 @@ try {
   put('20261026141062_case_fold_probe.sql', caseFoldSql + '\n');
   put('20261026141063_quoted_case_probe.sql', quotedCaseSql + '\n');
   put('20261026141064_inpatient_dollar_body_case_variant.sql', taggedDollarBody + '\n');
+  put('20261026141065_malformed_dollar_quote.sql', "CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $ BEGIN RETURN 'x'; END; $;\n");
 
   const rows = [
     { version: '20260916002251', name: 'canonical_remote_schema', statements: ['CREATE TABLE public.example (id uuid PRIMARY KEY)'] },
@@ -66,14 +67,15 @@ try {
     { version: '20261026141062', name: 'case_fold_probe', statements: ['create table public.case_fold_probe (id uuid default null, label text);'] },
     { version: '20261026141063', name: 'quoted_case_probe', statements: ['CREATE TABLE public.quoted_case_probe ("mixed" TEXT DEFAULT \'keep CASE\');'] },
     { version: '20261026141064', name: 'inpatient_dollar_body_case_variant', statements: [changedDollarBodyCase] },
+    { version: '20261026141065', name: 'malformed_dollar_quote', statements: ["CREATE OR REPLACE FUNCTION public.malformed_probe() RETURNS text LANGUAGE plpgsql AS $ BEGIN RETURN 'x'; END; $;"] },
   ];
   const report = reportFile('ledger.json', rows);
   const output = path.join(root, 'comparison.json');
   let result = run(report, output);
   assert.equal(result.status, 0, result.stderr);
   const actual = JSON.parse(fs.readFileSync(output, 'utf8'));
-  assert.equal(actual.counts.ledger_records, 11);
-  assert.equal(actual.counts.local_versioned_sql_files, 10);
+  assert.equal(actual.counts.ledger_records, 12);
+  assert.equal(actual.counts.local_versioned_sql_files, 11);
   assert.equal(actual.entries[0].identity_status, 'exact-version-and-name-candidate');
   assert.equal(actual.entries[0].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[1].identity_status, 'same-version-different-name');
@@ -88,6 +90,9 @@ try {
   assert.equal(actual.entries[8].body_status, 'normalized-sql-match');
   assert.equal(actual.entries[9].body_status, 'candidate-sql-differs');
   assert.equal(actual.entries[10].body_status, 'candidate-sql-differs');
+  assert.equal(actual.entries[11].body_status, 'normalization-error');
+  assert.equal(actual.counts.local_files_with_normalization_errors, 1);
+  assert.equal(actual.counts.candidate_files_with_normalization_errors, 1);
   assert.equal(fs.existsSync(output.replace(/\.json$/i, '.md')), true);
 
   const collisionOutput = path.join(root, 'existing-report.json');
@@ -103,18 +108,22 @@ try {
   assert.match(result.stderr, /Duplicate ledger version/);
 
   put('20261026141059_unterminated_literal.sql', "SELECT E'not\\'closed;\n");
+  const unterminatedReport = reportFile('unterminated.json', [
+    { version: '20261026141059', name: 'unterminated_literal', statements: ['SELECT 1;'] },
+  ]);
   const unterminatedOutput = path.join(root, 'unterminated-output.json');
-  result = run(report, unterminatedOutput);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Unterminated SQL quoted token/);
-  assert.equal(fs.existsSync(unterminatedOutput), false);
+  result = run(unterminatedReport, unterminatedOutput);
+  assert.equal(result.status, 0, result.stderr);
+  const unterminatedActual = JSON.parse(fs.readFileSync(unterminatedOutput, 'utf8'));
+  assert.equal(unterminatedActual.entries[0].body_status, 'normalization-error');
+  assert.equal(unterminatedActual.counts.local_files_with_normalization_errors, 1);
 
   const malformed = reportFile('malformed.json', [{ ...rows[0], statements: [] }]);
   result = run(malformed, path.join(root, 'malformed-output.json'));
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Malformed ledger row/);
 
-  console.log('SQL ledger comparison contract passed: identity classifications, normalized body matches, escaped E-string literals, nested comments, tagged and untagged dollar-quoted PL/pgSQL/SQL bodies, unquoted identifier case folding with quoted-identifier/string and dollar-body preservation, unterminated-token rejection, output collision, and malformed ledger input.');
+  console.log('SQL ledger comparison contract passed: identity classifications, normalized body matches, escaped E-string literals, nested comments, tagged and untagged dollar-quoted PL/pgSQL/SQL bodies, unquoted identifier case folding with quoted-identifier/string and dollar-body preservation, normalization-error reporting for malformed SQL without aborting a batch, output collision, and malformed ledger input.');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
