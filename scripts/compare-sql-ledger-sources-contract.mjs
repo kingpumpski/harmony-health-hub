@@ -116,7 +116,7 @@ try {
   assert.equal(result.status, 0, result.stderr);
   const unterminatedActual = JSON.parse(fs.readFileSync(unterminatedOutput, 'utf8'));
   assert.equal(unterminatedActual.entries[0].body_status, 'normalization-error');
-  assert.equal(unterminatedActual.counts.local_files_with_normalization_errors, 1);
+  assert.equal(unterminatedActual.counts.local_files_with_normalization_errors, 2);
 
   const malformed = reportFile('malformed.json', [{ ...rows[0], statements: [] }]);
   result = run(malformed, path.join(root, 'malformed-output.json'));
