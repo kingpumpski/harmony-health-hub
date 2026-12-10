@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "8f33c4ad4de26f44bd37b59d5e9460b088a81fdb",
+  "tranche": 23,
+  "candidate_file_slice": "221-230",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 8,
+  "normalized_differences": 2,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261004193700",
+      "ledger_name": "pin_remaining_patient_ai_billing_wrappers",
+      "local_path": "supabase/migrations/20261004231000_pin_remaining_patient_ai_billing_wrappers.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1784,
+      "hosted_normalized_chars": 1784,
+      "local_blob_sha": "ff3423aca35a6d855a98498966fe8e98eb58909f"
+    },
+    {
+      "version": "20261004193804",
+      "ledger_name": "harden_alert_ack_and_ai_report_completion",
+      "local_path": "supabase/migrations/20261004233000_harden_alert_ack_and_ai_report_completion.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2986,
+      "hosted_normalized_chars": 2986,
+      "local_blob_sha": "6276153eadb5ce98ead06b2e6eddce051415ddb2"
+    },
+    {
+      "version": "20261004193947",
+      "ledger_name": "harden_fertility_maternity_transfusion_theatre_workflows",
+      "local_path": "supabase/migrations/20261004234000_harden_fertility_maternity_transfusion_theatre_workflows.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 7327,
+      "hosted_normalized_chars": 7329,
+      "local_blob_sha": "d8e44fad40a3ccc084a88990ee717c6f37dfcf6d",
+      "review_note": "Initial divergence is a line break between the INSERT column list and VALUES inside a dollar-quoted function body. The two-character length delta is consistent with preserved body whitespace; no semantic difference is established from this comparison."
+    },
+    {
+      "version": "20261004194104",
+      "ledger_name": "harden_ai_lab_patient_read_workflows",
+      "local_path": "supabase/migrations/20261004240000_harden_ai_lab_patient_read_workflows.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 5084,
+      "hosted_normalized_chars": 5084,
+      "local_blob_sha": "85f0149976d557be426e2098aa57266bd76ed43e"
+    },
+    {
+      "version": "20261004194159",
+      "ledger_name": "harden_operational_workspace_read_boundaries",
+      "local_path": "supabase/migrations/20261004241000_harden_operational_workspace_read_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1715,
+      "hosted_normalized_chars": 1715,
+      "local_blob_sha": "fec660e43428b707f137cc91bf63410ce0a6fe6b"
+    },
+    {
+      "version": "20261004194337",
+      "ledger_name": "harden_referral_notification_insurance_reads",
+      "local_path": "supabase/migrations/20261004242000_harden_referral_notification_insurance_reads.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1016,
+      "hosted_normalized_chars": 1016,
+      "local_blob_sha": "4a6a0003550cf62d9b6c3148bb43d4692035ebc7"
+    },
+    {
+      "version": "20261004194525",
+      "ledger_name": "harden_notification_consent_device_boundaries",
+      "local_path": "supabase/migrations/20261004243000_harden_notification_consent_device_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 857,
+      "hosted_normalized_chars": 857,
+      "local_blob_sha": "8170b3496dbf57014b512244e6144170c4e04166"
+    },
+    {
+      "version": "20261004194659",
+      "ledger_name": "harden_remaining_notification_insurance_security_definer_boundaries",
+      "local_path": "supabase/migrations/20261004244500_harden_remaining_notification_insurance_security_definer_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1985,
+      "hosted_normalized_chars": 1985,
+      "local_blob_sha": "bb7c14ea754f9115a1f30cbe579537df99d21218"
+    },
+    {
+      "version": "20261004194845",
+      "ledger_name": "harden_maternity_operational_workspace_search_paths",
+      "local_path": "supabase/migrations/20261004250000_harden_maternity_operational_workspace_search_paths.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 9842,
+      "hosted_normalized_chars": 9842,
+      "local_blob_sha": "ad6904ddb56be21b54dbdf02f3ff271ef904bdc2"
+    },
+    {
+      "version": "20261004201331",
+      "ledger_name": "extend_encounter_submission_system_superuser",
+      "local_path": "supabase/migrations/20261004254500_extend_encounter_submission_system_superuser.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4683,
+      "hosted_normalized_chars": 4405,
+      "local_blob_sha": "67ca3f2fb97d1958b6c982313061843350d09f22",
+      "review_note": "The submit_encounter_workflow function body differs in its declaration and formatting from the hosted ledger body, with a 278-character normalized-length delta. This requires a complete function-body diff and authorization/role/facility behavior review; do not classify as formatting-only."
+    }
+  ],
+  "interpretation": "Eight of ten pairings are normalized textual matches. One difference appears limited to preserved whitespace inside a dollar-quoted function body (two-character delta) but remains a difference until complete source verification. The other is a materially sized divergence in submit_encounter_workflow and requires authorization, role, and facility-context review.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
