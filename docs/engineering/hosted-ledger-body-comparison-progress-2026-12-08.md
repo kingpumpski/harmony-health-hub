@@ -3,7 +3,7 @@
 ## Current scope
 
 - Governance branch: `chore/forward-only-migration-governance`
-- Reviewed source head for tranche 24: `c3f7789f5d4dd3a5f2893ccb7a3f18121afd49d2` (tranche evidence commits follow).
+- Reviewed source head for tranche 25: `e67fd8a46b2af3544a4860760fd93e98e16f157b` (tranche evidence commits follow).
 - Hosted ledger export: 417 records; read-only live identity check on 2026-12-09 confirmed all 417 version/name pairs still match the repository baseline.
 - Active versioned SQL migration files: 712
 - Candidate migration files identified with the repository's `normalizeName` rule: 258
@@ -39,9 +39,10 @@ The candidate inventory is based on exact version matches and normalized migrati
 | 22 | 211–220 | 10 | 10 | 7 | 3 | 0 |
 | 23 | 221–230 | 10 | 10 | 8 | 2 | 0 |
 | 24 | 231–240 | 10 | 10 | 3 | 7 | 0 |
-| **Total** | **1–240** | **239** | **242** | **131** | **110** | **0** |
+| 25 | 241–250 | 10 | 10 | 5 | 5 | 0 |
+| **Total** | **1–250** | **249** | **252** | **136** | **115** | **0** |
 
-Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07–24 had no normalization or fetch errors.
+Tranche 06 contains one additional normalization error, so its 10 pairings comprise 3 normalized matches, 6 normalized differences, and 1 unclassified malformed local source. Tranches 07–25 had no normalization or fetch errors.
 
 Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-01-2026-12-08.json` / `.md`
@@ -68,6 +69,7 @@ Detailed machine-readable and Markdown records:
 - `hosted-ledger-body-comparison-tranche-22-2026-12-10.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-23-2026-12-10.json` / `.md`
 - `hosted-ledger-body-comparison-tranche-24-2026-12-10.json` / `.md`
+- `hosted-ledger-body-comparison-tranche-25-2026-12-10.json` / `.md`
 
 ## Comparison method
 
@@ -83,11 +85,11 @@ A normalized match is textual equality under this normalization only. It is not 
 
 ## Interpretation
 
-The 110 differences found in the first 242 pairings require source-level triage. Tranche 10's seven differences concern ward/inpatient facility boundaries, workspace visibility and role authorization and should be prioritized for exact source review. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
+The 115 differences found in the first 252 pairings require source-level triage. Tranche 10's seven differences concern ward/inpatient facility boundaries, workspace visibility and role authorization and should be prioritized for exact source review. They must not be resolved by renaming, overwriting, deleting, or reordering historical migrations. Differences may represent substantive SQL changes, statement-export formatting/assembly differences, or competing source histories; each needs a focused review against the exact ledger statements and immutable source provenance.
 
 ## Remaining work
 
-- Fetch and compare the remaining 19 candidate files / 19 candidate-to-ledger pairings in bounded tranches.
+- Fetch and compare the remaining 9 candidate files / 9 candidate-to-ledger pairings in bounded tranches.
 - Triage all 98 normalized differences by exact source diff, not by filename alone.
 - Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
 - Investigate the additional unledgered local parse blocker in `20260913002000_patient_hub_workflow_entrypoints.sql`; its `create_patient_admission` definition also uses a malformed single-dollar opener. The current live function is valid and later migrations re-establish its role checks and authenticated execution. See `admission-entrypoint-source-provenance-2026-12-09.md`.
