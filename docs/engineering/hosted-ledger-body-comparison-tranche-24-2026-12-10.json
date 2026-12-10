@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "c3f7789f5d4dd3a5f2893ccb7a3f18121afd49d2",
+  "tranche": 24,
+  "candidate_file_slice": "231-240",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 3,
+  "normalized_differences": 7,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261004215532",
+      "ledger_name": "align_platform_facility_compatibility_wrapper",
+      "local_path": "supabase/migrations/20261004265500_align_platform_facility_compatibility_wrapper.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 809,
+      "hosted_normalized_chars": 785,
+      "local_blob_sha": "bae342652dbfe1fa208ce109c7a95f0c1fee156f",
+      "review_note": "The first divergence is only whitespace/layout in the system-superuser authorization branch of the wrapper. The 24-character length delta is within a dollar-quoted body; full token-level equality has not been established."
+    },
+    {
+      "version": "20261004224404",
+      "ledger_name": "complete_platform_user_facility_membership_workflows",
+      "local_path": "supabase/migrations/20261004273000_complete_platform_user_facility_membership_workflows.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 5329,
+      "hosted_normalized_chars": 5697,
+      "local_blob_sha": "c6e513de694d291ba721c3b1a20c26aebc940a08",
+      "review_note": "Initial divergence is whitespace/layout around system-superuser authorization and target-user existence checks. The 368-character delta is inside preserved function-body text; a full token-level diff remains required."
+    },
+    {
+      "version": "20261004225608",
+      "ledger_name": "complete_platform_user_role_assignment_workflow",
+      "local_path": "supabase/migrations/20261004275000_complete_platform_user_role_assignment_workflow.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2612,
+      "hosted_normalized_chars": 2612,
+      "local_blob_sha": "e8f684d721630504496c39daee457bbbc6e09128"
+    },
+    {
+      "version": "20261004231700",
+      "ledger_name": "harden_bilateral_facility_data_sharing",
+      "local_path": "supabase/migrations/20261004280000_harden_bilateral_facility_data_sharing.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 7439,
+      "hosted_normalized_chars": 7255,
+      "local_blob_sha": "5fc6093f8542c3a5d65adb5fc7cee3189a7bffcd",
+      "review_note": "Initial divergence is whitespace/layout in the create_facility_data_sharing_agreement function declaration/body. The 184-character delta is preserved within dollar-quoted SQL; verify all authorization, scope, expiry and facility-pair checks with a complete token-level diff."
+    },
+    {
+      "version": "20261005094757",
+      "ledger_name": "align_operational_workspace_admin_roles",
+      "local_path": "supabase/migrations/20261005090500_align_operational_workspace_admin_roles.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 1415,
+      "hosted_normalized_chars": 1511,
+      "local_blob_sha": "22d6ceaf0d24d25b13df329d9d09d08c125498f9",
+      "review_note": "Initial divergence is whitespace/layout around the get_operational_workspace source lookup and missing-function assertion. The 96-character delta is not proof of semantic difference or equivalence; inspect the complete dynamic replacement contract."
+    },
+    {
+      "version": "20261005091332",
+      "ledger_name": "cleanup_inactive_user_facility_context",
+      "local_path": "supabase/migrations/20261005091500_cleanup_inactive_user_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3369,
+      "hosted_normalized_chars": 3470,
+      "local_blob_sha": "6daba79e03a323a4e561cf736d7cd3cf308598c8",
+      "review_note": "Initial divergence is whitespace/layout in the system_superuser/admin/it_admin authorization condition. The 101-character delta requires full review of cleanup scope and role gates before it can be treated as formatting-only."
+    },
+    {
+      "version": "20261005101014",
+      "ledger_name": "reconcile_workspace_and_pharmacy_rpc_compatibility",
+      "local_path": "supabase/migrations/20261005110000_reconcile_workspace_and_pharmacy_rpc_compatibility.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 1987,
+      "hosted_normalized_chars": 1971,
+      "local_blob_sha": "cb4e10d19831ed227b7f647caadcdb507dfd16a9",
+      "review_note": "Initial divergence is whitespace/layout in the update_pharmacy_inventory_item signature. Verify argument order/types, zero-stock behavior, facility ownership and grants across the full function body."
+    },
+    {
+      "version": "20261005100356",
+      "ledger_name": "reconcile_workspace_role_resolution_and_zero_stock_edit",
+      "local_path": "supabase/migrations/20261005110100_reconcile_workspace_role_resolution_and_zero_stock_edit.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 5921,
+      "hosted_normalized_chars": 6212,
+      "local_blob_sha": "42677bba2f44919e65f05bd697ecd47847223a08",
+      "review_note": "Initial divergence is whitespace/layout in a dynamic SQL replacement block for role resolution. Because this migration rewrites an operational-workspace function, verify the complete replacement text, role precedence, and pharmacy zero-stock edit contract."
+    },
+    {
+      "version": "20261005101247",
+      "ledger_name": "reconcile_inpatient_workspace_facility_boundaries",
+      "local_path": "supabase/migrations/20261005110200_reconcile_inpatient_workspace_facility_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 10391,
+      "hosted_normalized_chars": 10391,
+      "local_blob_sha": "af0432cd06ac5c391d389d7ab601f1036485f169"
+    },
+    {
+      "version": "20261005101316",
+      "ledger_name": "remove_ambiguous_pharmacy_inventory_overloads",
+      "local_path": "supabase/migrations/20261005110300_remove_ambiguous_pharmacy_inventory_overloads.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 317,
+      "hosted_normalized_chars": 317,
+      "local_blob_sha": "ddf2c6b722126f587e40f17dc0c52ac9165cc712"
+    }
+  ],
+  "interpretation": "Three of ten pairings are normalized textual matches. Seven are normalized differences. The first divergences observed in the differing bodies are largely whitespace/layout differences in function and dynamic-SQL bodies, but the normalizer deliberately preserves dollar-quoted bodies and the complete token streams have not been verified as equivalent. These differences affect platform facility membership, bilateral data sharing, operational workspace authorization, inactive facility context cleanup and pharmacy RPC compatibility. They require complete token-level and behavior-focused review.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
