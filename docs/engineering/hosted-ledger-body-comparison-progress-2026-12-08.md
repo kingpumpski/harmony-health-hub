@@ -92,7 +92,7 @@ The 115 normalized differences found across all 261 pairings require source-leve
 ## Remaining work
 
 - Candidate-to-ledger body comparison is complete for all 258 candidate files / 261 pairings. Next, complete exact source-level triage of the 115 normalized differences.
-- Triage all 98 normalized differences by exact source diff, not by filename alone.
+- Triage all 115 normalized differences by exact source diff, not by filename alone.
 - Resolve the malformed local dollar-quote delimiter in `20260924232338_inpatient_transfer_movement_integrity.sql` through a documented forward-only correction after checking dependent function definitions and migration ordering; do not rewrite the historical file.
 - Investigate the additional unledgered local parse blocker in `20260913002000_patient_hub_workflow_entrypoints.sql`; its `create_patient_admission` definition also uses a malformed single-dollar opener. The current live function is valid and later migrations re-establish its role checks and authenticated execution. See `admission-entrypoint-source-provenance-2026-12-09.md`.
 - Produce a complete 417-record identity/body status matrix, including ledger rows with no candidate.
