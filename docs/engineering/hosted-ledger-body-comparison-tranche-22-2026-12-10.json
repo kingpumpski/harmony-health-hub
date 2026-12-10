@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "8ce8f539de3894c16b7a15f3490bbb8ecd878ebc",
+  "tranche": 22,
+  "candidate_file_slice": "211-220",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 7,
+  "normalized_differences": 3,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261004190639",
+      "ledger_name": "harden_additional_clinical_patient_writes",
+      "local_path": "supabase/migrations/20261004204500_harden_additional_clinical_patient_writes.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 11778,
+      "hosted_normalized_chars": 11178,
+      "local_blob_sha": "d5aefa4162336181e77c958bcaab5e257a915f28",
+      "review_note": "Local source includes five additional REVOKE EXECUTE ... FROM PUBLIC statements after the authenticated grants; hosted ledger body proceeds directly to the PostgREST schema reload notification. This is an execution-privilege difference and must be reconciled against the exact historical source and current ACLs, not silently assumed equivalent."
+    },
+    {
+      "version": "20261004190925",
+      "ledger_name": "revoke_public_execute_hardened_clinical_rpcs",
+      "local_path": "supabase/migrations/20261004205500_revoke_public_execute_hardened_clinical_rpcs.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1270,
+      "hosted_normalized_chars": 1270,
+      "local_blob_sha": "d59b199ff8784ed1eebbc8748add1ce468a67c82"
+    },
+    {
+      "version": "20261004191059",
+      "ledger_name": "optimize_medication_catalogue_rls_initplan",
+      "local_path": "supabase/migrations/20261004211000_optimize_medication_catalogue_rls_initplan.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 273,
+      "hosted_normalized_chars": 273,
+      "local_blob_sha": "2f663f1059fcd30bb31ad70c739367454e400105"
+    },
+    {
+      "version": "20261004192110",
+      "ledger_name": "harden_collect_lab_sample_search_path",
+      "local_path": "supabase/migrations/20261004212500_harden_collect_lab_sample_search_path.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2419,
+      "hosted_normalized_chars": 2419,
+      "local_blob_sha": "cc48a30dce0df3b8f36101c42554187b5cff5ce2"
+    },
+    {
+      "version": "20261004192252",
+      "ledger_name": "harden_patient_hub_read_rpc_search_paths",
+      "local_path": "supabase/migrations/20261004213500_harden_patient_hub_read_rpc_search_paths.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1015,
+      "hosted_normalized_chars": 1015,
+      "local_blob_sha": "253dfa811013116b4bb5fa8f7c1412178964fad1"
+    },
+    {
+      "version": "20261004192823",
+      "ledger_name": "harden_billing_meal_patient_facility_context",
+      "local_path": "supabase/migrations/20261004220000_harden_billing_meal_patient_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 13574,
+      "hosted_normalized_chars": 12019,
+      "local_blob_sha": "e3fe42566541730c6fe45ec1f23550e60d67289a",
+      "review_note": "The first function body differs at the role-authorization section for meal-order handling; local and hosted variants have different formatting and role-check expression layout, and the overall normalized bodies differ by 1,555 characters. Requires a function-by-function source diff to determine whether authorization semantics or only body formatting differ; do not classify as formatting-only."
+    },
+    {
+      "version": "20261004193017",
+      "ledger_name": "pin_patient_journey_wrappers_search_path",
+      "local_path": "supabase/migrations/20261004221500_pin_patient_journey_wrappers_search_path.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1184,
+      "hosted_normalized_chars": 1184,
+      "local_blob_sha": "d35b8ef2874398b58a38d977705e557ca034d35e"
+    },
+    {
+      "version": "20261004193249",
+      "ledger_name": "harden_direct_clinical_documentation_facility_context",
+      "local_path": "supabase/migrations/20261004223000_harden_direct_clinical_documentation_facility_context.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 11262,
+      "hosted_normalized_chars": 11262,
+      "local_blob_sha": "3163ccf5736041ed6f67610883d34063b99f883b"
+    },
+    {
+      "version": "20261004193458",
+      "ledger_name": "harden_remaining_direct_patient_write_wrappers",
+      "local_path": "supabase/migrations/20261004224000_harden_remaining_direct_patient_write_wrappers.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 7540,
+      "hosted_normalized_chars": 7545,
+      "local_blob_sha": "d3c9b60435687caaeea41f1562f6bdbf6c6315ba",
+      "review_note": "The five-character length delta occurs within a dollar-quoted function body where body whitespace is preserved by the comparison normalizer. Initial divergence is around invoice_items INSERT layout; this may be body-formatting only, but requires complete token-aware diff before classification."
+    },
+    {
+      "version": "20261004193612",
+      "ledger_name": "harden_care_transition_handover_lab_approval",
+      "local_path": "supabase/migrations/20261004225000_harden_care_transition_handover_lab_approval.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 4645,
+      "hosted_normalized_chars": 4645,
+      "local_blob_sha": "ef62fb59edbcecd32d230839857d0ade5ec430a2"
+    }
+  ],
+  "interpretation": "Seven of ten pairings are normalized textual matches. Three differ: clinical RPC execution privileges (including additional local PUBLIC revocations), meal/billing facility-context function source, and a small difference inside a dollar-quoted clinical/billing function body. These are evidence flags, not proof of deployed behavior or exact historical provenance.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
