@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "8f84285e28d775772880949efce7448a266c331a",
+  "tranche": 18,
+  "candidate_file_slice": "171-180",
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "hosted_ledger_records_compared": 10,
+  "candidate_files_fetched": 10,
+  "pairings": 10,
+  "normalized_matches": 3,
+  "normalized_differences": 7,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparisons": [
+    {
+      "version": "20261001152610",
+      "ledger_name": "20261001160000_harden_pharmacy_pos_facility_context",
+      "local_path": "supabase/migrations/20261001152610_harden_pharmacy_pos_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4640,
+      "hosted_normalized_chars": 4666
+    },
+    {
+      "version": "20261001152635",
+      "ledger_name": "clinician_report_only_access",
+      "local_path": "supabase/migrations/20261001152635_clinician_report_only_access.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 20375,
+      "hosted_normalized_chars": 20375
+    },
+    {
+      "version": "20261001152820",
+      "ledger_name": "remove_practitioner_pharmacy_permission",
+      "local_path": "supabase/migrations/20261001152820_remove_practitioner_pharmacy_permission.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 110,
+      "hosted_normalized_chars": 110
+    },
+    {
+      "version": "20261001152932",
+      "ledger_name": "20261001101500_harden_authenticated_clinical_mutation_boundaries",
+      "local_path": "supabase/migrations/20261001152932_harden_authenticated_clinical_mutation_boundaries.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 18624,
+      "hosted_normalized_chars": 18732
+    },
+    {
+      "version": "20261001161505",
+      "ledger_name": "patient_hub_profile_access",
+      "local_path": "supabase/migrations/20261001161505_patient_hub_profile_access.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 2349,
+      "hosted_normalized_chars": 2488
+    },
+    {
+      "version": "20261001162112",
+      "ledger_name": "repair_appointment_worklist_and_notification_provider_rpc",
+      "local_path": "supabase/migrations/20261001162112_repair_appointment_worklist_and_notification_provider_rpc.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 2681,
+      "hosted_normalized_chars": 2701
+    },
+    {
+      "version": "20261001213448",
+      "ledger_name": "refresh_postgrest_patient_history_rpc_schema_cache",
+      "local_path": "supabase/migrations/20261001163500_refresh_postgrest_patient_history_rpc_schema_cache.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 29,
+      "hosted_normalized_chars": 29
+    },
+    {
+      "version": "20261001165327",
+      "ledger_name": "super_admin_test_mode_toggle",
+      "local_path": "supabase/migrations/20261001180000_super_admin_test_mode_toggle.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3606,
+      "hosted_normalized_chars": 3642
+    },
+    {
+      "version": "20261001200302",
+      "ledger_name": "platform_superuser_facility_onboarding",
+      "local_path": "supabase/migrations/20261001200000_platform_superuser_facility_onboarding.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 2696,
+      "hosted_normalized_chars": 2595
+    },
+    {
+      "version": "20261001204413",
+      "ledger_name": "fix_workflow_notification_role_enum_cast",
+      "local_path": "supabase/migrations/20261001210000_fix_workflow_notification_role_enum_cast.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3242,
+      "hosted_normalized_chars": 3263
+    }
+  ],
+  "interpretation": "Normalized equality is a textual comparison signal only, not semantic equivalence or proof of deployment provenance. Several ledger names contain timestamp-like prefixes that differ from local filenames; correlation is based on the established version/name matching rules and is not proof of original source identity.",
+  "disposition": "Evidence-only. No migration files or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
