@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "37de3e8a8b883991b6865e1a4799460e755d6ce4",
+  "tranche": 17,
+  "candidate_file_slice": "161-170",
+  "comparison_method": "Repository quote-preserving SQL normalizer: normalize line endings, remove line and nested block comments, collapse whitespace outside quoted tokens, fold ASCII case only outside quoted tokens, preserve quoted identifiers/string literals/escape strings/dollar-quoted bodies; hosted statement arrays joined with semicolon/newline separators.",
+  "hosted_ledger_records_compared": 10,
+  "candidate_files_fetched": 10,
+  "pairings": 10,
+  "normalized_matches": 3,
+  "normalized_differences": 7,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparisons": [
+    {
+      "version": "20261001102331",
+      "ledger_name": "harden_patient_clinical_ai_billing_context",
+      "local_path": "supabase/migrations/20261001102331_harden_patient_clinical_ai_billing_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 24952,
+      "hosted_normalized_chars": 23798
+    },
+    {
+      "version": "20261001104509",
+      "ledger_name": "harden_start_appointment_encounter_facility_context",
+      "local_path": "supabase/migrations/20261001104509_harden_start_appointment_encounter_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4979,
+      "hosted_normalized_chars": 5069
+    },
+    {
+      "version": "20261001104701",
+      "ledger_name": "harden_encounter_submit_imaging_facility_context",
+      "local_path": "supabase/migrations/20261001104701_harden_encounter_submit_imaging_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 10715,
+      "hosted_normalized_chars": 11064
+    },
+    {
+      "version": "20261001145619",
+      "ledger_name": "harden_service_order_patient_encounter_facility_lineage",
+      "local_path": "supabase/migrations/20261001145619_harden_service_order_patient_encounter_facility_lineage.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 2602,
+      "hosted_normalized_chars": 2747
+    },
+    {
+      "version": "20261001145709",
+      "ledger_name": "index_medication_alert_acknowledger_fk",
+      "local_path": "supabase/migrations/20261001145709_index_medication_alert_acknowledger_fk.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 140,
+      "hosted_normalized_chars": 140
+    },
+    {
+      "version": "20261001151540",
+      "ledger_name": "20261001173000_harden_outside_lab_document_facility_context",
+      "local_path": "supabase/migrations/20261001151540_harden_outside_lab_document_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4403,
+      "hosted_normalized_chars": 4435
+    },
+    {
+      "version": "20261001151542",
+      "ledger_name": "20261001173100_harden_insurance_claim_facility_context",
+      "local_path": "supabase/migrations/20261001151542_harden_insurance_claim_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3188,
+      "hosted_normalized_chars": 3217
+    },
+    {
+      "version": "20261001152336",
+      "ledger_name": "20261001152000_harden_service_order_trigger_execute_boundary",
+      "local_path": "supabase/migrations/20261001152336_harden_service_order_trigger_execute_boundary.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 422,
+      "hosted_normalized_chars": 422
+    },
+    {
+      "version": "20261001152358",
+      "ledger_name": "20261001152100_lock_internal_trigger_function_execute_grants",
+      "local_path": "supabase/migrations/20261001152358_lock_internal_trigger_function_execute_grants.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 3084,
+      "hosted_normalized_chars": 3084
+    },
+    {
+      "version": "20261001152608",
+      "ledger_name": "20261001154500_harden_pharmacy_care_transition_document_boundaries",
+      "local_path": "supabase/migrations/20261001152608_harden_pharmacy_care_transition_document_boundaries.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 10387,
+      "hosted_normalized_chars": 10439
+    }
+  ],
+  "interpretation": "Normalized equality is a textual signal under the stated normalizer, not PostgreSQL semantic equivalence or proof of deployment provenance. Seven differences need exact source-level triage before any corrective action. Four same-version rows also show ledger/local filename suffix discrepancies; the version/name pairing was retained as the candidate mapping from the repository's established normalized-name rules.",
+  "disposition": "Evidence-only tranche. No migration source, hosted schema, hosted migration ledger, or project settings were changed. No migration was applied and no replay/reset was run."
+}
