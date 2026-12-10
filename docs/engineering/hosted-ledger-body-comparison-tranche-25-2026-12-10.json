@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "e67fd8a46b2af3544a4860760fd93e98e16f157b",
+  "tranche": 25,
+  "candidate_file_slice": "241-250",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 5,
+  "normalized_differences": 5,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261005102108",
+      "ledger_name": "harden_patient_workflow_admin_roles",
+      "local_path": "supabase/migrations/20261005110400_harden_patient_workflow_admin_roles.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 5988,
+      "hosted_normalized_chars": 6003,
+      "local_blob_sha": "a5ca388af8e478c6e193efebadf99313bcaaec61",
+      "review_note": "The hosted function declares an additional v_role text variable absent from the local source. This is a small but actual token-level source difference; inspect the complete patient-update authorization implementation."
+    },
+    {
+      "version": "20261005102543",
+      "ledger_name": "harden_missing_foreign_key_indexes",
+      "local_path": "supabase/migrations/20261005110500_harden_missing_foreign_key_indexes.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 421,
+      "hosted_normalized_chars": 421,
+      "local_blob_sha": "05d77016c758857075b20a174e6a421f01b2c71d"
+    },
+    {
+      "version": "20261005120028",
+      "ledger_name": "unify_runtime_patient_directory_and_pharmacy_zero_price_edits",
+      "local_path": "supabase/migrations/20261005123000_unify_runtime_patient_directory_and_pharmacy_zero_price_edits.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 11838,
+      "hosted_normalized_chars": 7586,
+      "local_blob_sha": "beb0e90d7dfe887639ca3c939c8efd5d3344ed98",
+      "review_note": "The local body begins with create_pharmacy_inventory_item, while the hosted body begins by dropping/recreating get_patient_directory. The 4,252-character divergence is substantial and suggests a migration body/identity mismatch rather than a whitespace issue. Exact source provenance and both function contracts must be reconciled before any repair."
+    },
+    {
+      "version": "20261005120259",
+      "ledger_name": "allow_zero_price_pharmacy_creation",
+      "local_path": "supabase/migrations/20261005123500_allow_zero_price_pharmacy_creation.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 4021,
+      "hosted_normalized_chars": 4021,
+      "local_blob_sha": "f4f5e3736676837de92e56f050940420f077d6a6"
+    },
+    {
+      "version": "20261006095729",
+      "ledger_name": "patient_portal_self_service_runtime_reconciliation",
+      "local_path": "supabase/migrations/20261006095000_patient_portal_self_service_runtime_reconciliation.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 8248,
+      "hosted_normalized_chars": 8070,
+      "local_blob_sha": "7407cd3e60cd0b0330e27d1009a6b8ab4b101c66",
+      "review_note": "The patient self-service patient lookup condition differs in layout and predicate grouping; the hosted expression appears to combine status filtering and identity matching with different OR precedence. This is a high-priority patient privacy/ownership review item; inspect the complete WHERE clause and parentheses before classification."
+    },
+    {
+      "version": "20261006144457",
+      "ledger_name": "reconcile_platform_admin_workspace_context",
+      "local_path": "supabase/migrations/20261006113000_reconcile_platform_admin_workspace_context.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 15280,
+      "hosted_normalized_chars": 15280,
+      "local_blob_sha": "295cbbd6e7fd6574922cfe81614d47dc620e7ac2"
+    },
+    {
+      "version": "20261006144500",
+      "ledger_name": "revoke_anon_review_queue_security_definers",
+      "local_path": "supabase/migrations/20261006120000_revoke_anon_review_queue_security_definers.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 376,
+      "hosted_normalized_chars": 360,
+      "local_blob_sha": "e9908f787ba7b9fc2ae2d4239e0ce20254e9d718",
+      "review_note": "Local source revokes EXECUTE from PUBLIC and anon; hosted body revokes only from anon before granting authenticated. This is a direct function-execution ACL difference and needs exact historical provenance and live ACL verification."
+    },
+    {
+      "version": "20261006152312",
+      "ledger_name": "reconcile_remaining_facility_review_schema",
+      "local_path": "supabase/migrations/20261006153000_reconcile_remaining_facility_review_schema.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3566,
+      "hosted_normalized_chars": 3581,
+      "local_blob_sha": "9abeefa3fdd3c662ada52d764ccbc849a0695858",
+      "review_note": "Initial divergence is whitespace/layout in the UNION ALL facility review inventory query. The 15-character delta requires complete query comparison before being treated as formatting-only."
+    },
+    {
+      "version": "20261007151221",
+      "ledger_name": "patient_portal_identity_index",
+      "local_path": "supabase/migrations/20261007161000_patient_portal_identity_index.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 280,
+      "hosted_normalized_chars": 280,
+      "local_blob_sha": "fdd2d472aac4d136f77ea30c2ca455656c36327a"
+    },
+    {
+      "version": "20261008163616",
+      "ledger_name": "patient_telemedicine_availability_reconciliation",
+      "local_path": "supabase/migrations/20261008170000_patient_telemedicine_availability_reconciliation.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2643,
+      "hosted_normalized_chars": 2643,
+      "local_blob_sha": "b1298a558c9583014d431c0aaa9ac97b54123f66"
+    }
+  ],
+  "interpretation": "Five of ten pairings are normalized matches. Five differ. Important differences include a 4,252-character migration-body mismatch in the patient-directory/pharmacy migration, a patient portal identity/status predicate divergence with potential boolean-precedence implications, and a direct PUBLIC-vs-anon EXECUTE revocation difference for review-queue functions. These need priority source and authorization review.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
