@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "a7dfc9493c2fc3255f71943267cf88f7a6c390c2",
+  "tranche": 19,
+  "candidate_file_slice": "181-190",
+  "candidate_files_fetched": 9,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 4,
+  "normalized_differences": 6,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261001222653",
+      "ledger_name": "clinical_results_production_tranche",
+      "local_path": "supabase/migrations/20261001230000_clinical_results_production_tranche.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 8809,
+      "hosted_normalized_chars": 8587
+    },
+    {
+      "version": "20261002050540",
+      "ledger_name": "appointment_schedulable_patient_directory",
+      "local_path": "supabase/migrations/20261002050200_appointment_schedulable_patient_directory.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 1824,
+      "hosted_normalized_chars": 1855
+    },
+    {
+      "version": "20261002053306",
+      "ledger_name": "patient_history_readonly_facility_context",
+      "local_path": "supabase/migrations/20261002053306_patient_history_readonly_facility_context.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2521,
+      "hosted_normalized_chars": 2521
+    },
+    {
+      "version": "20261002065556",
+      "ledger_name": "allow_superadmin_facility_context_override",
+      "local_path": "supabase/migrations/20261002070000_allow_superadmin_facility_context_override.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4127,
+      "hosted_normalized_chars": 3379
+    },
+    {
+      "version": "20261002065703",
+      "ledger_name": "allow_superadmin_facility_context_override",
+      "local_path": "supabase/migrations/20261002070000_allow_superadmin_facility_context_override.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 4127,
+      "hosted_normalized_chars": 3792
+    },
+    {
+      "version": "20261002065912",
+      "ledger_name": "superadmin_patient_history_context_access",
+      "local_path": "supabase/migrations/20261002071000_superadmin_patient_history_context_access.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3102,
+      "hosted_normalized_chars": 2961
+    },
+    {
+      "version": "20261002070402",
+      "ledger_name": "enforce_superadmin_selected_facility_reads",
+      "local_path": "supabase/migrations/20261002072000_enforce_superadmin_selected_facility_reads.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 1580,
+      "hosted_normalized_chars": 1353
+    },
+    {
+      "version": "20261002102222",
+      "ledger_name": "billing_workspace_summary",
+      "local_path": "supabase/migrations/20261002102222_billing_workspace_summary.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2040,
+      "hosted_normalized_chars": 2040
+    },
+    {
+      "version": "20261002111152",
+      "ledger_name": "enforce_test_user_patient_read_facility_boundary",
+      "local_path": "supabase/migrations/20261002111152_enforce_test_user_patient_read_facility_boundary.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2071,
+      "hosted_normalized_chars": 2071
+    },
+    {
+      "version": "20261002114213",
+      "ledger_name": "seed_synthetic_test_patient_fixture",
+      "local_path": "supabase/migrations/20261002114213_seed_synthetic_test_patient_fixture.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 749,
+      "hosted_normalized_chars": 749
+    }
+  ],
+  "interpretation": "The same local superadmin facility-context override migration pairs with two distinct hosted ledger versions and both bodies differ. This is a high-priority duplicate/competing-history identity issue; do not select one version, merge bodies, or rewrite migration identities based on this comparison alone.",
+  "disposition": "Evidence-only. No local historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
