@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "6175db66910458c047b7ef6d3462480429be00ae",
+  "tranche": 26,
+  "candidate_file_slice": "251-258",
+  "candidate_files_fetched": 9,
+  "hosted_ledger_records_compared": 9,
+  "pairings": 9,
+  "normalized_matches": 9,
+  "normalized_differences": 0,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261013161651",
+      "ledger_name": "index_lab_specimen_foreign_keys",
+      "local_path": "supabase/migrations/20261013161651_index_lab_specimen_foreign_keys.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 318,
+      "hosted_normalized_chars": 318,
+      "local_blob_sha": "0cfc7e571504e60c319eeaaba6810858a7f9ce2e"
+    },
+    {
+      "version": "20261013161739",
+      "ledger_name": "harden_atomic_inpatient_bed_transfer_facility_boundary",
+      "local_path": "supabase/migrations/20261013161739_harden_atomic_inpatient_bed_transfer_facility_boundary.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 5984,
+      "hosted_normalized_chars": 5984,
+      "local_blob_sha": "e47bc05cd25def99c6bd22c9bd8e21ad3ed74d8c"
+    },
+    {
+      "version": "20261013161848",
+      "ledger_name": "add_specialist_app_roles",
+      "local_path": "supabase/migrations/20261013161848_add_specialist_app_roles.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 265,
+      "hosted_normalized_chars": 265,
+      "local_blob_sha": "655ce266035662dc951270e7ca9b8791035f951b"
+    },
+    {
+      "version": "20261013161853",
+      "ledger_name": "specialist_clinical_workflows_schema",
+      "local_path": "supabase/migrations/20261013161853_specialist_clinical_workflows_schema.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 16760,
+      "hosted_normalized_chars": 16760,
+      "local_blob_sha": "0355d32c8b38990587241f2efaa51e4a159d813e"
+    },
+    {
+      "version": "20261013161858",
+      "ledger_name": "reconcile_specialist_clinical_staff_helper",
+      "local_path": "supabase/migrations/20261013161858_reconcile_specialist_clinical_staff_helper.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 756,
+      "hosted_normalized_chars": 756,
+      "local_blob_sha": "9d26bb2d25a8273254d5e3e15a3459f739c68d80"
+    },
+    {
+      "version": "20261014102159",
+      "ledger_name": "harden_lab_approval_patient_facility_lineage",
+      "local_path": "supabase/migrations/20261014102159_harden_lab_approval_patient_facility_lineage.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 4574,
+      "hosted_normalized_chars": 4574,
+      "local_blob_sha": "b44a4538b59f6966d31fcb8738173814d1109e58"
+    },
+    {
+      "version": "20261014102730",
+      "ledger_name": "restore_platform_facility_directory_rpc",
+      "local_path": "supabase/migrations/20261014102730_restore_platform_facility_directory_rpc.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1795,
+      "hosted_normalized_chars": 1795,
+      "local_blob_sha": "28f3b9f3d12c87378ae0d9156745d879c2462b9c"
+    },
+    {
+      "version": "20261014103413",
+      "ledger_name": "lab_specimens_explicit_deny_policy",
+      "local_path": "supabase/migrations/20261014103413_lab_specimens_explicit_deny_policy.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 576,
+      "hosted_normalized_chars": 576,
+      "local_blob_sha": "951a3864cbb0d0d17489a2e209e338c8cb390d31"
+    },
+    {
+      "version": "20261014104232",
+      "ledger_name": "index_specialist_workflow_foreign_keys",
+      "local_path": "supabase/migrations/20261014104232_index_specialist_workflow_foreign_keys.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 2286,
+      "hosted_normalized_chars": 2286,
+      "local_blob_sha": "1ba51460b046f0c3fa380c2052d0d4b6121ae65d"
+    }
+  ],
+  "interpretation": "All nine final candidate-to-ledger pairings are normalized SQL matches. The tranche includes specialist clinical workflow schema and staff helper migrations, inpatient bed-transfer facility-boundary hardening, laboratory approval patient/facility lineage, specimen explicit-deny policy, and related FK indexes. Textual normalized equality is not proof of original-source provenance, PostgreSQL semantic equivalence, or clean replay.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
