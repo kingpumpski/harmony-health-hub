@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "d364bf92daa56080c18fd531e08c1d2db9257b2f",
+  "tranche": 21,
+  "candidate_file_slice": "201-210",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 5,
+  "normalized_differences": 5,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261003094845",
+      "ledger_name": "harden_insurance_claim_facility_boundaries",
+      "local_path": "supabase/migrations/20261003111500_harden_insurance_claim_facility_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 3026,
+      "hosted_normalized_chars": 3026
+    },
+    {
+      "version": "20261004184727",
+      "ledger_name": "harden_notification_feature_flag_user_scope",
+      "local_path": "supabase/migrations/20261004180000_harden_notification_feature_flag_user_scope.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1514,
+      "hosted_normalized_chars": 1514
+    },
+    {
+      "version": "20261004184838",
+      "ledger_name": "refine_notification_feature_flag_admin_scope",
+      "local_path": "supabase/migrations/20261004181000_refine_notification_feature_flag_admin_scope.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1599,
+      "hosted_normalized_chars": 1599
+    },
+    {
+      "version": "20261004185011",
+      "ledger_name": "pin_create_ward_unit_wrapper_search_path",
+      "local_path": "supabase/migrations/20261004183000_pin_create_ward_unit_wrapper_search_path.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 114,
+      "hosted_normalized_chars": 114
+    },
+    {
+      "version": "20261004185307",
+      "ledger_name": "harden_clinical_creation_facility_context",
+      "local_path": "supabase/migrations/20261004184500_harden_clinical_creation_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 6384,
+      "hosted_normalized_chars": 6070
+    },
+    {
+      "version": "20261004185459",
+      "ledger_name": "harden_appointment_inpatient_maternity_facility_context",
+      "local_path": "supabase/migrations/20261004191500_harden_appointment_inpatient_maternity_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 5767,
+      "hosted_normalized_chars": 5440
+    },
+    {
+      "version": "20261004185636",
+      "ledger_name": "pin_create_admission_workflow_search_path",
+      "local_path": "supabase/migrations/20261004193000_pin_create_admission_workflow_search_path.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 123,
+      "hosted_normalized_chars": 123
+    },
+    {
+      "version": "20261004185913",
+      "ledger_name": "harden_remaining_clinical_workflows_v2",
+      "local_path": "supabase/migrations/20261004200500_harden_remaining_clinical_workflows_v2.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 3433,
+      "hosted_normalized_chars": 3368
+    },
+    {
+      "version": "20261004185957",
+      "ledger_name": "correct_discharge_facility_assert_order",
+      "local_path": "supabase/migrations/20261004201500_correct_discharge_facility_assert_order.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 670,
+      "hosted_normalized_chars": 632
+    },
+    {
+      "version": "20261004190241",
+      "ledger_name": "reconcile_legacy_test_patients_to_harmony_test_facility",
+      "local_path": "supabase/migrations/20261004203000_reconcile_legacy_test_patients_to_harmony_test_facility.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 457,
+      "hosted_normalized_chars": 448
+    }
+  ],
+  "interpretation": "Differences affect clinical creation facility context, appointment/inpatient/maternity facility context, remaining clinical workflow hardening, discharge facility assertion ordering, and legacy test-patient facility reconciliation. These are safety and facility-isolation-sensitive source differences and need exact statement review; no automatic correction is implied.",
+  "disposition": "Evidence-only. No historical migration or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
