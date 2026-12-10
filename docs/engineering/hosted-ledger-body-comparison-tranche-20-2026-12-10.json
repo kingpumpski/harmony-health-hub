@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-10",
+  "repository": "kingpumpski/harmony-health-hub",
+  "branch": "chore/forward-only-migration-governance",
+  "source_commit": "05c6cd03443bf67e8fbf6f7c3d0df06f555cb608",
+  "tranche": 20,
+  "candidate_file_slice": "191-200",
+  "candidate_files_fetched": 10,
+  "hosted_ledger_records_compared": 10,
+  "pairings": 10,
+  "normalized_matches": 8,
+  "normalized_differences": 2,
+  "fetch_errors": 0,
+  "normalization_errors": 0,
+  "comparison_method": "Quote-preserving SQL normalization: normalize line endings; remove line and nested block comments; collapse whitespace outside quoted tokens; fold ASCII case only outside quoted tokens; preserve quoted identifiers, string literals, escape strings and dollar-quoted bodies; join hosted statement arrays with semicolon/newline separators.",
+  "comparisons": [
+    {
+      "version": "20261002115106",
+      "ledger_name": "scope_patient_hub_to_active_facility",
+      "local_path": "supabase/migrations/20261002115106_scope_patient_hub_to_active_facility.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 9377,
+      "hosted_normalized_chars": 9377
+    },
+    {
+      "version": "20261002131200",
+      "ledger_name": "pharmacy_global_catalogue_facility_stock_and_safety",
+      "local_path": "supabase/migrations/20261002130000_pharmacy_global_catalogue_facility_stock_and_safety.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 41943,
+      "hosted_normalized_chars": 39474
+    },
+    {
+      "version": "20261002052916",
+      "ledger_name": "scope_appointment_workflows_to_active_facility",
+      "local_path": "supabase/migrations/20261002130000_scope_appointment_workflows_to_active_facility.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 8957,
+      "hosted_normalized_chars": 8957
+    },
+    {
+      "version": "20261002131449",
+      "ledger_name": "pharmacy_legacy_stock_reconciliation_rpc",
+      "local_path": "supabase/migrations/20261002132000_pharmacy_legacy_stock_reconciliation_rpc.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 1805,
+      "hosted_normalized_chars": 1805
+    },
+    {
+      "version": "20261002134652",
+      "ledger_name": "patient_hub_read_rpc_get_compatibility",
+      "local_path": "supabase/migrations/20261002132500_patient_hub_read_rpc_get_compatibility.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 463,
+      "hosted_normalized_chars": 463
+    },
+    {
+      "version": "20261002132256",
+      "ledger_name": "pharmacy_global_category_edit",
+      "local_path": "supabase/migrations/20261002132500_pharmacy_global_category_edit.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 5928,
+      "hosted_normalized_chars": 5928
+    },
+    {
+      "version": "20261002054934",
+      "ledger_name": "patient_hub_and_test_facility_context_repair",
+      "local_path": "supabase/migrations/20261002160000_patient_hub_and_test_facility_context_repair.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 7870,
+      "hosted_normalized_chars": 7870
+    },
+    {
+      "version": "20261002134656",
+      "ledger_name": "reassert_start_appointment_encounter_facility_context",
+      "local_path": "supabase/migrations/20261002180000_reassert_start_appointment_encounter_facility_context.sql",
+      "status": "normalized-sql-difference",
+      "local_normalized_chars": 5438,
+      "hosted_normalized_chars": 5072
+    },
+    {
+      "version": "20261003094123",
+      "ledger_name": "harden_service_order_and_invoice_facility_boundaries",
+      "local_path": "supabase/migrations/20261003101500_harden_service_order_and_invoice_facility_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 4023,
+      "hosted_normalized_chars": 4023
+    },
+    {
+      "version": "20261003094747",
+      "ledger_name": "harden_billing_workflow_facility_boundaries",
+      "local_path": "supabase/migrations/20261003104000_harden_billing_workflow_facility_boundaries.sql",
+      "status": "normalized-sql-match",
+      "local_normalized_chars": 10573,
+      "hosted_normalized_chars": 10573
+    }
+  ],
+  "interpretation": "Two body differences remain for pharmacy global catalogue/facility stock/safety and reasserted appointment/encounter facility context. The pharmacy difference is large (24,69 normalized characters) and needs a focused source diff, dependency and catalog review before proposing a forward correction. The other eight pairings match under the normalizer.",
+  "disposition": "Evidence-only. No migration source or hosted schema/ledger changed; no migration applied, reset, or replayed."
+}
